@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notch, the studio for fashion and textile students</title>
+<meta name="description" content="Collect inspiration, build your projects stage by stage, and publish a portfolio that shows your whole process.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EFF0EB; --paper-2:#E6E8E1; --card:#F7F7F4; --canvas:#EEF0EA;
+  --ink:#17181F; --ink-2:#4A4D57; --chalk:#62656F; --line:#C9CBC3;
+  --indigo:#2E3A87; --indigo-h:#1E2766; --indigo-soft:#DCDFEE; --tape:#E8B523;
+  --dot:rgba(46,58,135,.2); --ok:#2F6B3A;
+  --band:#17181F; --band-text:#EFF0EB; --band-2:#BFC1C8; --band-line:#34363F;
+  --serif:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --sans:"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#15161C; --paper-2:#1C1D25; --card:#1B1C23; --canvas:#181920;
+    --ink:#ECEDE7; --ink-2:#BFC1C8; --chalk:#9A9DA8; --line:#34363F;
+    --indigo:#9AA6F2; --indigo-h:#B8C0F7; --indigo-soft:#262B4D; --dot:rgba(160,172,240,.14); --ok:#6FBF7F;
+    --band:#0D0E12; --band-line:#2A2C34;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#15161C; --paper-2:#1C1D25; --card:#1B1C23; --canvas:#181920;
+  --ink:#ECEDE7; --ink-2:#BFC1C8; --chalk:#9A9DA8; --line:#34363F;
+  --indigo:#9AA6F2; --indigo-h:#B8C0F7; --indigo-soft:#262B4D; --dot:rgba(160,172,240,.14); --ok:#6FBF7F;
+  --band:#0D0E12; --band-line:#2A2C34;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+img,svg{max-width:100%}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:3px;border-radius:2px}
+.serif{font-family:var(--serif);font-weight:400}
+.mono{font-family:var(--mono)}
+.wrap{width:min(1280px,100%);margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+.dots{background-image:radial-gradient(var(--dot) 1px,transparent 1.3px);background-size:22px 22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;font:600 15px/1 var(--sans);text-decoration:none;border:1px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn-p{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.btn-p:hover{background:var(--indigo-h);border-color:var(--indigo-h);color:#fff}
+:root[data-theme="dark"] .btn-p,:root[data-theme="dark"] .btn-p:hover{color:#15161C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-p,:root:not([data-theme="light"]) .btn-p:hover{color:#15161C}}
+.magnetic{will-change:transform}
+
+/* Nav */
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding-top:env(safe-area-inset-top,0px)}
+.nav-row{display:flex;align-items:center;justify-content:space-between;height:68px;gap:20px}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none}
+.logo span{font:400 32px/1 var(--serif)}
+.nav-links{display:flex;gap:30px}
+.nav-links a{text-decoration:none;font-size:15px;font-weight:500;color:var(--ink-2)}
+.nav-links a:hover{color:var(--ink)}
+.nav .btn{min-height:44px;padding:0 20px;font-size:14px}
+.tape{height:7px;position:relative;background:var(--paper-2);border-top:1px solid var(--line)}
+.tape i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background-color:var(--tape);background-image:repeating-linear-gradient(90deg,rgba(23,24,31,.55) 0 1px,transparent 1px 10px),repeating-linear-gradient(90deg,rgba(23,24,31,.9) 0 1px,transparent 1px 50px);background-size:100% 55%,100% 100%;background-repeat:no-repeat}
+@media (max-width:860px){.nav-links{display:none}}
+
+/* Hero */
+.hero{position:relative;min-height:calc(100svh - 75px);display:flex;align-items:center;padding:clamp(28px,5vh,56px) 0}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:clamp(28px,5vw,72px);align-items:center}
+.eyebrow{font-size:15px;color:var(--ink-2);margin:0 0 18px;display:flex;align-items:center;gap:10px}
+.eyebrow svg{flex-shrink:0}
+h1.display{font:400 clamp(56px,8vw,116px)/.9 var(--serif);letter-spacing:-.015em;margin:0 0 26px}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.wi{display:inline-block}
+.lede{font-size:clamp(18px,1.6vw,21px);line-height:1.5;color:var(--ink-2);max-width:32ch;margin:0 0 30px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.free{margin:18px 0 0;font-size:14px;color:var(--chalk)}
+.stage{margin:0;position:relative;border:1px solid var(--line);background-color:var(--canvas);aspect-ratio:1/1}
+.stage svg{display:block;width:100%;height:100%}
+.stage figcaption{position:absolute;left:14px;right:14px;bottom:12px;display:grid;font-size:12px;color:var(--ink-2)}
+.stage figcaption span{grid-area:1/1}
+.cap-b{opacity:0}
+.pp{fill:url(#blk);fill-opacity:0;stroke:var(--ink);stroke-width:1.3;stroke-linejoin:round}
+.marks path{stroke:var(--indigo);stroke-width:1;fill:none}
+.marks .notch{fill:var(--indigo);stroke:none}
+.plabel{font:500 11px var(--mono);fill:var(--ink)}
+.psub{font:400 9.5px var(--mono);fill:var(--chalk)}
+.al{stroke:var(--indigo);stroke-width:1;fill:none}
+.ad{fill:var(--indigo);opacity:0}
+.alabel{font:500 11px var(--mono);fill:var(--indigo);opacity:0}
+.scroll-hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:12px;color:var(--chalk);display:flex;align-items:center;gap:8px}
+.scroll-hint i{width:1px;height:28px;background:var(--chalk);display:block;transform-origin:top;animation:hint 1.8s var(--ease) infinite}
+@keyframes hint{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media (max-width:900px){.hero-grid{grid-template-columns:1fr}.hero{min-height:auto}.scroll-hint{display:none}}
+
+/* Section scaffolding */
+section{position:relative}
+.sec{padding:clamp(80px,12vh,140px) 0}
+.ruler{height:14px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 12px) bottom/100% 6px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 60px) bottom/100% 14px no-repeat;opacity:.45}
+h2{font:400 clamp(40px,5.6vw,78px)/.98 var(--serif);letter-spacing:-.01em;margin:0}
+.kicker{font:500 13px var(--mono);color:var(--indigo);margin:0 0 16px;display:block}
+.sub{font-size:18px;color:var(--ink-2);max-width:46ch;margin:18px 0 0}
+
+/* Loop */
+.loop-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:56px;border-top:1px solid var(--ink)}
+.step{padding:22px 22px 0 0;display:flex;flex-direction:column;gap:12px;position:relative}
+.step+.step{padding-left:22px;border-left:1px solid var(--line)}
+.step .n{font:500 13px var(--mono);color:var(--indigo)}
+.step h3{font:400 40px/1 var(--serif);margin:0}
+.step p{margin:0;font-size:16px;color:var(--ink-2)}
+.step .vis{height:150px;margin-top:10px;position:relative}
+@media (max-width:900px){.loop-grid{grid-template-columns:1fr 1fr}.step:nth-child(3){padding-left:0;border-left:0}.step{padding-bottom:28px}}
+@media (max-width:560px){.loop-grid{grid-template-columns:1fr}.step,.step+.step{padding-left:0;border-left:0}}
+.mini-sw{position:absolute;width:64px;height:80px;border:1px solid var(--line);background:var(--card);padding:5px;box-shadow:0 2px 6px rgba(23,24,31,.08)}
+.mini-sw i{display:block;height:100%}
+.mini-tape{position:absolute;left:0;right:0;top:20px;height:18px;border:1px solid var(--ink);background:var(--paper-2)}
+.mini-tape i{position:absolute;inset:0 38% 0 0;background-color:var(--tape);background-image:repeating-linear-gradient(90deg,rgba(23,24,31,.55) 0 1px,transparent 1px 8px);background-size:100% 50%;background-repeat:no-repeat}
+.mini-stages{position:absolute;left:0;right:0;top:48px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font:400 10.5px var(--mono);color:var(--chalk)}
+.mini-page{position:absolute;inset:0 18% 0 0;background:var(--card);border:1px solid var(--line);padding:10px;display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+.mini-page .t{font:400 20px/1 var(--serif)}
+.note-card{position:absolute;left:0;right:0;background:var(--band);color:var(--band-text);padding:12px 14px;font-size:13.5px;line-height:1.4}
+.note-card b{display:block;font:500 11px var(--mono);color:var(--tape);margin-bottom:4px;font-weight:500}
+
+/* Branches: tools as hang tags on a thread */
+.branch-row{margin-top:72px}
+.branch-row+.branch-row{margin-top:96px}
+.branch-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.branch-head .lab{font:400 13px var(--mono);color:var(--chalk);display:block;margin-bottom:12px}
+.branch-head h3{font:400 clamp(40px,5vw,72px)/.98 var(--serif);margin:0;max-width:24ch;letter-spacing:-.01em}
+.branch-head .go{font-weight:600;color:var(--indigo);text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap}
+.branch-head .go:hover{color:var(--indigo-h)}
+.rail{position:relative;margin-top:30px}
+.tags{list-style:none;margin:0;padding:52px 2px 28px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);
+  background:repeating-linear-gradient(115deg,var(--ink-2) 0 2px,var(--chalk) 2px 4px) 0 14px/100% 3px no-repeat;background-attachment:local}
+.tag{position:relative;transform-origin:50% -38px;will-change:transform}
+.tag::before{content:"";position:absolute;left:50%;top:-38px;width:1px;height:54px;background:var(--ink-2);z-index:2}
+.tag-body{position:relative;background:#D9C8A5;color:#231F18;min-height:250px;padding:34px 16px 16px;display:flex;flex-direction:column;gap:8px;
+  clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%,0 16px);box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.tag-body::before{content:"";position:absolute;left:50%;top:10px;width:11px;height:11px;border-radius:50%;transform:translateX(-50%);background:var(--paper);box-shadow:inset 0 0 0 2px rgba(35,31,24,.25)}
+.tag-body .no{font:500 11px var(--mono);color:#6B5E48}
+.tag-body .nm{font:400 27px/1.02 var(--serif);margin:0}
+.tag-body .sp{font:400 12px/1.45 var(--mono);color:#4F4536}
+.tag-body .vis{margin-top:auto;height:62px;position:relative}
+.tag-body .perf{position:absolute;left:12px;right:12px;bottom:84px;border-top:1px dashed rgba(35,31,24,.3)}
+@media (max-width:1000px){
+  .tags{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+  .tag{scroll-snap-align:start}
+}
+@media (max-width:560px){.tags{grid-auto-columns:72%}}
+/* mini visuals */
+.v-rep{background-color:#E6DCC8;background-image:radial-gradient(circle,#8E3328 0 5px,transparent 5.5px);background-size:22px 22px;background-position:0 0,11px 11px}
+.v-cw{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.v-weave{background:repeating-linear-gradient(45deg,#2E3A87 0 5px,#E6DCC8 5px 10px)}
+.v-samp{display:flex;gap:6px}
+.v-samp i{flex:1;display:block}
+.v-craft{display:flex;align-items:center;gap:10px}
+.v-range{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);gap:3px}
+.v-range i{display:block;border:1px solid rgba(35,31,24,.35)}
+.v-tp{font:400 10.5px/1.5 var(--mono);color:#231F18;border-top:1px solid #231F18}
+.v-tp span{display:flex;justify-content:space-between;border-bottom:1px solid rgba(35,31,24,.25)}
+
+/* Repeat demo */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:clamp(28px,5vw,72px);align-items:center}
+.repeat-box{position:relative;aspect-ratio:1/1;overflow:hidden;border:1px solid var(--line);background:#E6DCC8}
+.tile{position:absolute;left:0;top:0;width:20%;aspect-ratio:1/1;will-change:transform}
+.tile svg{display:block;width:100%;height:100%}
+.tile.origin::after{content:"";position:absolute;inset:0;outline:2px solid #2E3A87;outline-offset:-2px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:999px;overflow:hidden;margin-top:28px;max-width:100%}
+.seg button{min-height:44px;padding:0 18px;border:0;background:transparent;font:500 14px var(--sans);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:600}
+.check{margin-top:22px;display:flex;gap:12px;align-items:flex-start;font-size:15px;max-width:44ch}
+.check i{width:10px;height:10px;border-radius:50%;background:var(--ok);margin-top:7px;flex-shrink:0}
+.check .mono{font-size:13px;color:var(--ink-2)}
+@media (max-width:900px){.demo{grid-template-columns:1fr}}
+@media (max-width:440px){.seg{display:flex}.seg button{flex:1;padding:0 6px;font-size:13.5px}}
+
+/* Weave */
+.weave-grid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.loom{position:relative;padding:18px;border:1px solid var(--line);background-color:var(--canvas)}
+.dd{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.dd i{display:block;aspect-ratio:1/1}
+.shuttle{position:absolute;left:10px;right:10px;height:3px;background:var(--tape);top:18px;box-shadow:0 0 0 1px rgba(23,24,31,.25)}
+.pick{margin-top:12px;display:flex;justify-content:space-between;font:400 12px var(--mono);color:var(--ink-2)}
+.facts{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0}
+.facts li{padding:14px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.facts li b{font:400 30px/1 var(--serif)}
+.facts li span{font-size:14px;color:var(--ink-2)}
+@media (max-width:900px){.weave-grid{grid-template-columns:1fr}.weave-grid .loom{order:2}}
+
+/* Assistant */
+.band{background:var(--band);color:var(--band-text)}
+.band h2{color:var(--band-text)}
+.band .sub{color:var(--band-2)}
+.band .kicker{color:var(--tape)}
+.ai-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:60px;align-items:start}
+.brief{position:relative;background:#FBFAF6;color:#2B2A26;padding:30px 30px 26px;font:17px/1.75 Georgia,"Iowan Old Style",serif;transform:rotate(-.8deg);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.brief p{margin:0 0 12px}
+.brief .hd{font:600 15px var(--sans);color:#17181F;margin-bottom:14px}
+.brief mark{color:inherit;background:linear-gradient(rgba(232,181,35,.55),rgba(232,181,35,.55)) no-repeat 0 72%/0% 42%;padding:0 1px}
+.margin-notes{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+.mn{display:flex;gap:12px;align-items:baseline;font-size:15px;color:var(--band-text)}
+.mn b{font:500 11.5px var(--mono);color:var(--tape);min-width:98px;font-weight:500}
+.prov{display:flex;flex-direction:column;gap:14px}
+.pcard{border:1px solid var(--band-line);padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.pcard .t{font:500 11.5px var(--mono);color:var(--band-2)}
+.pcard q{font:400 26px/1.15 var(--serif);quotes:none;color:var(--band-text)}
+.ailog{margin-top:18px;border-top:1px solid var(--band-line);padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.ailog .h{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.ailog li{list-style:none;display:flex;gap:14px;font-size:14px;color:var(--band-2)}
+.ailog li span:first-child{font:400 12px var(--mono);color:var(--tape);min-width:130px}
+.ailog ul{margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.not{margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;border-top:1px solid var(--band-line);padding-top:26px}
+.not div{font-size:15px;color:var(--band-2)}
+.not b{display:block;color:var(--band-text);font-weight:600;margin-bottom:4px}
+@media (max-width:900px){.ai-grid{grid-template-columns:1fr}.not{grid-template-columns:1fr}}
+
+/* Print */
+.print-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.bolt{position:relative;height:260px}
+.roll{position:absolute;left:0;top:10px;width:64px;height:240px;border-radius:32px;background:#8E3328;box-shadow:inset -12px 0 18px rgba(0,0,0,.35),inset 8px 0 10px rgba(255,255,255,.12)}
+.cloth{position:absolute;left:32px;right:0;top:10px;height:240px;clip-path:inset(0 100% 0 0);background-color:#E6DCC8;background-image:radial-gradient(circle at 50% 50%,#8E3328 0 6px,transparent 6.5px),radial-gradient(circle at 0 0,#6F7479 0 3px,transparent 3.5px);background-size:36px 36px}
+.cloth-rule{position:absolute;left:32px;right:0;top:0;height:10px;border-bottom:1px solid var(--ink);background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 18px) bottom/100% 5px no-repeat}
+.cloth-rule span{position:absolute;right:0;top:-18px;font:400 11px var(--mono);color:var(--ink-2)}
+.chks{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column}
+.chks li{display:flex;gap:14px;padding:13px 0;border-top:1px solid var(--line);align-items:flex-start;--c:var(--line)}
+.chks li i{width:12px;height:12px;border-radius:50%;background:var(--c);margin-top:6px;flex-shrink:0;transition:background .3s}
+.chks li b{display:block;font-weight:600}
+.chks li span{font-size:14.5px;color:var(--ink-2)}
+@media (max-width:900px){.print-grid{grid-template-columns:1fr}}
+
+/* CTA + footer */
+.cta{text-align:center;padding:clamp(100px,16vh,180px) 0 clamp(60px,10vh,110px)}
+.cta h2{font-size:clamp(52px,8vw,120px);max-width:12ch;margin:0 auto}
+.cta p{color:var(--ink-2);margin:22px auto 34px;max-width:40ch;font-size:18px}
+.foot{border-top:1px solid var(--line);padding:26px 0 30px}
+.foot-row{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--ink-2)}
+.foot-row nav{display:flex;gap:22px}
+.foot-row a{text-decoration:none}
+.foot-row a:hover{color:var(--ink)}
+.bigmark{font:400 clamp(120px,26vw,380px)/.78 var(--serif);letter-spacing:-.03em;margin:30px 0 0;display:flex;align-items:flex-start;gap:.04em;color:var(--ink)}
+.bigmark svg{width:.16em;height:.16em;margin-top:.12em;flex-shrink:0}
+.theme{background:none;border:1px solid var(--line);color:var(--ink-2);border-radius:999px;min-height:40px;padding:0 14px;font:inherit;font-size:13px;cursor:pointer}
+
+@media (prefers-reduced-motion:reduce){.scroll-hint i{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="logo" href="#top" aria-label="Notch home">
+      <svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2 L17 2 L9 16 Z" fill="var(--indigo)"/></svg>
+      <span>Notch</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#loop">How it works</a>
+      <a href="#branches">Your branch</a>
+      <a href="#assistant">Assistant</a>
+      <a href="#print">Printing</a>
+    </nav>
+    <a class="btn btn-p magnetic" href="#start">Start your portfolio</a>
+  </div>
+  <div class="tape" aria-hidden="true"><i id="progress"></i></div>
+</header>
+
+<main id="top">
+  <!-- HERO: pattern pieces sew themselves into a garment -->
+  <section class="hero" aria-labelledby="h-hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow"><svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2 L17 2 L9 16 Z" fill="var(--indigo)"/></svg>For fashion and textile design students</p>
+        <h1 class="display" id="h-hero">Your process is the portfolio</h1>
+        <p class="lede">Collect references, work through every stage of a project, and publish a portfolio that shows how you think, not just what you made.</p>
+        <div class="ctas">
+          <a class="btn btn-p magnetic" href="#start">Start your portfolio</a>
+          <a class="btn" href="#loop">See how it works</a>
+        </div>
+        <p class="free">Free for students. Brands pay to search and hire.</p>
+      </div>
+      <figure class="stage dots" aria-label="Sewing pattern pieces that assemble into a finished dress as you scroll">
+        <svg id="garment" viewBox="0 0 600 600" role="img" aria-hidden="true">
+          <defs>
+            <pattern id="blk" width="18" height="18" patternUnits="userSpaceOnUse">
+              <rect width="18" height="18" fill="#8E3328"/>
+              <g fill="#E9C9A8"><ellipse cx="9" cy="5.6" rx="1.3" ry="2.6"/><ellipse cx="9" cy="12.4" rx="1.3" ry="2.6"/><ellipse cx="5.6" cy="9" rx="2.6" ry="1.3"/><ellipse cx="12.4" cy="9" rx="2.6" ry="1.3"/></g><circle cx="9" cy="9" r="1.2" fill="#6F2A22"/>
+              <circle cx="0" cy="0" r="1.3" fill="#E9C9A8"/><circle cx="18" cy="0" r="1.3" fill="#E9C9A8"/><circle cx="0" cy="18" r="1.3" fill="#E9C9A8"/><circle cx="18" cy="18" r="1.3" fill="#E9C9A8"/>
+            </pattern>
+          </defs>
+
+          <g class="piece" id="p-back">
+            <path class="pp" d="M0,0 L45,-6 Q70,6 95,-6 L140,0 L128,120 L12,120 Z"/>
+            <g class="marks"><path d="M70,30 L70,100 M65,37 L70,30 L75,37 M65,93 L70,100 L75,93"/><path class="notch" d="M1,54 L9,58 L1,62 Z"/><path class="notch" d="M139,54 L131,58 L139,62 Z"/>
+              <text class="plabel" x="70" y="62" text-anchor="middle">Back bodice</text><text class="psub" x="70" y="76" text-anchor="middle">Cut 2</text></g>
+          </g>
+          <g class="piece" id="p-skb">
+            <path class="pp" d="M20,0 L136,0 L176,210 L-20,210 Z"/>
+            <g class="marks"><path d="M78,40 L78,170 M73,47 L78,40 L83,47 M73,163 L78,170 L83,163"/><path class="notch" d="M74,1 L78,9 L82,1 Z"/>
+              <text class="plabel" x="78" y="112" text-anchor="middle">Back skirt</text><text class="psub" x="78" y="126" text-anchor="middle">Cut 1 on fold</text></g>
+          </g>
+          <g class="piece" id="p-bodice">
+            <path class="pp" d="M0,0 L45,-6 Q70,20 95,-6 L140,0 L128,120 L12,120 Z"/>
+            <g class="marks"><path d="M70,34 L70,102 M65,41 L70,34 L75,41 M65,95 L70,102 L75,95"/><path class="notch" d="M1,54 L9,58 L1,62 Z"/><path class="notch" d="M139,54 L131,58 L139,62 Z"/>
+              <text class="plabel" x="70" y="66" text-anchor="middle">Front bodice</text><text class="psub" x="70" y="80" text-anchor="middle">Cut 1 on fold</text></g>
+          </g>
+          <g class="piece" id="p-sk">
+            <path class="pp" d="M20,0 L136,0 L176,210 L-20,210 Z"/>
+            <g class="marks"><path d="M78,40 L78,170 M73,47 L78,40 L83,47 M73,163 L78,170 L83,163"/><path class="notch" d="M74,1 L78,9 L82,1 Z"/>
+              <text class="plabel" x="78" y="112" text-anchor="middle">Front skirt</text><text class="psub" x="78" y="126" text-anchor="middle">Cut 1 on fold</text></g>
+          </g>
+          <g class="piece" id="p-sl">
+            <path class="pp" d="M0,30 Q40,-10 80,30 L66,120 L14,120 Z"/>
+            <g class="marks"><path d="M40,34 L40,108 M35,41 L40,34 L45,41 M35,101 L40,108 L45,101"/><path class="notch" d="M36,10 L40,18 L44,10 Z"/>
+              <text class="plabel" x="40" y="76" text-anchor="middle">Sleeve</text><text class="psub" x="40" y="90" text-anchor="middle">Cut 2</text></g>
+          </g>
+          <g class="piece" id="p-sr">
+            <path class="pp" d="M0,30 Q40,-10 80,30 L66,120 L14,120 Z"/>
+            <g class="marks"><path d="M40,34 L40,108 M35,41 L40,34 L45,41 M35,101 L40,108 L45,101"/><path class="notch" d="M36,10 L40,18 L44,10 Z"/>
+              <text class="plabel" x="40" y="76" text-anchor="middle">Sleeve</text><text class="psub" x="40" y="90" text-anchor="middle">Pair</text></g>
+          </g>
+
+          <g id="annot">
+            <path class="al" d="M180,212 L122,152 L24,152"/>
+            <circle class="ad" cx="180" cy="212" r="3.5"/>
+            <text class="alabel" x="24" y="143">Bagru hand-block print</text>
+            <path class="al" d="M262,392 L150,392 L132,374"/>
+            <circle class="ad" cx="262" cy="392" r="3.5"/>
+            <text class="alabel" x="24" y="368">Khadi, 60s count</text>
+            <path class="al" d="M446,124 L446,460 M440,124 L452,124 M440,460 L452,460"/>
+            <text class="alabel" x="460" y="296">CB 104 cm</text>
+          </g>
+        </svg>
+        <figcaption class="mono"><span class="cap-a">6 pattern pieces, laid on 112 cm khadi</span><span class="cap-b">Monsoon, look 3. Aditi Rao, textile design</span></figcaption>
+      </figure>
+    </div>
+    <div class="scroll-hint mono" aria-hidden="true"><i></i>Scroll to sew</div>
+  </section>
+
+  <!-- LOOP -->
+  <section class="sec" id="loop" aria-labelledby="h-loop">
+    <div class="wrap">
+      <div class="ruler" aria-hidden="true"></div>
+      <span class="kicker" style="margin-top:28px">How it works</span>
+      <h2 id="h-loop">From first reference<br>to first offer</h2>
+      <div class="loop-grid">
+        <div class="step">
+          <span class="n">01</span><h3>Collect</h3>
+          <p>Save from Pinterest, Instagram, any website or your camera. Tagged by color, fabric and silhouette.</p>
+          <div class="vis" aria-hidden="true">
+            <span class="mini-sw" style="left:0;top:18px;transform:rotate(-6deg)"><i style="background:#8E3328"></i></span>
+            <span class="mini-sw" style="left:50px;top:8px;transform:rotate(3deg)"><i style="background:#B7793F"></i></span>
+            <span class="mini-sw" style="left:100px;top:22px;transform:rotate(-2deg)"><i style="background:#6F7479"></i></span>
+            <span class="mini-sw" style="left:148px;top:6px;transform:rotate(5deg)"><i style="background:#E6DCC8"></i></span>
+          </div>
+        </div>
+        <div class="step">
+          <span class="n">02</span><h3>Create</h3>
+          <p>Move each project through the stages your branch actually uses, from brief to final collection.</p>
+          <div class="vis" aria-hidden="true">
+            <span class="mini-tape"><i></i></span>
+            <span class="mini-stages"><span>Brief</span><span>Research</span><span>Motifs</span><span>Sampling</span></span>
+          </div>
+        </div>
+        <div class="step">
+          <span class="n">03</span><h3>Publish</h3>
+          <p>One click turns a finished project into an editorial page, a PDF, a Reel and a 3D ad.</p>
+          <div class="vis" aria-hidden="true">
+            <span class="mini-page"><span style="background:#8E3328"></span><span style="display:flex;flex-direction:column;gap:6px"><span class="t">Monsoon</span><span style="flex:1;background:#B7793F"></span><span style="flex:1;background:#6F7479"></span></span></span>
+          </div>
+        </div>
+        <div class="step">
+          <span class="n">04</span><h3>Get found</h3>
+          <p>Brands search by skill and see your whole process. You see who looked, and what caught their eye.</p>
+          <div class="vis" aria-hidden="true">
+            <span class="note-card" style="top:14px"><b>Front Row</b>A design lead at a label in Bengaluru viewed Monsoon</span>
+            <span class="note-card" style="top:86px;left:14px;right:-6px;opacity:.9"><b>Opportunity</b>Print design internship, matched to your skills</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BRANCHES -->
+  <section class="sec" id="branches" aria-labelledby="h-br" style="padding-top:0">
+    <div class="wrap">
+      <span class="kicker">Built per branch</span>
+      <h2 id="h-br">Tools for how your<br>course actually works</h2>
+      <p class="sub">Pick your branch and the Studio sets itself up: the right project stages, the right tools, the right questions from the Assistant.</p>
+      <div class="branch-row">
+        <div class="branch-head">
+          <div><span class="lab">Textile Design</span><h3>Repeats, weaves and every sample you've made</h3></div>
+          <a class="go" href="#repeat">Try the Repeat Maker below</a>
+        </div>
+        <div class="rail">
+          <ul class="tags" aria-label="Textile Design tools">
+            <li class="tag"><div class="tag-body"><span class="no">T-01</span><p class="nm">Repeat Maker</p><span class="sp">straight, half-drop, brick, mirror</span><span class="perf"></span><div class="vis v-rep" aria-hidden="true"></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">T-02</span><p class="nm">Colorway Studio</p><span class="sp">8 recolors at once</span><span class="perf"></span><div class="vis v-cw" aria-hidden="true"><i style="background:#8E3328"></i><i style="background:#1F2754"></i><i style="background:#B08A1E"></i><i style="background:#2F3B2C"></i></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">T-03</span><p class="nm">Weave Draft Studio</p><span class="sp">drawdown, WIF export</span><span class="perf"></span><div class="vis v-weave" aria-hidden="true"></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">T-04</span><p class="nm">Sample Log</p><span class="sp">count, GSM, dye recipe</span><span class="perf"></span><div class="vis v-samp" aria-hidden="true"><i style="background:#8E3328"></i><i style="background:#9A4038"></i><i style="background:#A6524A"></i></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">T-05</span><p class="nm">Craft studies</p><span class="sp">with artisan consent</span><span class="perf"></span><div class="vis v-craft" aria-hidden="true">
+              <svg viewBox="0 0 60 60" width="58" height="58"><rect x="2" y="2" width="56" height="56" fill="#3B3F43"/><g fill="#D9C8A5"><circle cx="30" cy="30" r="6"/><ellipse cx="30" cy="15" rx="4" ry="8"/><ellipse cx="30" cy="45" rx="4" ry="8"/><ellipse cx="15" cy="30" rx="8" ry="4"/><ellipse cx="45" cy="30" rx="8" ry="4"/></g></svg>
+              <span style="font:400 10.5px/1.4 var(--mono);color:#4F4536">Bagru, dabu<br>3 artisans</span></div></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="branch-row">
+        <div class="branch-head">
+          <div><span class="lab">Fashion Design</span><h3>Ranges that hang together, fittings you can prove</h3></div>
+          <a class="go" href="#assistant">See the Assistant</a>
+        </div>
+        <div class="rail">
+          <ul class="tags" aria-label="Fashion Design tools">
+            <li class="tag"><div class="tag-body"><span class="no">F-01</span><p class="nm">Range Planner</p><span class="sp">gaps and repetition, flagged</span><span class="perf"></span><div class="vis v-range" aria-hidden="true"><i style="background:#2E3A87"></i><i style="background:#6C7FA8"></i><i></i><i style="background:#2E3A87"></i><i></i><i style="background:#6C7FA8"></i><i style="background:#2E3A87"></i><i style="background:#2E3A87"></i><i></i><i style="background:#9A4A26"></i></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">F-02</span><p class="nm">Fit Log</p><span class="sp">fit 1 to final, side by side</span><span class="perf"></span><div class="vis" aria-hidden="true">
+              <svg viewBox="0 0 120 62" width="100%" height="62"><path d="M14 6 L26 10 L38 6 L48 12 L44 56 L8 56 L4 12 Z" fill="none" stroke="#231F18" stroke-width="1.2"/><circle cx="12" cy="12" r="3.5" fill="#E8B523" stroke="#231F18" stroke-width=".8"/><circle cx="40" cy="40" r="3.5" fill="#E8B523" stroke="#231F18" stroke-width=".8"/><path d="M74 6 L86 10 L98 6 L106 12 L104 56 L68 56 L66 12 Z" fill="#2E3A87"/><path d="M54 31 L62 31 M59 27 L63 31 L59 35" stroke="#231F18" fill="none" stroke-width="1.2"/></svg></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">F-03</span><p class="nm">Tech pack builder</p><span class="sp">graded, factory-ready PDF</span><span class="perf"></span><div class="vis v-tp" aria-hidden="true"><span><b style="font-weight:500">A Chest</b><em style="font-style:normal">104</em></span><span><b style="font-weight:500">B Length</b><em style="font-style:normal">72</em></span><span><b style="font-weight:500">C Sleeve</b><em style="font-style:normal">61</em></span></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">F-04</span><p class="nm">Line-ups and croquis</p><span class="sp">aligned in seconds</span><span class="perf"></span><div class="vis" aria-hidden="true">
+              <svg viewBox="0 0 120 62" width="100%" height="62" fill="none" stroke="#231F18" stroke-width="1.1"><circle cx="15" cy="7" r="4"/><path d="M9 14 L21 14 L24 42 L6 42 Z M11 42 L10 60 M19 42 L20 60"/><circle cx="45" cy="7" r="4"/><path d="M39 14 L51 14 L55 60 L35 60 Z"/><circle cx="75" cy="7" r="4"/><path d="M69 14 L81 14 L81 38 L69 38 Z M71 38 L70 60 M79 38 L80 60"/><circle cx="105" cy="7" r="4"/><path d="M99 14 L111 14 L116 48 L94 48 Z M101 48 L101 60 M109 48 L109 60"/><path d="M2 61 L118 61" stroke-dasharray="2 2"/></svg></div></div></li>
+            <li class="tag"><div class="tag-body"><span class="no">F-05</span><p class="nm">Fabric and trims</p><span class="sp">cost per look</span><span class="perf"></span><div class="vis" aria-hidden="true" style="display:flex;gap:10px;align-items:center">
+              <span style="width:54px;height:54px;background:repeating-linear-gradient(45deg,#2E3A87 0 4px,#3F4C9A 4px 8px);display:block"></span>
+              <svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="17" fill="#9A4A26"/><circle cx="15" cy="15" r="2.4" fill="#D9C8A5"/><circle cx="25" cy="15" r="2.4" fill="#D9C8A5"/><circle cx="15" cy="25" r="2.4" fill="#D9C8A5"/><circle cx="25" cy="25" r="2.4" fill="#D9C8A5"/></svg>
+              <span style="font:400 10.5px/1.4 var(--mono);color:#4F4536">[price]<br>per look</span></div></div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPEAT DEMO -->
+  <section class="sec" id="repeat" aria-labelledby="h-rep" style="padding-top:0">
+    <div class="wrap demo">
+      <div>
+        <span class="kicker">Repeat Maker, working demo</span>
+        <h2 id="h-rep">Any motif,<br>any repeat</h2>
+        <p class="sub">The kind of repeat tools that usually live in paid plugins, free in your browser. Switch the layout and watch the cloth rearrange.</p>
+        <div class="seg" role="group" aria-label="Repeat layout">
+          <button type="button" data-layout="straight" aria-pressed="false">Straight</button>
+          <button type="button" data-layout="half" aria-pressed="true">Half-drop</button>
+          <button type="button" data-layout="brick" aria-pressed="false">Brick</button>
+          <button type="button" data-layout="mirror" aria-pressed="false">Mirror</button>
+        </div>
+        <p class="check"><i aria-hidden="true"></i><span><span id="rep-msg">Half-drop, 28 cm tile. Edges match, 300 DPI at print size.</span><br><span class="mono">4 full tiles across 44 inch fabric</span></span></p>
+      </div>
+      <div class="repeat-box" id="repeat-box" aria-label="Printed fabric preview in the selected repeat" role="img"></div>
+      <template id="motif">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <g fill="#8E3328"><ellipse cx="50" cy="31" rx="6" ry="14"/><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(45 50 50)"/><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(90 50 50)"/><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(135 50 50)"/><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(180 50 50)"/><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(225 50 50)"/><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(270 50 50)"/><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(315 50 50)"/></g>
+          <circle cx="50" cy="50" r="7" fill="#E6DCC8"/>
+          <path d="M66 66 Q84 70 92 92 Q72 86 66 66 Z" fill="#6F7479"/>
+        </svg>
+      </template>
+    </div>
+  </section>
+
+  <!-- WEAVE -->
+  <section class="sec" id="weave" aria-labelledby="h-wv" style="padding-top:0">
+    <div class="wrap weave-grid">
+      <div class="loom" aria-hidden="true">
+        <span class="shuttle" id="shuttle"></span>
+        <div class="dd" id="dd"></div>
+        <div class="pick"><span>2/2 twill, madder stripe in the warp</span><span id="pickcount">Pick 0 of 24</span></div>
+      </div>
+      <div>
+        <span class="kicker">Weave Draft Studio</span>
+        <h2 id="h-wv">Weave it before<br>you warp the loom</h2>
+        <p class="sub">Threading, tie-up and treadling in, drawdown out. Catch long floats before they snag, then export a WIF file your loom software can read.</p>
+        <ul class="facts">
+          <li><b>8</b><span>shafts to start</span></li>
+          <li><b>WIF</b><span>standard loom export</span></li>
+          <li><b>7</b><span>thread float warning</span></li>
+          <li><b>0</b><span>licences to buy</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSISTANT -->
+  <section class="sec band" id="assistant" aria-labelledby="h-ai">
+    <div class="wrap">
+      <span class="kicker">The Assistant</span>
+      <h2 id="h-ai">It asks the questions.<br>You do the designing.</h2>
+      <p class="sub">An AI studio assistant that reads your brief, your references and your sketches, then helps like a good tutor would. It never hands you a finished design.</p>
+      <div class="ai-grid">
+        <div>
+          <div class="brief" id="brief">
+            <p class="hd">Graduation project, Textile Design</p>
+            <p>Develop a textile collection inspired by a regional craft, <mark>working directly with a craft cluster</mark>. Minimum <mark>6 fabric developments</mark>, applied to a final range of garments or home products.</p>
+            <p><mark>Use natural or low-impact processes.</mark> Document the craft process and artisan collaboration. Present a <mark>portfolio, sample book and final display</mark>.</p>
+          </div>
+          <div class="margin-notes" id="notes">
+            <div class="mn"><b>Constraint</b><span>One craft cluster, documented with the artisans</span></div>
+            <div class="mn"><b>Deliverable</b><span>6 developments. Ask faculty: do weaves count?</span></div>
+            <div class="mn"><b>Timeline</b><span>11 weeks, planned back from your jury date</span></div>
+          </div>
+        </div>
+        <div class="prov" id="prov">
+          <div class="pcard"><span class="t">Provocation, from your laterite photos</span><q>What if the print faded the way the wall does after rain?</q></div>
+          <div class="pcard"><span class="t">Range Critic</span><q>Five of six looks end at the ankle. Is that rhythm intentional?</q></div>
+          <div class="pcard"><span class="t">Mock Jury, question 4</span><q>How did working with the artisans change your designs?</q></div>
+          <div class="ailog">
+            <span class="h"><svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2 L17 2 L9 16 Z" fill="#E8B523"/></svg>How AI was used on this project</span>
+            <ul>
+              <li><span>Brief Decoder</span><span>3 deliverables, 6 milestones</span></li>
+              <li><span>Research Partner</span><span>4 themes from 42 references, with sources</span></li>
+              <li><span>Mock Jury</span><span>10 practice questions</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="not">
+        <div><b>No generated garments</b>It won't design for you. Juries want your hand, and so do we.</div>
+        <div><b>Sources, or it says so</b>Craft and history answers come with sources. No guessing about motifs.</div>
+        <div><b>A log you can show</b>Every assist is recorded, so faculty see exactly what was yours.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRINT -->
+  <section class="sec" id="print" aria-labelledby="h-pr">
+    <div class="wrap print-grid">
+      <div>
+        <span class="kicker">Print Studio</span>
+        <h2 id="h-pr">Checked before the print shop sees it</h2>
+        <p class="sub">Broken repeats are the most common reason fabric printers send files back. Notch catches it, and three other mistakes, before you pay for a metre.</p>
+        <ul class="chks" id="chks">
+          <li><i aria-hidden="true"></i><div><b>Seamless edges</b><span>All four sides of the tile line up.</span></div></li>
+          <li><i aria-hidden="true"></i><div><b>Resolution at print size</b><span>300 DPI at the real 28 cm, not just on screen.</span></div></li>
+          <li><i aria-hidden="true"></i><div><b>Fits the fabric width</b><span>4 full tiles across 44 inch, no cut-off at the selvedge.</span></div></li>
+          <li><i aria-hidden="true"></i><div><b>Ready to send</b><span>PNG and TIFF, plus a prefilled message for a print partner near your campus.</span></div></li>
+        </ul>
+      </div>
+      <div class="bolt" id="bolt" aria-hidden="true">
+        <div class="cloth-rule"><span>112 cm</span></div>
+        <div class="cloth" id="cloth"></div>
+        <div class="roll"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta" id="start" aria-labelledby="h-cta">
+    <div class="wrap">
+      <h2 id="h-cta">Start with one reference</h2>
+      <p>Save the first thing that inspires you. Your Studio, your projects and your portfolio grow from there.</p>
+      <a class="btn btn-p magnetic" href="#top" style="min-height:56px;padding:0 32px;font-size:16px">Start your portfolio</a>
+      <p style="font-size:14px;color:var(--chalk);margin:18px auto 0">Free for students. Testing first with design students in Chennai.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-row">
+      <span>For fashion and textile design students</span>
+      <nav aria-label="Footer">
+        <a href="#loop">How it works</a><a href="#branches">Branches</a><a href="#assistant">Assistant</a><a href="#print">Printing</a>
+      </nav>
+      <button class="theme" type="button" id="theme">Switch to dark</button>
+    </div>
+    <p class="bigmark" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M1 2 L17 2 L9 16 Z" fill="var(--indigo)"/></svg>Notch</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(function () {
+  var root = document.documentElement;
+
+  /* Theme toggle */
+  var themeBtn = document.getElementById('theme');
+  function isDark() { var t = root.getAttribute('data-theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+  function label() { themeBtn.textContent = isDark() ? 'Switch to light' : 'Switch to dark'; }
+  try { var saved = localStorage.getItem('notch-landing-theme'); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  label();
+  themeBtn.addEventListener('click', function () { var n = isDark() ? 'light' : 'dark'; root.setAttribute('data-theme', n); try { localStorage.setItem('notch-landing-theme', n); } catch (e) {} label(); });
+
+  /* Build weave drawdown (2/2 twill, madder stripe) */
+  var dd = document.getElementById('dd'), cells = [];
+  for (var j = 0; j < 24; j++) for (var i = 0; i < 24; i++) {
+    var up = ((i + j) % 4) < 2;
+    var warp = (i % 8 === 6 || i % 8 === 7) ? '#8E3328' : '#2E3A87';
+    var c = document.createElement('i'); c.style.background = up ? warp : '#E6DCC8'; dd.appendChild(c); cells.push(c);
+  }
+
+  /* Build repeat tiles */
+  var box = document.getElementById('repeat-box'), tpl = document.getElementById('motif'), tiles = [];
+  for (var r = -1; r < 6; r++) for (var q = -1; q < 6; q++) {
+    var t = document.createElement('div'); t.className = 'tile' + (r === 1 && q === 1 ? ' origin' : '');
+    t.appendChild(tpl.content.cloneNode(true)); t._r = r; t._c = q; box.appendChild(t); tiles.push(t);
+  }
+
+  if (!window.gsap) { document.documentElement.classList.add('no-gsap'); return; }
+  gsap.registerPlugin(ScrollTrigger);
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Smooth scroll (Lenis), only when motion is welcome */
+  if (!reduce && window.Lenis) {
+    var lenis = new Lenis({ lerp: 0.1 });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
+    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+      a.addEventListener('click', function (e) { var id = a.getAttribute('href'); if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id, { offset: -76 }); } });
+    });
+  }
+
+  /* Measuring-tape scroll progress */
+  gsap.to('#progress', { scaleX: 1, ease: 'none', scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.3 } });
+
+  /* ---------- HERO: flat pattern to sewn garment ---------- */
+  var P = {
+    back:   { flat: [220, 60, 0],  sewn: [230, 130, 0] },
+    skb:    { flat: [330, 250, 0], sewn: [222, 250, 0] },
+    bodice: { flat: [40, 60, 0],   sewn: [230, 130, 0] },
+    sk:     { flat: [90, 250, 0],  sewn: [222, 250, 0] },
+    sl:     { flat: [405, 44, 0],  sewn: [182, 140, 30] },
+    sr:     { flat: [500, 44, 0],  sewn: [338, 140, -30] }
+  };
+  Object.keys(P).forEach(function (id) {
+    var p = P[id]; gsap.set('#p-' + id, { x: p.flat[0], y: p.flat[1], rotation: p.flat[2], transformOrigin: '50% 0%' });
+  });
+  var draws = document.querySelectorAll('.pp, .al');
+  draws.forEach(function (el) { var L = el.getTotalLength(); el.style.strokeDasharray = L; el.style.strokeDashoffset = L; });
+
+  // split headline into words
+  var h1 = document.getElementById('h-hero');
+  var words = h1.textContent.trim().split(/\s+/);
+  h1.innerHTML = words.map(function (w) { return '<span class="w"><span class="wi">' + w + '</span></span>'; }).join(' ');
+  h1.setAttribute('aria-label', words.join(' '));
+
+  var sew = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut' } });
+  sew.to('.marks', { opacity: 0, duration: 0.25 });
+  Object.keys(P).forEach(function (id, k) {
+    var p = P[id]; sew.to('#p-' + id, { x: p.sewn[0], y: p.sewn[1], rotation: p.sewn[2], duration: 1 }, 0.15 + k * 0.09);
+  });
+  sew.to('.pp', { fillOpacity: 1, duration: 0.5 }, '>-0.25')
+     .to('#p-back, #p-skb', { opacity: 0, duration: 0.2 }, '<')
+     .to('.cap-a', { opacity: 0, y: -6, duration: 0.25 }, '<')
+     .fromTo('.cap-b', { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.25 }, '<0.1')
+     .to('.al', { strokeDashoffset: 0, duration: 0.5, stagger: 0.12, ease: 'power1.inOut' })
+     .to('.ad, .alabel', { opacity: 1, duration: 0.25, stagger: 0.05 }, '<0.2');
+
+  if (reduce) {
+    draws.forEach(function (el) { el.style.strokeDashoffset = 0; });
+    sew.progress(1);
+  } else {
+    var intro = gsap.timeline({ delay: 0.15 });
+    intro.from('.wi', { yPercent: 110, duration: 1.1, stagger: 0.07, ease: 'power4.out' }, 0)
+         .from('.eyebrow, .lede, .ctas, .free', { y: 14, opacity: 0, duration: 0.8, stagger: 0.08, ease: 'power3.out' }, 0.35)
+         .to('.pp', { strokeDashoffset: 0, duration: 1.5, stagger: 0.12, ease: 'power2.inOut' }, 0.2)
+         .from('.marks', { opacity: 0, duration: 0.6, stagger: 0.06 }, 1.1);
+
+    var mm = gsap.matchMedia();
+    mm.add('(min-width: 901px)', function () {
+      ScrollTrigger.create({ animation: sew, trigger: '.hero', start: 'top top+=75', end: '+=130%', scrub: 0.7, pin: true, anticipatePin: 1 });
+    });
+    mm.add('(max-width: 900px)', function () {
+      ScrollTrigger.create({ animation: sew, trigger: '.stage', start: 'top 60%', end: 'bottom 25%', scrub: 0.6 });
+    });
+  }
+
+  /* ---------- REPEAT DEMO (user-triggered) ---------- */
+  var msgs = {
+    straight: 'Straight, 28 cm tile. Edges match, 300 DPI at print size.',
+    half: 'Half-drop, 28 cm tile. Edges match, 300 DPI at print size.',
+    brick: 'Brick, 28 cm tile. Edges match, 300 DPI at print size.',
+    mirror: 'Mirror, 28 cm tile. Edges match, 300 DPI at print size.'
+  };
+  function layoutTiles(kind, animate) {
+    var w = box.clientWidth / 5;
+    tiles.forEach(function (t) {
+      var x = t._c * w, y = t._r * w, sx = 1, sy = 1;
+      if (kind === 'half' && Math.abs(t._c) % 2 === 1) y += w / 2;
+      if (kind === 'brick' && Math.abs(t._r) % 2 === 1) x += w / 2;
+      if (kind === 'mirror') { sx = Math.abs(t._c) % 2 ? -1 : 1; sy = Math.abs(t._r) % 2 ? -1 : 1; }
+      var d = Math.hypot(t._c - 2, t._r - 2);
+      if (animate && !reduce) gsap.to(t, { x: x, y: y, scaleX: sx, scaleY: sy, duration: 0.9, delay: d * 0.035, ease: 'power3.inOut', overwrite: true });
+      else gsap.set(t, { x: x, y: y, scaleX: sx, scaleY: sy });
+    });
+    document.getElementById('rep-msg').textContent = msgs[kind];
+  }
+  var current = 'half';
+  layoutTiles(current, false);
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      current = b.dataset.layout;
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      layoutTiles(current, true);
+    });
+  });
+  addEventListener('resize', function () { layoutTiles(current, false); });
+
+  if (reduce) {
+    document.getElementById('pickcount').textContent = 'Pick 24 of 24';
+    gsap.set('#shuttle', { opacity: 0 });
+    document.querySelectorAll('.brief mark').forEach(function (m) { m.style.backgroundSize = '100% 42%'; });
+    document.querySelectorAll('#chks li').forEach(function (li) { li.style.setProperty('--c', getComputedStyle(root).getPropertyValue('--ok')); });
+    gsap.set('#cloth', { clipPath: 'inset(0 0% 0 0)' });
+    return;
+  }
+
+  /* ---------- WEAVE: cloth woven pick by pick as you scroll ---------- */
+  var loom = document.querySelector('.loom'), ddRect;
+  gsap.set(cells, { scaleX: 0, transformOrigin: '0 50%' });
+  var weave = gsap.to(cells, {
+    scaleX: 1, ease: 'none', duration: 1, stagger: { each: 1 },
+    scrollTrigger: {
+      trigger: '#weave', start: 'top 72%', end: 'bottom 55%', scrub: 0.4,
+      onUpdate: function (self) {
+        var row = Math.min(24, Math.floor(self.progress * 24.999));
+        document.getElementById('pickcount').textContent = 'Pick ' + row + ' of 24';
+        var h = dd.getBoundingClientRect().height, top = dd.offsetTop;
+        gsap.set('#shuttle', { y: top - 18 + (Math.min(row, 23) + 0.5) * (h / 24), opacity: self.progress > 0.99 ? 0 : 1 });
+      }
+    }
+  });
+
+  /* ---------- ASSISTANT: the brief gets read ---------- */
+  var aiTl = gsap.timeline({ scrollTrigger: { trigger: '#brief', start: 'top 72%', end: 'bottom 45%', scrub: 0.6 } });
+  aiTl.to('.brief mark', { backgroundSize: '100% 42%', duration: 1, stagger: 0.6, ease: 'none' })
+      .from('.mn', { x: -12, opacity: 0, duration: 0.8, stagger: 0.5 }, 0.8);
+  gsap.from('.pcard, .ailog', { y: 24, opacity: 0, duration: 0.8, stagger: 0.15, ease: 'power3.out', scrollTrigger: { trigger: '#prov', start: 'top 75%', once: true } });
+
+  /* ---------- PRINT: the bolt unrolls, checks pass ---------- */
+  var okC = getComputedStyle(root).getPropertyValue('--ok').trim() || '#2F6B3A';
+  var printTl = gsap.timeline({ scrollTrigger: { trigger: '#print', start: 'top 70%', end: 'center 45%', scrub: 0.6 } });
+  printTl.fromTo('#cloth', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 2, ease: 'none' })
+         .to('#chks li', { '--c': okC, duration: 0.3, stagger: 0.45 }, 0.2);
+
+  /* ---------- Hang tags: drop onto the thread, swing when touched ---------- */
+  var rest = [-2.5, 1.8, -1.2, 2.4, -1.8];
+  document.querySelectorAll('.tags').forEach(function (list) {
+    var tags = list.querySelectorAll('.tag');
+    tags.forEach(function (t, i) { gsap.set(t, { rotation: rest[i % 5] }); });
+    gsap.from(tags, { y: -46, opacity: 0, rotation: function (i) { return i % 2 ? 14 : -14; }, duration: 1.3, stagger: 0.07, ease: 'elastic.out(1, 0.45)',
+      scrollTrigger: { trigger: list, start: 'top 82%', once: true } });
+    tags.forEach(function (t, i) {
+      var lastX = null;
+      t.addEventListener('pointerenter', function (e) {
+        var r = t.getBoundingClientRect(); var dir = (e.clientX < r.left + r.width / 2) ? 1 : -1;
+        gsap.fromTo(t, { rotation: rest[i % 5] + dir * 9 }, { rotation: rest[i % 5], duration: 1.6, ease: 'elastic.out(1.1, 0.25)', overwrite: true });
+      });
+    });
+  });
+
+  /* ---------- Magnetic buttons (pointer only) ---------- */
+  if (matchMedia('(pointer: fine)').matches) {
+    document.querySelectorAll('.magnetic').forEach(function (el) {
+      var xTo = gsap.quickTo(el, 'x', { duration: 0.45, ease: 'power3' }), yTo = gsap.quickTo(el, 'y', { duration: 0.45, ease: 'power3' });
+      el.addEventListener('pointermove', function (e) {
+        var r = el.getBoundingClientRect();
+        xTo((e.clientX - r.left - r.width / 2) * 0.3); yTo((e.clientY - r.top - r.height / 2) * 0.4);
+      });
+      el.addEventListener('pointerleave', function () { xTo(0); yTo(0); });
+    });
+  }
+
+  addEventListener('load', function () { ScrollTrigger.refresh(); });
+})();
+</script>
+</body>
+</html>
