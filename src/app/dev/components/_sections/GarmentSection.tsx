@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import {
   GarmentFlat,
   GarmentPlaceholder,
@@ -6,11 +7,16 @@ import {
 } from "@/components/ui/GarmentPlaceholder";
 import { strokeOn } from "@/lib/color";
 import { COLORS } from "@/lib/mock";
-import type { PaletteColor } from "@/lib/types";
+import type { Hex, PaletteColor } from "@/lib/types";
 
 // GarmentPlaceholder and GarmentFlat on /dev/components: the homepage colors (Main.dc.html
 // :126-151) plus Raw khadi for the dark stroke, at three tile sizes, the ink flat at tech
-// pack size (TechPack.dc.html:46), the overrides, and dark mode.
+// pack size (TechPack.dc.html:46), the overrides (among them the outline-only sketch of
+// Swatchbook.dc.html:63), the project page overlay (Portfolio.dc.html:83-88), and dark mode.
+
+// The dark tile behind the look on the project page (Portfolio.dc.html:83). It stands in
+// for a student photo, so it is set inline like any student color, never as a token.
+const LOOK_TILE: Hex = "#1E1F26";
 
 const NAMES: Record<Garment, string> = {
   dress: "Dress",
@@ -136,17 +142,29 @@ export function GarmentSection() {
       </Group>
 
       <Group title="Overrides">
+        {/* The first two are the sketchbook scan card on the cutting table
+            (Swatchbook.dc.html:63): a 170 by 200 Raw khadi tile with a 1.2 stroke. The mockup
+            draws only the outline there, which is detail={false}; the full flat sits beside
+            it for comparison. Both keep the automatic dark stroke, which never flips. */}
         <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
           <figure className="flex w-[170px] flex-col gap-2">
             <GarmentPlaceholder
               garment="dress"
               color={COLORS.rawKhadi.hex}
-              tone="ink"
-              seams="solid"
               strokeWidth={1.2}
               className="h-[200px]"
             />
-            <Caption>Ink tone on Raw khadi, as on the cutting table</Caption>
+            <Caption>Full flat, with the waist seam</Caption>
+          </figure>
+          <figure className="flex w-[170px] flex-col gap-2">
+            <GarmentPlaceholder
+              garment="dress"
+              color={COLORS.rawKhadi.hex}
+              detail={false}
+              strokeWidth={1.2}
+              className="h-[200px]"
+            />
+            <Caption>Outline only, like the sketchbook scan on a Swatchbook card</Caption>
           </figure>
           <figure className="flex w-[170px] flex-col gap-2">
             <GarmentPlaceholder
@@ -163,14 +181,40 @@ export function GarmentSection() {
               color={COLORS.moss.hex}
               label="Moss, a tailoring study"
               className="h-[200px]"
-            >
-              <span className="absolute bottom-3 left-3 bg-paper px-2 text-12 text-ink">
-                Look 3
-              </span>
-            </GarmentPlaceholder>
-            <Caption>Named for screen readers, with an overlay</Caption>
+            />
+            <Caption>Named for screen readers as &ldquo;Moss, a tailoring study&rdquo;</Caption>
           </figure>
         </div>
+      </Group>
+
+      <Group title="With overlay buttons">
+        {/* The look tile on the project page (Portfolio.dc.html:83-88): a dark tile 440px tall
+            and 720px wide at the 1440 layout, a 0.7 stroke with the waist seam dashed, and two
+            buttons 20px in from the bottom corners. The button row is data-surface="dark", so
+            the light onDark pill, the outline's light text and the focus ring all read on the
+            dark tile. The tile stays decorative here because the caption names it. */}
+        <figure className="flex w-full max-w-[720px] flex-col gap-2">
+          <GarmentPlaceholder
+            garment="dress"
+            color={LOOK_TILE}
+            strokeWidth={0.7}
+            seams="dashed"
+            className="h-[440px]"
+          >
+            <div
+              data-surface="dark"
+              className="absolute inset-x-5 bottom-5 flex flex-wrap justify-between gap-2"
+            >
+              <Button variant="onDark" size="sm">
+                View in 3D
+              </Button>
+              <Button variant="onDarkOutline" size="sm">
+                View in your room (AR)
+              </Button>
+            </div>
+          </GarmentPlaceholder>
+          <Caption>A look on a project page, with its 3D and AR buttons</Caption>
+        </figure>
       </Group>
 
       <Group title="In dark mode">

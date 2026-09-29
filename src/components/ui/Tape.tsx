@@ -10,6 +10,10 @@ import { cx } from "@/lib/cx";
 //     every 10px at 40% height and major ticks every 50px at 70%, hanging from the top
 //     (Workbench stage track).
 //
+// The mockups have no box-sizing reset, so those heights are content-box: the border sits
+// outside them and the tape itself is the full 10px or 30px (12px and 32px overall).
+// box-content keeps that, so the fill and the tick heights match the mockups.
+//
 // Ticks use --night, the ink value that never flips: the tape stays yellow in every theme,
 // so its ticks must stay dark on it. Built from spans so a Tape can sit inside a button or
 // link (the Today rows are buttons).
@@ -17,10 +21,15 @@ import { cx } from "@/lib/cx";
 // The fill is revealed with transforms only: a clipping window slides in from the left
 // while the tape inside it slides the other way, so the tape and its ticks stay pinned to
 // the track. A change of value then moves on transform alone.
+//
+// In forced colors (Windows high contrast) the browser drops background colors and
+// gradients, which would erase the progress. The yellow fill is the content, as a color
+// dot or a swatch is, so it opts out with forced-color-adjust-none and keeps its yellow and
+// ticks. The track and its border still take the system colors around it.
 
 const TRACK = {
-  sm: "h-[10px] border-line",
-  lg: "h-[30px] border-ink",
+  sm: "box-content h-[10px] border-line",
+  lg: "box-content h-[30px] border-ink",
 } as const;
 
 const TICKS = {
@@ -57,7 +66,10 @@ export function Tape({ value, size = "sm", label, className, ...rest }: TapeProp
         style={{ transform: `translateX(-${hidden}%)` }}
       >
         <span
-          className={cx("absolute inset-0 block bg-tape transition-transform", TICKS[size])}
+          className={cx(
+            "absolute inset-0 block bg-tape transition-transform forced-color-adjust-none",
+            TICKS[size],
+          )}
           style={{ transform: `translateX(${hidden}%)` }}
         />
       </span>

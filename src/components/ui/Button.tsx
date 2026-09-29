@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode, SyntheticEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 
@@ -7,8 +7,10 @@ import { cx } from "@/lib/cx";
 // The one button (docs/DESIGN_SYSTEM.md, Components: Button). Sizes and paddings come from
 // the mockups: sm is the 40px toolbar and panel button (Main.dc.html:80, Workbench.dc.html:60,
 // TechPack.dc.html:57), md the 44px page action (Workbench.dc.html:30-31, Studio.dc.html:66),
-// lg the 48px marketing button (Main.dc.html .btn), xl the 52px mobile save
-// (MobileCapture.dc.html:48).
+// header the 44px button with 15px text in the marketing and portfolio headers
+// (Main.dc.html:40, Portfolio.dc.html:29-30), padded 24px like the marketing .btn
+// (Main.dc.html:18), lg the 48px marketing button (Main.dc.html .btn), xl the 52px mobile
+// save (MobileCapture.dc.html:48).
 
 export type ButtonVariant =
   | "primary"
@@ -19,17 +21,19 @@ export type ButtonVariant =
   | "onDark"
   | "onDarkOutline";
 
-export type ButtonSize = "sm" | "md" | "lg" | "xl";
+export type ButtonSize = "sm" | "md" | "header" | "lg" | "xl";
 
 // Every variant keeps a 1px border (transparent on filled ones) so a filled and an outlined
-// button of the same size have the same box and sit level in a row.
+// button of the same size have the same box and sit level in a row. The weight is set per
+// variant in buttonClasses.
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full border font-semibold whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-full border whitespace-nowrap";
 
-// sm stays 40px to match the mockups; touch-target grows its tap area to 44px.
+// sm stays 40px to match the mockups; on touch screens touch-target grows its tap area to 44px.
 const sizes: Record<ButtonSize, string> = {
   sm: "h-10 px-3.5 text-13 touch-target",
   md: "h-11 px-4.5 text-14",
+  header: "h-11 px-6 text-15",
   lg: "h-12 px-6 text-15",
   xl: "h-13 px-7 text-16",
 };
@@ -38,11 +42,12 @@ const sizes: Record<ButtonSize, string> = {
 const iconOnlySizes: Record<ButtonSize, string> = {
   sm: "size-10 touch-target",
   md: "size-11",
+  header: "size-11",
   lg: "size-12",
   xl: "size-13",
 };
 
-const iconSizes: Record<ButtonSize, number> = { sm: 16, md: 16, lg: 18, xl: 18 };
+const iconSizes: Record<ButtonSize, number> = { sm: 16, md: 16, header: 16, lg: 18, xl: 18 };
 
 // Hover shifts to a neighboring token. The press is a 1px drop, skipped under reduced
 // motion. Colors ease with the default Notch transition (180ms, --ease-notch).
@@ -64,7 +69,10 @@ const variants: Record<ButtonVariant, string> = {
   // For bg-night areas with data-surface="dark" (and dark-theme pages): ink is light there
   // (#ECEDE7 against the mockup's #EFF0EB) and on-ink is night, 15:1 (9.8:1 on hover).
   onDark: "border-transparent bg-ink text-on-ink hover:bg-ink-2",
-  onDarkOutline: "border-chalk text-ink hover:border-ink",
+  // The mockups outline this one in #62656F on night (Main.dc.html:225, Portfolio.dc.html:87).
+  // chalk turns light in dark scopes, so the border uses chalk-fixed, which keeps #62656F
+  // everywhere (3:1 on night). The text is ink, light there at 15:1.
+  onDarkOutline: "border-chalk-fixed text-ink hover:border-ink",
 };
 
 // Disabled stays readable instead of fading: chalk text is 4.71:1 on paper-2 (light) and
@@ -91,31 +99,67 @@ export function buttonClasses({
   return cx(
     base,
     iconOnly ? iconOnlySizes[size] : sizes[size],
+    // Set by variant, not by state, so a disabled button keeps its variant's weight. quiet is
+    // 400 like every toolbar button in the mockups (Swatchbook.dc.html:19 .tb,
+    // TechPack.dc.html:57-58, MotionAd.dc.html:17 .pill); the rest are 600 (Main.dc.html:18).
+    variant === "quiet" ? "font-normal" : "font-semibold",
     disabled ? (onDarkSurface ? disabledDark : disabledLight) : cx(interactive, variants[variant]),
   );
+}
+
+// aria-disabled gives the disabled look but keeps the button focusable, so a screen reader
+// can still reach it (and a tooltip can say why it is off). Unlike `disabled` it does not
+// stop activation by itself, so these handlers do. A click, Enter and Space all arrive as a
+// click. They are attached only while aria-disabled is set: they are functions, and a server
+// component cannot pass a function to a DOM element, so a Button with aria-disabled must
+// render inside a client component. That fits, since aria-disabled is client state (a form
+// that is not complete yet); a button that is off for the whole render uses `disabled`.
+function preventActivation(event: SyntheticEvent) {
+  // On a <button>, this also stops a submit button from submitting its form.
+  event.preventDefault();
+}
+
+function blockActivation(event: SyntheticEvent) {
+  // Slot runs the child's own onClick before the Button's, so the guard has to act in the
+  // capture phase: stopping propagation here means no onClick on the link runs, and
+  // preventDefault keeps the browser from following the href.
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 interface ButtonOwnProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Leading lucide icon, drawn at 16px (sm, md) or 18px (lg, xl), stroke 1.75. */
+  /** Leading lucide icon, drawn at 16px (sm, md, header) or 18px (lg, xl), stroke 1.75. */
   icon?: LucideIcon;
   /** Trailing lucide icon. Never an arrow standing in for words. */
   iconEnd?: LucideIcon;
 }
 
+// Something has to give the button its accessible name. Text children do; a button without
+// children (an icon-only circle) must pass aria-label or aria-labelledby instead, and leaving
+// both out is a type error (docs/DESIGN_SYSTEM.md, Accessibility). A wrapper that forwards
+// its own children passes them explicitly, which counts as naming the button.
+// TypeScript reports a failed union against its last member, so the order here makes an
+// unnamed icon button fail with "Property 'aria-label' is missing".
+type ButtonName =
+  | { children: ReactNode }
+  | { children?: never; "aria-labelledby": string }
+  | { children?: never; "aria-label": string };
+
 export type ButtonProps =
-  | (ButtonOwnProps & { asChild?: false })
   | (Omit<ButtonOwnProps, "disabled" | "type"> & {
       /**
        * Style the single child element instead of rendering a <button>, so a next/link
        * looks like a button: <Button asChild><Link href="/studio">Open Studio</Link></Button>.
-       * A link cannot be disabled, so `disabled` is not accepted here.
+       * A link cannot be disabled, so `disabled` is not accepted here; aria-disabled is,
+       * and blocks the link. The link's own text names it.
        */
       asChild: true;
       disabled?: never;
       type?: never;
-    });
+    })
+  | (ButtonOwnProps & { asChild?: false } & ButtonName);
 
 export function Button({
   variant = "primary",
@@ -145,7 +189,11 @@ export function Button({
 
   if (asChild) {
     return (
-      <Slot.Root className={classes} {...props}>
+      <Slot.Root
+        className={classes}
+        {...props}
+        onClickCapture={ariaDisabled ? blockActivation : props.onClickCapture}
+      >
         {leading}
         <Slot.Slottable>{children}</Slot.Slottable>
         {trailing}
@@ -154,7 +202,13 @@ export function Button({
   }
 
   return (
-    <button type={type ?? "button"} disabled={disabled} className={classes} {...props}>
+    <button
+      type={type ?? "button"}
+      disabled={disabled}
+      className={classes}
+      {...props}
+      onClick={ariaDisabled ? preventActivation : props.onClick}
+    >
       {leading}
       {children}
       {trailing}

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 const SECTIONS = [
   { id: "buttons", label: "Logo and buttons", Section: ButtonSection },
-  { id: "controls", label: "Chips, badges and segmented controls", Section: ControlsSection },
+  { id: "controls", label: "Chips, tags, badges and segmented controls", Section: ControlsSection },
   { id: "panels", label: "Panels and avatars", Section: PanelsSection },
   { id: "measure", label: "Tape, ruler and spec labels", Section: MeasureSection },
   { id: "swatches", label: "Swatch cards and color dots", Section: SwatchSection },

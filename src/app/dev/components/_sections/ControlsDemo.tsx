@@ -22,35 +22,41 @@ export function ChipStatesDemo() {
   const [on, setOn] = useState(true);
 
   return (
-    <div className="flex flex-wrap gap-x-10 gap-y-6">
-      <Example label="Starts off">
-        <div>
-          <Chip pressed={off} onPressedChange={setOff}>
-            A-line
-          </Chip>
-        </div>
-      </Example>
-      <Example label="Starts on">
-        <div>
-          <Chip pressed={on} onPressedChange={setOn}>
-            Hand-block print
-          </Chip>
-        </div>
-      </Example>
-      <Example label="Off, disabled">
-        <div>
-          <Chip pressed={false} disabled>
-            Khadi
-          </Chip>
-        </div>
-      </Example>
-      <Example label="On, disabled">
-        <div>
-          <Chip pressed disabled>
-            1970s
-          </Chip>
-        </div>
-      </Example>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap gap-x-10 gap-y-6">
+        <Example label="Starts off">
+          <div>
+            <Chip pressed={off} onPressedChange={setOff}>
+              A-line
+            </Chip>
+          </div>
+        </Example>
+        <Example label="Starts on">
+          <div>
+            <Chip pressed={on} onPressedChange={setOn}>
+              Hand-block print
+            </Chip>
+          </div>
+        </Example>
+        <Example label="Off, disabled">
+          <div>
+            <Chip pressed={false} disabled>
+              Khadi
+            </Chip>
+          </div>
+        </Example>
+        <Example label="On, disabled">
+          <div>
+            <Chip pressed disabled>
+              1970s
+            </Chip>
+          </div>
+        </Example>
+      </div>
+      <p className="text-13 text-ink-2">
+        In Windows high contrast, fills are removed. Every chip keeps its outline, and a
+        pressed chip takes the system highlight color, so the on state still shows.
+      </p>
     </div>
   );
 }

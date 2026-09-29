@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { useId } from "react";
-import type { CSSProperties, HTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+import type { CSSProperties, FocusEvent, HTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 import { cx } from "@/lib/cx";
 
 // Swatchbook cards, from docs/mockups/Swatchbook.dc.html: the `.sw` card (:18, cards
@@ -8,8 +8,10 @@ import { cx } from "@/lib/cx";
 //
 // Two placements:
 // - "grid": fills its column (the masonry grid view). Never a shadow or a rotation.
-// - "table": absolutely positioned at x, y on the cutting table, with shadow-card and a
-//   slight rotation (the CSS `rotate` property, so a drag library's `transform` still works).
+// - "table": absolutely positioned at x, y on the cutting table with a slight rotation (the
+//   CSS `rotate` property, so a drag library's `transform` still works). Only SwatchCard gets
+//   shadow-card there: the mockup gives it to the `.sw` cards (:18) and draws the note
+//   without one (:66).
 //
 // Selected is a 2px ink ring at offset 0 plus a small check badge (agreed at M1). The ring is
 // a box-shadow, so the global indigo :focus-visible outline (offset 3px) still draws outside
@@ -56,7 +58,7 @@ function CheckBadge({ shown }: { shown: boolean }) {
     <span
       aria-hidden="true"
       className={cx(
-        "pointer-events-none absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-ink text-paper transition-[opacity,scale]",
+        "pointer-events-none absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-ink text-on-ink transition-[opacity,scale]",
         shown ? "scale-100 opacity-100" : "scale-75 opacity-0",
       )}
     >
@@ -64,6 +66,16 @@ function CheckBadge({ shown }: { shown: boolean }) {
       <Check size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
     </span>
   );
+}
+
+/**
+ * On the table, a card that gets keyboard focus scrolls fully into its scroller, so its focus
+ * ring and check badge are not cut off at the edge (give the scroller a little scroll-padding
+ * for them). Only for keyboard focus: a click never moves the table.
+ */
+function revealOnKeyboardFocus(event: FocusEvent<HTMLElement>) {
+  const card = event.currentTarget;
+  if (card.matches(":focus-visible")) card.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 /** Placement, selection and the button-or-static root shared by SwatchCard and NoteCard. */
@@ -79,6 +91,8 @@ function CardShell({
   selected,
   onSelect,
   onClick,
+  onFocus,
+  "aria-describedby": passedDescribedBy,
   className,
   style,
   ref,
@@ -90,7 +104,7 @@ function CardShell({
   const classes = cx(
     surfaceClassName,
     "border border-line text-left",
-    onTable ? "absolute shadow-card" : "relative",
+    onTable ? "absolute" : "relative",
     selected && "ring-2 ring-ink",
     onSelect && "cursor-pointer transition-colors hover:border-chalk focus-visible:z-10",
     className,
@@ -110,14 +124,23 @@ function CardShell({
   );
 
   if (onSelect) {
+    // M3 (dnd-kit): do not spread useDraggable's listeners on this button. Its keyboard sensor
+    // starts a drag on Enter and Space, so they would stop selecting the card. Use a separate
+    // drag handle (setActivatorNodeRef) or custom keyboardCodes instead.
     return (
       <button
         ref={ref as Ref<HTMLButtonElement>}
         type="button"
-        aria-pressed={selected ?? false}
         aria-label={label}
-        aria-describedby={describedBy}
         {...props}
+        // After the passed props: the card owns its pressed state, and the caption adds to
+        // any description passed in rather than replacing it.
+        aria-pressed={selected ?? false}
+        aria-describedby={cx(describedBy, passedDescribedBy) || undefined}
+        onFocus={(event) => {
+          onFocus?.(event);
+          if (onTable) revealOnKeyboardFocus(event);
+        }}
         onClick={(event) => {
           onClick?.(event);
           if (!event.defaultPrevented) onSelect(event);
@@ -132,7 +155,15 @@ function CardShell({
 
   if (staticElement === "figure") {
     return (
-      <figure ref={ref} {...props} onClick={onClick} className={classes} style={{ ...placed, ...style }}>
+      <figure
+        ref={ref}
+        aria-describedby={passedDescribedBy}
+        {...props}
+        onClick={onClick}
+        onFocus={onFocus}
+        className={classes}
+        style={{ ...placed, ...style }}
+      >
         {content}
       </figure>
     );
@@ -141,8 +172,10 @@ function CardShell({
   return (
     <div
       ref={ref as Ref<HTMLDivElement>}
+      aria-describedby={passedDescribedBy}
       {...props}
       onClick={onClick}
+      onFocus={onFocus}
       className={classes}
       style={{ ...placed, ...style }}
     >
@@ -188,7 +221,10 @@ export function SwatchCard({
   return (
     <CardShell
       staticElement="figure"
-      surfaceClassName={cx("flex flex-col gap-2 bg-card px-2 pt-2 pb-2.5", onTable ? "w-min" : "w-full")}
+      surfaceClassName={cx(
+        "flex flex-col gap-2 bg-card px-2 pt-2 pb-2.5",
+        onTable ? "w-min shadow-card" : "w-full",
+      )}
       label={title ?? caption}
       describedBy={title ? captionId : undefined}
       placement={placement}
@@ -239,8 +275,9 @@ export interface NoteCardProps extends CardBaseProps {
 }
 
 /**
- * A sticky note (Swatchbook.dc.html:66): note fill, 14px text. The mockup's tape-yellow
- * border is replaced by `line`, since tape yellow is only for progress and measurement.
+ * A sticky note (Swatchbook.dc.html:66): note fill, 14px text, no shadow even on the table
+ * (the mockup gives one only to the `.sw` cards, :18). The mockup's tape-yellow border is
+ * replaced by `line`, since tape yellow is only for progress and measurement.
  */
 export function NoteCard({ children, title, placement = "grid", ...props }: NoteCardProps) {
   return (

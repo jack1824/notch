@@ -10,7 +10,8 @@ import {
 
 // Chip, Tag, Badge and SegmentedControl on /dev/components. Copy comes from the mockups:
 // Swatchbook.dc.html (filters, "Tagged automatically"), MobileCapture.dc.html ("Tagged for
-// you"), Main.dc.html (outline tags), FrontRow.dc.html (badges, period control).
+// you"), Main.dc.html:235-236 (the words on the outline tags; those 32px pills themselves
+// are built with the brand band in M2), FrontRow.dc.html (badges, period control).
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (

@@ -5,50 +5,21 @@ import { ColorDot } from "@/components/ui/ColorDot";
 import { NoteCard, SwatchCard } from "@/components/ui/SwatchCard";
 import { sourceCaption } from "@/lib/captions";
 import { COLORS, ID, items, projects } from "@/lib/mock";
-import type { Item, PaletteColor } from "@/lib/types";
+import type { PaletteColor } from "@/lib/types";
+import { cardContent, MOCK_SCALE, PaletteStripes } from "./SwatchParts";
 
 // Interactive demos for SwatchSection: selection in the grid and on the cutting table, and
-// the color filter row. Mock items are stored at 6x the mockup card size (src/lib/mock/items.ts).
-
-const MOCK_SCALE = 6;
+// the color filter row. Card contents with no client code live in ./SwatchParts.
 
 const imageItems = items.filter((item) => item.kind === "image");
-const placedItems = items.filter((item) => item.canvas_x !== null && item.canvas_y !== null);
+
+// Top to bottom, then left to right, so Tab and screen readers follow the table's reading
+// order rather than the order the items were saved in.
+const placedItems = items
+  .filter((item) => item.canvas_x !== null && item.canvas_y !== null)
+  .sort((a, b) => (a.canvas_y ?? 0) - (b.canvas_y ?? 0) || (a.canvas_x ?? 0) - (b.canvas_x ?? 0));
+
 const monsoon = projects.find((project) => project.id === ID.project.monsoon) ?? projects[0];
-
-/** The A-line flat drawn on the sketchbook scan card (Swatchbook.dc.html:63). */
-export function ALineFlat() {
-  return (
-    <svg
-      viewBox="0 0 100 140"
-      width="80"
-      height="112"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.2"
-      aria-hidden="true"
-      // Raw khadi is a light tile, so the stroke is dark (strokeOn). night never flips.
-      className="h-auto w-[47%] text-night"
-    >
-      <path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z" />
-    </svg>
-  );
-}
-
-/** Four palette stripes, for the "Palette, auto-extracted" card (Swatchbook.dc.html:67). */
-export function PaletteStripes({ colors }: { colors: PaletteColor[] }) {
-  return (
-    <span className="flex size-full">
-      {colors.map((color) => (
-        <span key={color.hex} className="flex-1" style={{ backgroundColor: color.hex }} />
-      ))}
-    </span>
-  );
-}
-
-function cardContent(item: Item) {
-  return item.id === ID.item.sketchbookScan ? <ALineFlat /> : null;
-}
 
 /** Clicking the selected card again clears the selection. */
 function useSingleSelection(initial: string | null) {
@@ -86,7 +57,9 @@ export function CuttingTableDemo() {
 
   return (
     // The table keeps its mockup coordinates; on a phone it scrolls sideways inside the demo.
-    <div className="overflow-x-auto">
+    // The 8px scroll padding keeps a focused card's ring and check badge in view when the
+    // card scrolls itself into view (SwatchCard).
+    <div className="overflow-x-auto scroll-p-2">
       <div className="relative h-[720px] w-full min-w-[720px] overflow-hidden bg-canvas pattern-dots">
         {placedItems.map((item) =>
           item.kind === "note" ? (
@@ -165,9 +138,9 @@ export function ColorFilterDemo() {
       <span id={labelId} className="text-13 text-ink-2">
         Color
       </span>
-      {/* The mockup's 6px gap on wider screens; 10px on phones so neighboring 44px hit areas
-          do not reach into the next dot. */}
-      <div role="group" aria-labelledby={labelId} className="flex gap-2.5 sm:gap-1.5">
+      {/* The mockup's 6px gap (Swatchbook.dc.html:40). On touch screens 18px, so the 44px hit
+          areas of neighboring 26px dots do not overlap. */}
+      <div role="group" aria-labelledby={labelId} className="flex gap-1.5 pointer-coarse:gap-[18px]">
         {FILTER_COLORS.map((color) => (
           <ColorDot
             key={color.name}
@@ -178,6 +151,7 @@ export function ColorFilterDemo() {
           />
         ))}
       </div>
+      {/* Names the active colors as text, for touch screens and screen readers. */}
       <p aria-live="polite" className="text-13 text-chalk">
         {shown.length > 0 ? `Filtering by ${listFormat.format(shown)}` : "No color filter"}
       </p>

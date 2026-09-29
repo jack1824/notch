@@ -1,3 +1,5 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { Download, Plus, Rotate3d, ZoomIn, ZoomOut } from "lucide-react";
@@ -9,10 +11,12 @@ import {
   type ButtonVariant,
 } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
-import { WHITE, accentFor, contrastRatio } from "@/lib/color";
+import { WHITE, accentFor, accentStyle, contrastRatio } from "@/lib/color";
 import { COLORS, aditi } from "@/lib/mock";
 
-// /dev/components: Logo and Button in every variant, size and state.
+// /dev/components: Logo and Button in every variant, size and state. A client component
+// because of the aria-disabled examples: their Button attaches click guards, and a server
+// component cannot pass a function to a DOM element.
 
 const lightVariants: { variant: ButtonVariant; label: string; note: string }[] = [
   { variant: "primary", label: "Publish web portfolio", note: "Primary" },
@@ -23,8 +27,9 @@ const lightVariants: { variant: ButtonVariant; label: string; note: string }[] =
 ];
 
 const sizes: { size: ButtonSize; note: string }[] = [
-  { size: "sm", note: "Small, 40px with a 44px tap area" },
+  { size: "sm", note: "Small, 40px with a 44px tap area on touch screens" },
   { size: "md", note: "Medium, 44px" },
+  { size: "header", note: "Header, 44px with 15px text, for the marketing and portfolio headers" },
   { size: "lg", note: "Large, 48px" },
   { size: "xl", note: "Extra large, 52px" },
 ];
@@ -82,7 +87,7 @@ export function ButtonSection() {
         </div>
         <div
           className="flex flex-col gap-2"
-          style={{ "--accent": accentFor(COLORS.madderRed.hex) } as CSSProperties}
+          style={accentStyle(COLORS.madderRed.hex) as CSSProperties}
         >
           <Note>In the Studio the mark follows the active project, here Madder red</Note>
           <Row>
@@ -179,8 +184,22 @@ export function ButtonSection() {
           ))}
         </Row>
         <Note>
-          Every light variant disables to the same readable look: paper-2 fill, line border and
-          chalk text at 4.7:1. No hover, no press.
+          Every light variant disables to the same readable colors: paper-2 fill, line border
+          and chalk text at 4.7:1. Each keeps its own weight. No hover, no press.
+        </Note>
+      </Group>
+
+      <Group title="Disabled but still focusable">
+        <Row>
+          <Button aria-disabled>Publish web portfolio</Button>
+          <Button asChild variant="outline" aria-disabled>
+            <Link href={`/${aditi.username}`}>Preview portfolio page</Link>
+          </Button>
+        </Row>
+        <Note>
+          With aria-disabled the button looks disabled but stays in the tab order, so a screen
+          reader can still reach it and say why it is off. A click, Enter or Space does
+          nothing, and the link does not open.
         </Note>
       </Group>
 
@@ -239,7 +258,7 @@ export function ButtonSection() {
           <div
             key={sample.name}
             className="flex flex-col gap-2"
-            style={{ "--accent": sample.accent } as CSSProperties}
+            style={accentStyle(sample.hex) as CSSProperties}
           >
             <Row>
               <span

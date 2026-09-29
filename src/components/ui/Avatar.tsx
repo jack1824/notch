@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, Ref } from "react";
-import { strokeOn, WHITE } from "@/lib/color";
+import { textOn } from "@/lib/color";
 import { cx } from "@/lib/cx";
 import { initialsOf } from "@/lib/initials";
 
@@ -22,7 +22,8 @@ const SIZE = { 32: "size-8 text-12", 36: "size-9 text-13" } as const;
 
 /**
  * A circle in the student's color with their initials (no avatar images yet). The
- * initials are white or night, whichever strokeOn() finds has more contrast on the fill.
+ * initials come from textOn(): white, night or black, the first that reaches 4.5:1 on the
+ * fill. Mid tones such as Faded denim fail with white and night, so they get black.
  */
 export function Avatar({
   name,
@@ -46,7 +47,7 @@ export function Avatar({
       )}
       style={{
         backgroundColor: color,
-        color: strokeOn(color) === "light" ? WHITE : "var(--night)",
+        color: textOn(color),
         ...style,
       }}
     >

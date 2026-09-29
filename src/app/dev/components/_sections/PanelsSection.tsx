@@ -1,15 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { DarkPanel } from "@/components/ui/DarkPanel";
 import { Panel } from "@/components/ui/Panel";
 import { savedFromCaption } from "@/lib/captions";
+import { cx } from "@/lib/cx";
 import { STAGE_COUNT, STAGES } from "@/lib/constants";
 import { aditi, COLORS, items, projectItems, projects, projectStages } from "@/lib/mock";
 import { currentStage } from "@/lib/progress";
 
 // Panel, DarkPanel and Avatar on /dev/components, with content from the Today and Front Row
-// mockups (Studio.dc.html:34-72 and 76-101, FrontRow.dc.html:33-80, StudioNav.dc.html:28-31).
+// mockups (Studio.dc.html:34-72 and 76-110, FrontRow.dc.html:33-80, StudioNav.dc.html:28-31)
+// and the Workbench side panels (Workbench.dc.html:82-98).
 
 const aditiProjects = projects
   .filter((project) => project.owner_id === aditi.id)
@@ -41,17 +44,32 @@ const justSaved = [...items]
   .sort((a, b) => b.created_at.localeCompare(a.created_at))
   .slice(0, 6);
 
+// Each padding with the title size and gap it has in the mockups: the Workbench side panels
+// (Workbench.dc.html:83, :89, :94), Front Row (FrontRow.dc.html:51) and Today (Studio.dc.html:36).
 const PADDINGS = [
-  { padding: 18, gap: 10, use: "Workbench side panels" },
-  { padding: 20, gap: 12, use: "Front Row" },
-  { padding: 22, gap: 16, use: "Today and the Workbench" },
+  { padding: 18, titleSize: 16, gap: 10, use: "Workbench side panels" },
+  { padding: 20, titleSize: 17, gap: 12, use: "Front Row" },
+  { padding: 22, titleSize: 18, gap: 16, use: "Today and the Workbench" },
 ] as const;
 
+// "Coming up" on Today (Studio.dc.html:107-110). There is no calendar mock data yet, so the
+// rows are copied here. An industry date that is not confirmed shows as "[date]" in chalk
+// (CalendarEntry.date in src/lib/types.ts); a confirmed one is indigo.
+const COMING_UP = [
+  { date: "Oct 14", title: "Jury, graduation collection" },
+  { date: "Oct 20", title: "Tech pack submission, look 3" },
+  { date: null, title: "Lakmé Fashion Week" },
+  { date: null, title: "Sustainable design competition closes" },
+] as const;
+
+// textOn() gives white on Madder red (7.9:1), night on Raw khadi (13:1) and black on Faded
+// denim (5.2:1), where white (4.0:1) and night (4.4:1) both fall short.
 const AVATARS = [
   { size: 36, color: COLORS.madderRed, initials: "white" },
   { size: 32, color: COLORS.madderRed, initials: "white" },
-  { size: 36, color: COLORS.rawKhadi, initials: "dark" },
-  { size: 32, color: COLORS.rawKhadi, initials: "dark" },
+  { size: 36, color: COLORS.rawKhadi, initials: "night" },
+  { size: 32, color: COLORS.rawKhadi, initials: "night" },
+  { size: 36, color: COLORS.fadedDenim, initials: "black" },
 ] as const;
 
 function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -73,7 +91,7 @@ export function PanelsSection() {
 
       <Group
         title="Panel and dark panel, as on Today"
-        note="Panel: card fill, 1px line border, padding 22, title 18, a link on the title's baseline. Dark panel: night fill, gap 14, the same header, and a footer under a dark divider."
+        note="Panel: card fill, 1px line border, padding 22, title 18, an indigo link on the title's baseline. Dark panel: night fill, gap 14, a pale indigo link that underlines on hover, a light onDark button and a footer under a dark divider."
       >
         <div className="flex flex-col gap-5.5 lg:flex-row">
           <Panel
@@ -121,12 +139,9 @@ export function PanelsSection() {
               Your Monsoon collection gets three times more attention than your other work. Put
               it first.
             </p>
-            <button
-              type="button"
-              className="h-11 self-start rounded-full bg-paper px-4.5 text-14 font-semibold whitespace-nowrap text-night transition-colors hover:bg-card"
-            >
+            <Button variant="onDark" className="self-start">
               Move it to the top
-            </button>
+            </Button>
           </DarkPanel>
         </div>
       </Group>
@@ -210,12 +225,9 @@ export function PanelsSection() {
             <p className="font-serif text-25">
               Monsoon gets three times more attention than your other work. Put it first.
             </p>
-            <button
-              type="button"
-              className="touch-target h-10 self-start rounded-full bg-paper px-4 text-13 font-semibold whitespace-nowrap text-night transition-colors hover:bg-card"
-            >
+            <Button variant="onDark" size="sm" className="self-start">
               Reorder portfolio
-            </button>
+            </Button>
           </DarkPanel>
           <Panel as="div" padding={20} gap={12}>
             <p className="font-serif text-25">Recruiters spend the longest on your tech pack pages.</p>
@@ -224,13 +236,44 @@ export function PanelsSection() {
         </div>
       </Group>
 
-      <Group title="Padding" note="The shaded block is the content; the card band around it is the padding.">
+      <Group
+        title="Header spacing"
+        note="Coming up has 4px between rows but 10px under its header, so it passes gap 4 and headerClassName pb-2.5."
+      >
+        <Panel
+          className="max-w-[560px]"
+          headingLevel="h4"
+          title="Coming up"
+          action={{ label: "Calendar", href: "/studio" }}
+          gap={4}
+          headerClassName="pb-2.5"
+        >
+          <ul className="flex flex-col gap-1">
+            {COMING_UP.map((entry) => (
+              <li key={entry.title} className="flex gap-4 border-t border-line py-3">
+                <span
+                  className={cx("w-16 shrink-0 font-mono text-13", entry.date ? "text-indigo" : "text-chalk")}
+                >
+                  {entry.date ?? "[date]"}
+                </span>
+                <span className="text-15">{entry.title}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </Group>
+
+      <Group
+        title="Padding"
+        note="The shaded block is the content; the card band around it is the padding. Each panel has the title size it has in the mockups."
+      >
         <div className="grid gap-4 sm:grid-cols-3">
-          {PADDINGS.map(({ padding, gap, use }) => (
+          {PADDINGS.map(({ padding, titleSize, gap, use }) => (
             <Panel
               key={padding}
               headingLevel="h4"
-              title={`Padding ${padding}`}
+              title={`Padding ${padding}, title ${titleSize}`}
+              titleSize={titleSize}
               padding={padding}
               gap={gap}
             >
@@ -244,7 +287,7 @@ export function PanelsSection() {
 
       <Group
         title="Avatar"
-        note="Initials pick white or night text from the fill with strokeOn(). Next to the visible name the avatar is hidden from screen readers; on its own it is an image named after the person."
+        note="Initials take textOn(): white, night or black, the first that reaches 4.5:1 on the fill. Next to the visible name the avatar is hidden from screen readers; on its own it is an image named after the person."
       >
         <ul className="flex flex-wrap gap-x-10 gap-y-6">
           {AVATARS.map(({ size, color, initials }) => (

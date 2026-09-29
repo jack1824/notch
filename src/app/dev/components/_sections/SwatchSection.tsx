@@ -4,18 +4,10 @@ import { NoteCard, SwatchCard } from "@/components/ui/SwatchCard";
 import { sourceCaption } from "@/lib/captions";
 import { cx } from "@/lib/cx";
 import { COLORS, ID, items, projects } from "@/lib/mock";
-import {
-  ALineFlat,
-  ColorFilterDemo,
-  CuttingTableDemo,
-  PaletteStripes,
-  SwatchGridDemo,
-} from "./SwatchDemos";
+import { ColorFilterDemo, CuttingTableDemo, SwatchGridDemo } from "./SwatchDemos";
+import { MOCK_SCALE, PaletteStripes, SketchFlat } from "./SwatchParts";
 
 // SwatchCard, NoteCard and ColorDot in every placement, content and state.
-
-/** Mock items are stored at 6x the mockup card size (src/lib/mock/items.ts). */
-const MOCK_SCALE = 6;
 
 const byId = (id: string) => {
   const item = items.find((candidate) => candidate.id === id);
@@ -86,7 +78,7 @@ export function SwatchSection() {
 
       <Group
         title="Cutting table"
-        note="Placed items at their saved positions and rotations, with a card shadow. Cards and the note are selectable; the palette card is static."
+        note="Placed items at their saved positions and rotations. Swatch cards have a card shadow; the note has none. Cards and the note are selectable; the palette card is static."
       >
         <CuttingTableDemo />
       </Group>
@@ -117,7 +109,7 @@ export function SwatchSection() {
               imageWidth={sketchbook.width / MOCK_SCALE}
               imageHeight={sketchbook.height / MOCK_SCALE}
             >
-              <ALineFlat />
+              <SketchFlat />
             </SwatchCard>
           </Example>
           <Example label="Palette as children" width="w-[180px]">
@@ -151,7 +143,7 @@ export function SwatchSection() {
 
       <Group
         title="Color filter"
-        note="Hover or focus a dot to see its name. Press one to toggle it."
+        note="Hover or focus a dot to see its name; on a phone, tap it. Press one to toggle it."
       >
         <ColorFilterDemo />
       </Group>
@@ -188,7 +180,9 @@ export function SwatchSection() {
       >
         <div className="flex flex-wrap items-center gap-2.5 bg-card p-4 border border-line">
           <span className="text-13 text-ink-2">Palette of {monsoon.title}</span>
-          <div className="flex gap-2.5">
+          {/* The mockup's 10px gap (Studio.dc.html:51). On touch screens 16px, so the 44px hit
+              areas of neighboring 28px squares do not overlap. */}
+          <div className="flex gap-2.5 pointer-coarse:gap-4">
             {monsoon.palette.map((color) => (
               <ColorDot
                 key={color.hex}

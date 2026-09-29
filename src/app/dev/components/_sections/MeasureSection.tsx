@@ -9,7 +9,9 @@ import { AnnotationDemo } from "./AnnotationDemo";
 
 // Tape, Ruler, RulerDrawIn and SpecLabel on /dev/components. The three middle tapes are
 // Aditi's projects, measured by src/lib/progress.ts (21.4%, 50% and 78.6%), with an empty
-// and a full tape either side.
+// and a full tape either side. The tape only sits on Studio rows and panels
+// (Studio.dc.html:44-46, Workbench.dc.html:35-37); no screen puts one on a dark area, so
+// there is no dark-surface tape demo.
 
 // caption is the visible demo label; subject names the tape for screen readers.
 const TAPES = [
@@ -23,8 +25,6 @@ const TAPES = [
     .sort((a, b) => a.value - b.value),
   { value: 1, caption: "every stage done", subject: "Finished project" },
 ];
-
-const MONSOON = TAPES[3];
 
 function percent(value: number) {
   return `${Math.round(value * 100)}%`;
@@ -72,17 +72,6 @@ export function MeasureSection() {
               <Tape value={value} size="lg" label={`${subject} stage track`} />
             </Example>
           ))}
-        </div>
-      </Group>
-
-      <Group title="Tape on a dark surface">
-        <div data-surface="dark" className="flex max-w-[1040px] flex-col gap-6 bg-night p-6">
-          <Example label="Small, the ticks stay dark on the tape">
-            <Tape value={MONSOON.value} size="sm" label={`${MONSOON.subject} progress, dark`} />
-          </Example>
-          <Example label="Large, the border follows the surface">
-            <Tape value={MONSOON.value} size="lg" label={`${MONSOON.subject} stage track, dark`} />
-          </Example>
         </div>
       </Group>
 

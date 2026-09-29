@@ -57,6 +57,12 @@ export interface SegmentedControlProps<V extends string = string>
  * One choice at a time from a short list of views or periods. Controlled: pass `value` and
  * `onValueChange`. Clicking the selected segment keeps it selected (Radix would clear it),
  * and moving with the arrow keys also selects, as a radio group should.
+ *
+ * A light-surface component. On a dark-theme page (data-theme="dark") all its tokens flip
+ * together and it reads. Inside a data-surface="dark" area ink turns light but paper-2 does
+ * not, so a hovered segment goes light on light and only the active segment is sure to
+ * read: on night, put the control inside a data-surface="light" island with a paper or card
+ * fill.
  */
 export function SegmentedControl<V extends string>({
   options,
@@ -66,12 +72,18 @@ export function SegmentedControl<V extends string>({
   disabled,
   className,
   onKeyDown,
-  onKeyUp,
   ...rest
 }: SegmentedControlProps<V>) {
   // Radix moves focus on arrow keys but leaves the selection where it was. For a radio
-  // group the selection follows focus, so remember that an arrow key started this move and
-  // select the segment that receives focus. Focus moves after the key event, in a timeout.
+  // group the selection follows focus, so a move key raises this flag and the segment that
+  // receives focus selects itself (and lowers the flag).
+  //
+  // Radix moves focus in a timeout that the focused segment's own keydown handler queues.
+  // That handler runs before the root's (the event bubbles up to it), so the timeout the
+  // root queues below runs after Radix's and lowers the flag whether or not focus moved (a
+  // modifier key, or no other segment to move to). Nothing waits for keyup, which may
+  // never reach the group, and a flag left raised would select the next segment that
+  // gets focus by any other means.
   const movedByKey = useRef(false);
 
   function select(next: string) {
@@ -88,12 +100,13 @@ export function SegmentedControl<V extends string>({
       disabled={disabled}
       loop
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        movedByKey.current = MOVE_KEYS.has(event.key);
+        if (MOVE_KEYS.has(event.key)) {
+          movedByKey.current = true;
+          setTimeout(() => {
+            movedByKey.current = false;
+          });
+        }
         onKeyDown?.(event);
-      }}
-      onKeyUp={(event: KeyboardEvent<HTMLDivElement>) => {
-        movedByKey.current = false;
-        onKeyUp?.(event);
       }}
       className={cx("inline-flex shrink-0 rounded-full border border-ink", className)}
       {...rest}
