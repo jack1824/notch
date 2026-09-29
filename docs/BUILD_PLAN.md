@@ -41,13 +41,17 @@ every finding re-verified, fixes applied, then checked in the browser at 1440 an
 
 ## M2: Public pages (mock data)
 
-- [ ] Homepage `/`, all 8 sections, hero load animation with reduced-motion fallback
-- [ ] Public portfolio `/[username]`
-- [ ] Project page `/[username]/[project]` with sticky chapter nav, mood board palette, tech pack excerpt
-- [ ] Mobile layouts for both, matching `MobilePortfolio.dc.html`
-- [ ] Portfolio dark theme
+- [x] Homepage `/`, all 8 sections, hero load animation with reduced-motion fallback
+- [x] Public portfolio `/[username]`
+- [x] Project page `/[username]/[project]` with sticky chapter nav, mood board palette, tech pack excerpt
+- [x] Mobile layouts for both, matching `MobilePortfolio.dc.html`
+- [x] Portfolio dark theme
 
 **Accept:** side by side with `Main.dc.html` and `Portfolio.dc.html`, layout and type match. Lighthouse accessibility 95+.
+Checked 2026-09-30: builders measured against the mockups at 1440 and 390; a 12-agent
+review (fidelity, accessibility, code, design rules; 32 of 33 findings verified) was fixed;
+axe-core (Lighthouse's accessibility engine) reports 0 violations on the public pages; no
+horizontal overflow from 320 to 1440.
 
 ## M3: Studio and tools UI (mock data)
 
@@ -79,6 +83,10 @@ every finding re-verified, fixes applied, then checked in the browser at 1440 an
 ## M5: Swatchbook for real
 
 - [ ] Migrations: `items` + RLS, `items` storage bucket
+- [ ] Alt text for pictures: an `alt_text` column on `items` (text null; add it to
+  `docs/DATA_MODEL.md`, `src/lib/types.ts` and the mock items), written where the title is
+  edited. Public pages name a picture by its alt text, then its title (`chaptersOf` in
+  `src/lib/data/public.ts`); a picture with neither stays decorative
 - [ ] Upload (drag and drop, capture sheet) to storage
 - [ ] Client-side palette extraction + naming (`src/lib/palette.ts`), saved to the item
 - [ ] Grid and cutting table read real items; cutting table positions persist
