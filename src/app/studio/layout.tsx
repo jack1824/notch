@@ -1,7 +1,28 @@
 import type { Metadata } from "next";
+import { BottomTabBar } from "@/components/studio/BottomTabBar";
+import { CaptureButton } from "@/components/studio/CaptureButton";
+import { CaptureSheet } from "@/components/studio/CaptureSheet";
+import { CommandMenu } from "@/components/studio/CommandMenu";
+import { MobileTopBar } from "@/components/studio/MobileTopBar";
+import { Sidebar } from "@/components/studio/Sidebar";
+import { StudioAccentProvider } from "@/components/studio/StudioAccent";
+import { StudioDnd } from "@/components/studio/StudioDnd";
+import { StudioUIProvider } from "@/components/studio/StudioUI";
+import { ToastProvider } from "@/components/ui/Toast";
+import { getStudioShell } from "@/lib/data/studio";
 
-// The Studio shell (sidebar, command bar, capture button) arrives in M3. Login protection
-// arrives in M4 through src/proxy.ts; until then the Studio runs open on mock data.
+// The Studio shell (docs/SCREENS.md §3, StudioNav.dc.html): the 248px sidebar and the page
+// from lg up; below lg a top bar, the page and a bottom tab bar. On every page: the floating
+// capture button (not in the tools), the command menu (Ctrl K / Cmd K) and the capture sheet.
+// The providers hold what the Studio shares across pages: the two overlays' open state,
+// toasts, the accent that follows the active project, and drag and drop from the Swatchbook
+// to the sidebar's projects. The layout stays mounted while the student moves between Studio
+// pages, so all of that carries over.
+//
+// Pages render only their own content (no <main>, one h1 each) with their own padding.
+// Below lg, <main> is padded at the bottom so the tab bar and the capture button above it
+// never cover the end of a page. Login protection arrives in M4 through src/proxy.ts; until
+// then the Studio runs open on mock data.
 
 export const metadata: Metadata = {
   title: {
@@ -10,6 +31,39 @@ export const metadata: Metadata = {
   },
 };
 
-export default function StudioLayout({ children }: LayoutProps<"/studio">) {
-  return children;
+export default async function StudioLayout({ children }: LayoutProps<"/studio">) {
+  const shell = await getStudioShell();
+
+  return (
+    <StudioUIProvider>
+      <ToastProvider>
+        <StudioAccentProvider projects={shell.projects} className="min-h-dvh bg-paper">
+          <StudioDnd>
+            <div className="relative lg:flex">
+              {/* Visually hidden until focused, then an ink pill in the top left corner. */}
+              <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-4 focus:z-50 focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-ink focus:px-5 focus:text-15 focus:font-medium focus:whitespace-nowrap focus:text-on-ink"
+              >
+                Skip to content
+              </a>
+              <Sidebar user={shell.user} projects={shell.projects} />
+              <MobileTopBar user={shell.user} />
+              <main
+                id="main"
+                tabIndex={-1}
+                className="min-w-0 flex-1 pb-[calc(152px+env(safe-area-inset-bottom))] -outline-offset-2 lg:pb-0"
+              >
+                {children}
+              </main>
+              <BottomTabBar user={shell.user} />
+              <CaptureButton />
+            </div>
+            <CommandMenu projects={shell.projects} user={shell.user} />
+            <CaptureSheet projects={shell.projects} />
+          </StudioDnd>
+        </StudioAccentProvider>
+      </ToastProvider>
+    </StudioUIProvider>
+  );
 }

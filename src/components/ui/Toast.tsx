@@ -9,8 +9,8 @@ import { cx } from "@/lib/cx";
 // Short confirmations after an action ("Added to Monsoon, reworked in khadi", "Published"),
 // with at most one link ("View page"). Built on Radix Toast: announced politely to screen
 // readers, paused while hovered or focused, dismissed with Escape or a swipe, and reachable
-// with F8. A night bar with light text, square like the panels; no shadow (borders and
-// contrast do the work). Bottom center on desktop, clear of the capture button; on phones at
+// with F8. A night bar with light text, square like the panels; no shadow. A 1px chalk-fixed
+// border gives it an edge where it lands on a dark area (the motion ad's stage). Bottom center on desktop, clear of the capture button; on phones at
 // the top, clear of the tab bar and the capture button.
 
 export interface ToastOptions {
@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             }}
             data-surface="dark"
             className={cx(
-              "flex items-center gap-4 bg-night py-2.5 pr-2 pl-4 text-14 text-ink",
+              "flex items-center gap-4 border border-chalk-fixed bg-night py-2.5 pr-2 pl-4 text-14 text-ink",
               "data-[state=open]:animate-rise-in data-[state=closed]:animate-fade-out",
               "data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-transform data-[swipe=end]:animate-fade-out",
             )}

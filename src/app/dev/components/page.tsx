@@ -7,6 +7,7 @@ import { ControlsSection } from "./_sections/ControlsSection";
 import { GarmentSection } from "./_sections/GarmentSection";
 import { MeasureSection } from "./_sections/MeasureSection";
 import { PanelsSection } from "./_sections/PanelsSection";
+import { StudioControlsSection } from "./_sections/StudioControlsSection";
 import { SwatchSection } from "./_sections/SwatchSection";
 
 // Every design-system component in each variant and state (BUILD_PLAN.md, M1). A
@@ -24,6 +25,7 @@ const SECTIONS = [
   { id: "measure", label: "Tape, ruler and spec labels", Section: MeasureSection },
   { id: "swatches", label: "Swatch cards and color dots", Section: SwatchSection },
   { id: "garments", label: "Garment placeholders", Section: GarmentSection },
+  { id: "studio", label: "Fields, option pills, sheets and toasts", Section: StudioControlsSection },
 ] as const;
 
 export default function ComponentsPage() {

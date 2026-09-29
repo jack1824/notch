@@ -15,8 +15,8 @@ export const STAGE_COUNT = STAGES.length;
 
 /**
  * What each stage is for, shown in the Workbench stage panel while a stage has no summary
- * of its own (docs/SCREENS.md §6). Tech pack and Final looks are the Workbench mockup's
- * sentences (Workbench.dc.html:114-115); the rest are written to match them.
+ * of its own (docs/SCREENS.md §6). Written after the Workbench mockup's sentences
+ * (Workbench.dc.html:114-115), but for any project: they never claim work is done.
  */
 export const STAGE_GUIDE: Record<StageKey, string> = {
   brief: "Say what the project sets out to do and who it is for, then take it to your mentor.",
@@ -25,8 +25,8 @@ export const STAGE_GUIDE: Record<StageKey, string> = {
   sketches: "Draw the line-up, then choose the looks you will make.",
   fabric: "Sample the fabric, test the dyes and prints, and note where each one comes from.",
   techpack:
-    "Flats and measurements are in. Add the bill of materials and print placement, then this stage is complete.",
-  final: "Add photos from your shoot. Publishing turns all seven stages into your portfolio page.",
+    "Draw the flats and fill in the measurements, then add the bill of materials and print placement.",
+  final: "Add photos from your shoot. Publishing turns every stage into a chapter of your portfolio page.",
 };
 
 /**

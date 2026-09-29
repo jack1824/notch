@@ -36,5 +36,9 @@ export const FRAME_STACK = "flex flex-col items-center gap-4";
 export const FRAME_BOX =
   "relative h-[calc(533px*var(--motion-scale))] w-[calc(300px*var(--motion-scale))] shrink-0";
 
+/** The 1:1 frame of the square format: as wide as the 9:16 frame and as tall as it is wide. */
+export const FRAME_BOX_SQUARE =
+  "relative h-[calc(300px*var(--motion-scale))] w-[calc(300px*var(--motion-scale))] shrink-0";
+
 /** The mono "Preview | 9:16 | 10 s" line under the frame. */
 export const FRAME_CAPTION = "font-mono text-12 leading-[normal]";

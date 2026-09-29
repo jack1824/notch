@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import type { ReactElement, ReactNode } from "react";
+import { useRef, type ReactElement, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 // A modal panel that is a bottom sheet on phones and a centered panel from md up. The sheet
@@ -12,8 +12,9 @@ import { cx } from "@/lib/cx";
 // Studio dialogs.
 //
 // Radix Dialog: focus moves in and is trapped, Escape and a click outside close it, focus
-// returns to the trigger, and the page behind is inert. The title and description are real
-// Dialog.Title and Dialog.Description.
+// returns to the trigger, and the page behind is inert. A sheet opened without a trigger (from
+// a selection, a menu command, a query parameter) returns focus to whatever had it when it
+// opened. The title and description are real Dialog.Title and Dialog.Description.
 
 export interface SheetProps {
   /** Controlled open state. Leave out with `trigger` for an uncontrolled sheet. */
@@ -49,6 +50,9 @@ export function Sheet({
   children,
   className,
 }: SheetProps) {
+  // What had focus when the sheet opened, for sheets without a trigger to return to.
+  const returnTo = useRef<HTMLElement | null>(null);
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
@@ -56,6 +60,16 @@ export function Sheet({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-night/60 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onOpenAutoFocus={() => {
+            const active = document.activeElement;
+            returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            // With a trigger, Radix returns focus to it. Without one it would fall to the page.
+            if (trigger || !returnTo.current?.isConnected) return;
+            event.preventDefault();
+            returnTo.current.focus();
+          }}
           className={cx(
             "fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain bg-paper text-ink outline-none",
             // Phones: a sheet from the bottom edge.

@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  // The development badge sits in a bottom corner, over the Studio sidebar's avatar or the
+  // capture button. Build errors still open the error overlay.
+  devIndicators: false,
 };
 
 export default nextConfig;

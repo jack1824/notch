@@ -325,14 +325,18 @@ export interface SwatchbookView {
 /** Table cards show images at a sixth of their pixel size (src/lib/mock/items.ts). */
 const TABLE_SCALE = 6;
 
-/** Where an item that was never placed lands the first time: a loose grid right of the mockup's cards. */
+/**
+ * Where an item that was never placed lands the first time: a loose grid right of the
+ * mockup's cards. Cells are 310 x 390, room for the largest card (a 1600 x 2000 photo is
+ * 267 x 333 on the table, plus its padding and caption) with a gap.
+ */
 function firstPlacement(index: number, id: UUID): { x: number; y: number; rotation: number } {
   const hash = [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 997, 7);
   const column = index % 3;
   const row = Math.floor(index / 3);
   return {
-    x: 720 + column * 230 + (hash % 20),
-    y: 40 + row * 300 + (hash % 16),
+    x: 720 + column * 310 + (hash % 16),
+    y: 40 + row * 390 + (hash % 16),
     // A slight tilt between -2.5 and 2 degrees (DESIGN_SYSTEM.md, Swatch card).
     rotation: ((hash % 46) - 25) / 10,
   };
@@ -560,6 +564,11 @@ export async function getWorkbenchProject(projectId: UUID): Promise<WorkbenchPro
   };
 }
 
+/** The query that carries a draft project between pages: title and color without "#". */
+function draftQuery(title: string, color: Hex): string {
+  return new URLSearchParams({ title, color: color.replace(/^#/, "") }).toString();
+}
+
 /**
  * A project that has just been created with "New project" (no tables until M6): seven empty
  * stages, the brief current. The Workbench opens it at /studio/workbench/draft?title=&color=.
@@ -574,7 +583,7 @@ export function draftProjectView(title: string, color: Hex): WorkbenchProjectVie
       title,
       color,
       palette: [],
-      href: "/studio/workbench/draft",
+      href: `/studio/workbench/draft?${draftQuery(title, color)}`,
       description: "",
       slug: "",
       template: "editorial",
@@ -590,7 +599,7 @@ export function draftProjectView(title: string, color: Hex): WorkbenchProjectVie
     materials: [],
     collaborators: [],
     techPack: null,
-    techPackHref: "/studio/tools/tech-pack/draft",
+    techPackHref: `/studio/tools/tech-pack/draft?${draftQuery(title, color)}`,
     publicHref: `/${OWNER.username}`,
     missingToPublish: missingToPublish(stages),
   };
@@ -751,6 +760,24 @@ export interface TechPackView {
   projects: StudioProjectRef[];
   /** null when the project has no tech pack yet; the builder offers to start one. */
   techPack: TechPack | null;
+}
+
+/** The tech pack builder for a draft project: no pack yet, so it offers to start one. */
+export function draftTechPackView(title: string, color: Hex): TechPackView {
+  return {
+    project: {
+      id: "draft",
+      title,
+      color,
+      palette: [],
+      href: `/studio/workbench/draft?${draftQuery(title, color)}`,
+      description: "",
+      template: "editorial",
+      garment: "dress",
+    },
+    projects: activeProjects().map(refOf),
+    techPack: null,
+  };
 }
 
 export async function getTechPack(projectId: UUID): Promise<TechPackView | null> {

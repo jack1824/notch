@@ -3,6 +3,7 @@
 import {
   DndContext,
   PointerSensor,
+  pointerWithin,
   useSensor,
   useSensors,
   type Announcements,
@@ -97,6 +98,8 @@ export function StudioDnd({ children }: { children: ReactNode }) {
       // A fixed id keeps dnd-kit's generated aria ids the same on the server and the client.
       id="studio-dnd"
       sensors={sensors}
+      // The project under the pointer, not the first row a large card happens to cover.
+      collisionDetection={pointerWithin}
       onDragEnd={handleDragEnd}
       accessibility={{
         announcements,

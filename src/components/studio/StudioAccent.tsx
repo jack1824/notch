@@ -20,6 +20,8 @@ interface StudioAccentValue {
   activeProjectId: UUID | null;
   activeProject: StudioProjectRef | null;
   setActiveProjectId: (id: UUID | null) => void;
+  /** Registers a project outside `projects` (a draft) so it can be made active. */
+  setExtraProject: (project: StudioProjectRef | null) => void;
   /** Every project that can be active (the student's active projects). */
   projects: StudioProjectRef[];
 }
@@ -35,10 +37,14 @@ export interface StudioAccentProviderProps {
 /** Wraps the Studio in an element that carries --accent and --on-accent. */
 export function StudioAccentProvider({ projects, children, className }: StudioAccentProviderProps) {
   const [activeProjectId, setActiveProjectId] = useState<UUID | null>(null);
-  const activeProject = projects.find((project) => project.id === activeProjectId) ?? null;
+  // A project the list does not hold (a draft from "New project"), with its own color.
+  const [extra, setExtra] = useState<StudioProjectRef | null>(null);
+  const activeProject =
+    projects.find((project) => project.id === activeProjectId) ??
+    (extra && extra.id === activeProjectId ? extra : null);
 
   const value = useMemo(
-    () => ({ activeProjectId, activeProject, setActiveProjectId, projects }),
+    () => ({ activeProjectId, activeProject, setActiveProjectId, setExtraProject: setExtra, projects }),
     [activeProjectId, activeProject, projects],
   );
 
@@ -62,14 +68,19 @@ export function useStudioAccent(): StudioAccentValue {
 
 /**
  * Makes a project active while the page that renders it is open: the Workbench project page
- * and the tools render `<ActivateProject id={project.id} />`. Renders nothing. A project
- * that is not in the provider's list (a draft) leaves the accent as it is.
+ * and the tools render `<ActivateProject id={project.id} />`. Renders nothing. A project that
+ * is not in the provider's list (a draft) becomes active too when its `color` is passed.
  */
-export function ActivateProject({ id }: { id: UUID }) {
-  const { setActiveProjectId, projects } = useStudioAccent();
+export function ActivateProject({ id, color }: { id: UUID; color?: string }) {
+  const { setActiveProjectId, setExtraProject, projects } = useStudioAccent();
   const known = projects.some((project) => project.id === id);
   useEffect(() => {
-    if (known) setActiveProjectId(id);
-  }, [id, known, setActiveProjectId]);
+    if (known) {
+      setActiveProjectId(id);
+    } else if (color) {
+      setExtraProject({ id, title: "", color, palette: [], href: "" });
+      setActiveProjectId(id);
+    }
+  }, [id, color, known, setActiveProjectId, setExtraProject]);
   return null;
 }

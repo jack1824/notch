@@ -124,9 +124,9 @@ function CardShell({
   );
 
   if (onSelect) {
-    // M3 (dnd-kit): do not spread useDraggable's listeners on this button. Its keyboard sensor
-    // starts a drag on Enter and Space, so they would stop selecting the card. Use a separate
-    // drag handle (setActivatorNodeRef) or custom keyboardCodes instead.
+    // Draggable cards (the Swatchbook) spread useDraggable's pointer listeners on this button.
+    // StudioDnd has no keyboard sensor, so Enter and Space still select; were one added, it
+    // would need a separate drag handle (setActivatorNodeRef) or custom keyboardCodes.
     return (
       <button
         ref={ref as Ref<HTMLButtonElement>}

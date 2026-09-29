@@ -1,25 +1,37 @@
 "use client";
 
-import { useRef, type ComponentProps, type CSSProperties } from "react";
+import { useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { GARMENT_PATHS, type Garment } from "@/components/ui/GarmentPlaceholder";
 import { relativeLuminance } from "@/lib/color";
 import { cx } from "@/lib/cx";
 import { MOTION_QUERIES, NOTCH_EASE, gsap, useGSAP } from "@/lib/gsap";
-import type { CameraMove, Hex } from "@/lib/types";
-import { FRAME_BOX, FRAME_CAPTION, FRAME_SIZES, FRAME_STACK, type MotionPreviewSize } from "./frame";
+import type { AdFormat, CameraMove, Hex } from "@/lib/types";
+import {
+  FRAME_BOX,
+  FRAME_BOX_SQUARE,
+  FRAME_CAPTION,
+  FRAME_SIZES,
+  FRAME_STACK,
+  type MotionPreviewSize,
+} from "./frame";
 import { CAMERA_MOVES } from "./moves";
 
 // The 9:16 motion ad preview (docs/SCREENS.md §9, MotionAd.dc.html:41-57): three layers, a
 // background with a floor band, the garment and the text, each moved by a camera move so
 // the garment seems to stand off the wall. This is the CSS and GSAP parallax preview; the
 // depth-based ad renders in three.js in M7. Used by "Turn in 3D" on the homepage (in
-// MotionPreviewDialog) and by the motion ad tool in M3.
+// MotionPreviewDialog) and by the motion ad tool.
 //
 // The composition is drawn once at the mockup's 300 x 533 and scaled as a whole for the
 // smaller sizes, as a video would be, so every offset, type size and camera move keeps its
 // proportions. The camera moves (CAMERA_MOVES) and the frame sizes live in plain modules,
 // ./moves and ./frame, so server components and MotionPreviewDialog can use them without
 // loading this one.
+//
+// The motion ad tool adds two settings. Depth strength scales how far the layers move (60,
+// the default, is the mockup's poses). The square format frames the scene at 300 x 300
+// with the garment centered above the text, while the text and the credit keep to the
+// square's own edges, as an overlay on a video would.
 
 /** Ad lengths in seconds (SCREENS.md §9). */
 export type MotionLength = 6 | 10 | 15;
@@ -50,6 +62,54 @@ const POSES: Record<CameraMove, readonly [Partial<Pose>, Partial<Pose>, Partial<
 
 function endPose(move: CameraMove, layer: number): Pose {
   return { ...REST, ...POSES[move][layer] };
+}
+
+/** The depth strength the mockup's poses are drawn at. */
+const DEFAULT_DEPTH = 60;
+
+/**
+ * How far the layers move for a depth strength of 0 to 100, as a multiple of the mockup's
+ * poses: 1 at 60, 1.6 at 100 and 0.1 at 0, so the frame never goes quite still.
+ */
+function depthFactor(depth: number): number {
+  const clamped = Math.min(100, Math.max(0, depth));
+  return 0.1 + (0.9 * clamped) / DEFAULT_DEPTH;
+}
+
+/** A pose moved `factor` times as far from rest. */
+function scalePose({ x, y, scale, rotation, rotationY }: Pose, factor: number): Pose {
+  return {
+    x: x * factor,
+    y: y * factor,
+    scale: 1 + (scale - 1) * factor,
+    rotation: rotation * factor,
+    rotationY: rotationY * factor,
+  };
+}
+
+/** The pose as GSAP vars. Scale goes in as scaleX and scaleY, the names the modifiers use. */
+function poseVars({ x, y, scale, rotation, rotationY }: Pose) {
+  return { x, y, scaleX: scale, scaleY: scale, rotation, rotationY };
+}
+
+/**
+ * GSAP modifiers that apply the depth factor as each frame renders: the timelines tween the
+ * mockup's poses and the layers show them scaled. The factor is read live, so a new depth
+ * strength shows at once, even halfway through a loop. Transform values arrive with their
+ * unit ("18px", "8deg"); scale arrives as a number.
+ */
+function depthModifiers(factor: { value: number }) {
+  const offset = (unit: "px" | "deg") => (value: number | string) =>
+    `${parseFloat(String(value)) * factor.value}${unit}`;
+  const zoom = (value: number | string) => 1 + (parseFloat(String(value)) - 1) * factor.value;
+  return {
+    x: offset("px"),
+    y: offset("px"),
+    rotation: offset("deg"),
+    rotationY: offset("deg"),
+    scaleX: zoom,
+    scaleY: zoom,
+  };
 }
 
 /** The same pose as a CSS transform, in GSAP's order, for the reduced-motion still. */
@@ -109,6 +169,8 @@ function backdrop(color: Hex) {
 // a student color, so they are set inline and do not follow the theme.
 const GARMENT_STROKE = "#E9C9A8";
 const GARMENT_SHADOW = "drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45))";
+/** The same shadow for the square format's garment, drawn at 0.64. */
+const GARMENT_SHADOW_SQUARE = "drop-shadow(0 11.5px 15.4px rgba(0, 0, 0, 0.45))";
 const TITLE_COLOR = "#F4EDE4";
 const SUBTITLE_COLOR = "#E9D9C8";
 const CREDIT_COLOR = "rgba(255, 255, 255, 0.75)";
@@ -132,6 +194,18 @@ export interface MotionPreviewProps
    * 300 down to 150 wide as the viewport gets shorter or narrower, for MotionPreviewDialog.
    */
   size?: MotionPreviewSize;
+  /**
+   * Depth strength, 0 to 100: how far the layers move. Default 60, the mockup's poses; 0
+   * leaves them almost still and 100 moves them 1.6 times as far. A change eases in over
+   * the move's settle time, without restarting the loop.
+   */
+  depth?: number;
+  /**
+   * `reel` and `story` are 9:16 (default `reel`). `square` makes the frame 300 x 300 with
+   * the garment centered above the text, keeps the text and credit on the square's edges
+   * and captions it 1:1.
+   */
+  format?: AdFormat;
 }
 
 /**
@@ -139,8 +213,9 @@ export interface MotionPreviewProps
  * caption below. Place it on a dark stage (bg-night with data-surface="dark", as in the
  * mockup) so the caption's ink-2 reads light. Changing `move` eases from wherever the layers
  * are to the new end pose, then the loop carries on; changing `lengthSeconds` changes the
- * speed without a jump. Only transforms animate. With reduced motion there is no loop: the
- * layers hold the move's end pose, and a new move is shown at once.
+ * speed and `depth` the distance, both without a jump. Only transforms animate. With
+ * reduced motion there is no loop: the layers hold the move's end pose, and a new move or
+ * depth is shown at once.
  */
 export function MotionPreview({
   garment,
@@ -151,6 +226,8 @@ export function MotionPreview({
   credit = true,
   lengthSeconds = 10,
   size = "md",
+  depth = DEFAULT_DEPTH,
+  format = "reel",
   className,
   ...props
 }: MotionPreviewProps) {
@@ -163,6 +240,11 @@ export function MotionPreview({
   const motionRef = useRef<gsap.MatchMedia | null>(null);
   const loopRef = useRef<gsap.core.Timeline | null>(null);
   const lengthRef = useRef<number>(lengthSeconds);
+  // The depth factor the modifiers read on every frame, and the modifiers themselves. Both
+  // stay the same object for the component's life, so a tween can ease the factor's value
+  // under a running loop. Never read during render.
+  const [factor] = useState(() => ({ value: depthFactor(depth) }));
+  const [modifiers] = useState(() => depthModifiers(factor));
 
   useGSAP(
     () => {
@@ -173,8 +255,11 @@ export function MotionPreview({
       const layers = [bg, mid, fg];
 
       // On a change of move, take the current pose before reverting the old loop (which
-      // puts the layers back to rest) and set it again at once, in the same frame.
-      let from: Pose[] | null = motionRef.current ? layers.map(readPose) : null;
+      // puts the layers back to rest) and set it again at once, in the same frame. The
+      // layers show the pose scaled by the depth factor, so it is read back unscaled.
+      let from: Pose[] | null = motionRef.current
+        ? layers.map((layer) => scalePose(readPose(layer), 1 / factor.value))
+        : null;
       motionRef.current?.revert();
 
       const mm = gsap.matchMedia();
@@ -191,7 +276,9 @@ export function MotionPreview({
           yoyo: true,
           defaults: { duration: 0.5, ease: "sine.inOut", immediateRender: false },
         });
-        layers.forEach((layer, i) => loop.fromTo(layer, { ...REST }, endPose(move, i), 0));
+        layers.forEach((layer, i) =>
+          loop.fromTo(layer, poseVars(REST), { ...poseVars(endPose(move, i)), modifiers }, 0),
+        );
         loop.timeScale(1 / lengthRef.current);
         loopRef.current = loop;
 
@@ -199,15 +286,15 @@ export function MotionPreview({
           loop.play(0);
         } else {
           // Ease to the new end pose on the Notch ease, as the mockup's layers do, then
-          // carry on from there with the loop heading back to rest.
+          // carry on from there with the loop heading back to rest. fromTo renders the
+          // start at once, where the old move left the layers.
           const start = from;
           const intro = gsap.timeline({
             defaults: { duration: RETARGET_SECONDS, ease: NOTCH_EASE },
             onComplete: () => void loop.totalTime(0.5).play(),
           });
           layers.forEach((layer, i) => {
-            gsap.set(layer, { ...start[i] });
-            intro.to(layer, endPose(move, i), 0);
+            intro.fromTo(layer, poseVars(start[i]), { ...poseVars(endPose(move, i)), modifiers }, 0);
           });
           // If reduced motion is switched off later, the loop starts again from rest.
           from = null;
@@ -243,22 +330,47 @@ export function MotionPreview({
     { dependencies: [lengthSeconds] },
   );
 
+  useGSAP(
+    () => {
+      const next = depthFactor(depth);
+      if (factor.value !== next) {
+        gsap.to(factor, { value: next, duration: RETARGET_SECONDS, ease: NOTCH_EASE, overwrite: true });
+      }
+    },
+    { dependencies: [depth] },
+  );
+
   const { wall, frame, floor } = backdrop(color);
+  const square = format === "square";
+  const ratio = square ? "1:1" : "9:16";
   const moveLabel = CAMERA_MOVES.find((option) => option.value === move)?.label ?? move;
   const layerClass = "will-change-transform motion-reduce:transform-(--pose)";
   const poseStyle = (layer: number) =>
-    ({ "--pose": poseTransform(endPose(move, layer)) }) as CSSProperties;
+    ({ "--pose": poseTransform(scalePose(endPose(move, layer), depthFactor(depth))) }) as CSSProperties;
 
   return (
     <div {...props} className={cx(FRAME_STACK, FRAME_SIZES[size], className)}>
       <div
         ref={frameRef}
         role="img"
-        aria-label={`Preview of a 9:16 motion ad of ${title}, ${moveLabel.toLowerCase()} camera move, ${lengthSeconds} seconds`}
-        className={cx(FRAME_BOX, "overflow-hidden")}
+        aria-label={`Preview of a ${ratio} motion ad${title ? ` of ${title}` : ""}, ${moveLabel.toLowerCase()} camera move, ${lengthSeconds} seconds`}
+        className={cx(square ? FRAME_BOX_SQUARE : FRAME_BOX, "overflow-hidden")}
         style={{ backgroundColor: frame }}
       >
-        <div className="absolute top-0 left-0 h-[533px] w-[300px] origin-top-left transform-[scale(var(--motion-scale))]">
+        {/* The square format keeps the same layers and frames them closer to the floor: the
+            composition moves up 118px and the garment is drawn at 0.64 about the same center
+            (its box and shadow sized down; GSAP folds a CSS scale into its own transform), so
+            it stands 22 to 201 in the square, and the text and credit keep to the square's
+            own edges (28px from its bottom, 12px from its top). A straight crop would cut the
+            text off or run it over the garment. */}
+        <div
+          className={cx(
+            "absolute top-0 left-0 h-[533px] w-[300px] origin-top-left",
+            square
+              ? "transform-[scale(var(--motion-scale))_translateY(-118px)]"
+              : "transform-[scale(var(--motion-scale))]",
+          )}
+        >
           <div
             ref={bgRef}
             className={cx("absolute -inset-10", layerClass)}
@@ -269,10 +381,20 @@ export function MotionPreview({
 
           <div
             ref={midRef}
-            className={cx("absolute top-[90px] left-[50px] h-[280px] w-[200px]", layerClass)}
-            style={{ filter: GARMENT_SHADOW, ...poseStyle(1) }}
+            className={cx(
+              "absolute",
+              square ? "top-[140px] left-[86px] h-[179.2px] w-[128px]" : "top-[90px] left-[50px] h-[280px] w-[200px]",
+              layerClass,
+            )}
+            style={{ filter: square ? GARMENT_SHADOW_SQUARE : GARMENT_SHADOW, ...poseStyle(1) }}
           >
-            <svg viewBox="0 0 100 140" width="200" height="280" aria-hidden="true" className="block">
+            <svg
+              viewBox="0 0 100 140"
+              width={square ? 128 : 200}
+              height={square ? 179.2 : 280}
+              aria-hidden="true"
+              className="block"
+            >
               <path
                 d={GARMENT_PATHS[garment].outline}
                 fill={color}
@@ -288,7 +410,8 @@ export function MotionPreview({
           <div
             ref={fgRef}
             className={cx(
-              "absolute right-5 bottom-7 left-5 flex origin-bottom-left flex-col gap-1",
+              "absolute right-5 left-5 flex origin-bottom-left flex-col gap-1",
+              square ? "bottom-[143px]" : "bottom-7",
               layerClass,
             )}
             style={poseStyle(2)}
@@ -305,7 +428,7 @@ export function MotionPreview({
 
           {credit ? (
             <span
-              className="absolute top-3 right-3 text-11 leading-[normal]"
+              className={cx("absolute right-3 text-11 leading-[normal]", square ? "top-[130px]" : "top-3")}
               style={{ color: CREDIT_COLOR }}
             >
               Made with Notch
@@ -316,7 +439,7 @@ export function MotionPreview({
 
       {/* The frame's label already says all of this, so screen readers skip the caption. */}
       <p aria-hidden="true" className={cx(FRAME_CAPTION, "text-ink-2")}>
-        Preview | 9:16 | {lengthSeconds} s
+        {square ? <>Preview | 1:1 | {lengthSeconds} s</> : <>Preview | 9:16 | {lengthSeconds} s</>}
       </p>
     </div>
   );

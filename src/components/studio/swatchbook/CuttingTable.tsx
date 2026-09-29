@@ -1,0 +1,175 @@
+"use client";
+
+import { Minus, Plus } from "lucide-react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
+import type { PaletteColor } from "@/lib/types";
+import {
+  cardSize,
+  nextZoom,
+  PALETTE_CARD,
+  paletteCardSize,
+  readingOrder,
+  tableExtent,
+  tableScale,
+  ZOOM_STEPS,
+  type BookItem,
+} from "./model";
+import { PaletteCard } from "./PaletteCard";
+import { SwatchItemCard } from "./SwatchItemCard";
+
+// The cutting table (Swatchbook.dc.html:59-74): a dotted canvas the cards sit on at their own
+// x, y and tilt. It pans (the canvas scrolls both ways, dots and all) and zooms from the
+// bottom-left controls; the table layer is scaled from its top left corner, and the scroll
+// area around it follows the scale. Cards are in reading order in the DOM, so Tab goes top
+// to bottom, left to right, whatever order they were saved in.
+
+export interface CuttingTableProps {
+  items: readonly BookItem[];
+  /** The "Palette, auto-extracted" card, or null when there is nothing to extract from. */
+  palette: { colors: readonly PaletteColor[]; x: number; y: number } | null;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  /** A click on the bare table. */
+  onBackgroundClick: () => void;
+  onCardKeyDown: (event: KeyboardEvent<HTMLElement>, item: BookItem) => void;
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
+  /** Stacking order: cards moved last sit on top. */
+  front: Readonly<Record<string, number>>;
+  register: (id: string, node: HTMLElement | null) => void;
+  /** Shown over the table when no card matches the filters. */
+  children?: ReactNode;
+}
+
+export function CuttingTable({
+  items,
+  palette,
+  selectedId,
+  onSelect,
+  onBackgroundClick,
+  onCardKeyDown,
+  zoom,
+  onZoomChange,
+  front,
+  register,
+  children,
+}: CuttingTableProps) {
+  const scale = tableScale(zoom);
+  const ordered = readingOrder(items);
+  const extent = tableExtent([
+    ...items.map((item) => ({ x: item.x, y: item.y, ...cardSize(item) })),
+    ...(palette ? [{ x: palette.x, y: palette.y, ...paletteCardSize() }] : []),
+  ]);
+  const minZoom = ZOOM_STEPS[0];
+  const maxZoom = ZOOM_STEPS[ZOOM_STEPS.length - 1];
+
+  function handleClick(event: MouseEvent<HTMLDivElement>) {
+    if (!(event.target as Element).closest("[data-flip-id]")) onBackgroundClick();
+  }
+
+  // Zooming keeps the point at the middle of the view where it is, as drawing tools do.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ x: number; y: number } | null>(null);
+
+  function zoomBy(direction: 1 | -1) {
+    const next = nextZoom(zoom, direction);
+    if (next === zoom) return;
+    const scroller = scrollerRef.current;
+    if (scroller) {
+      anchor.current = {
+        x: (scroller.scrollLeft + scroller.clientWidth / 2) / scale,
+        y: (scroller.scrollTop + scroller.clientHeight / 2) / scale,
+      };
+    }
+    onZoomChange(next);
+  }
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const point = anchor.current;
+    anchor.current = null;
+    if (!scroller || !point) return;
+    scroller.scrollLeft = point.x * scale - scroller.clientWidth / 2;
+    scroller.scrollTop = point.y * scale - scroller.clientHeight / 2;
+  }, [scale]);
+
+  return (
+    <div
+      role="region"
+      aria-label="Cutting table"
+      // Phones and tablets: a tall panel in the page. From lg the page fills the viewport and
+      // the table takes the height that is left.
+      className="relative h-[70dvh] min-h-[420px] lg:h-auto lg:min-h-0 lg:flex-1"
+    >
+      {/* The dots scroll with the cards (background-attachment: local), so the paper pans too.
+          Scroll padding keeps a focused card's ring and check badge clear of the edge. */}
+      <div
+        ref={scrollerRef}
+        onClick={handleClick}
+        className="absolute inset-0 overflow-auto overscroll-contain bg-canvas bg-local pattern-dots scroll-p-3"
+      >
+        <div className="relative" style={{ width: extent.width * scale, height: extent.height * scale }}>
+          <div
+            data-table-layer=""
+            className="absolute top-0 left-0 origin-top-left"
+            style={{ width: extent.width, height: extent.height, transform: `scale(${scale})` }}
+          >
+            {ordered.map((item) => (
+              <SwatchItemCard
+                key={item.id}
+                item={item}
+                placement="table"
+                selected={selectedId === item.id}
+                onSelect={onSelect}
+                onKeyDown={onCardKeyDown}
+                zIndex={front[item.id]}
+                register={register}
+              />
+            ))}
+            {palette ? (
+              <PaletteCard colors={palette.colors} x={palette.x} y={palette.y} zIndex={front[PALETTE_CARD.id]} />
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {children}
+
+      {/* Swatchbook.dc.html:68-72 */}
+      <div className="absolute bottom-5 left-5 flex items-center gap-2">
+        <Button
+          variant="quiet"
+          size="sm"
+          icon={Minus}
+          aria-label="Zoom out"
+          aria-disabled={zoom <= minZoom}
+          onClick={() => zoomBy(-1)}
+        />
+        <span
+          aria-live="polite"
+          className="inline-flex h-10 items-center rounded-full border border-line bg-card px-3.5 text-14 text-ink"
+        >
+          <span className="sr-only">Zoom </span>
+          {zoom}%
+        </span>
+        <Button
+          variant="quiet"
+          size="sm"
+          icon={Plus}
+          aria-label="Zoom in"
+          aria-disabled={zoom >= maxZoom}
+          onClick={() => zoomBy(1)}
+        />
+      </div>
+
+      {/* Swatchbook.dc.html:73. Only where the sidebar is. Between lg and xl there is no detail
+          column, so the floating capture button sits over the table's corner: the hint moves
+          left of it. */}
+      {/* A canvas-colored backing keeps it legible when a card slides under it. */}
+      <p className="pointer-events-none absolute right-3 bottom-[22px] hidden bg-canvas px-2 py-0.5 text-13 text-ink-2 lg:block lg:max-xl:right-[180px]">
+        Drag any swatch onto a project in the sidebar
+      </p>
+    </div>
+  );
+}
