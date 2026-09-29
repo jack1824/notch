@@ -1,0 +1,149 @@
+# Screens
+
+Every screen below has an approved mockup in `docs/mockups/`. Match layout, sizes and
+colors from the mockup; this file adds behavior, data and states the mockups do not show.
+
+Sample content in the mockups (Aditi Rao, "Monsoon, reworked in khadi", etc.) is the
+mock data to seed `src/lib/mock/`. Placeholders in square brackets like `[date]` must stay
+placeholders or come from real data; never invent facts.
+
+---
+
+## 1. Homepage
+
+- **Route:** `/` · **Mockup:** `Main.dc.html` (1440 wide)
+- **Sections in order:**
+  1. Header: notch logo + "Notch" wordmark; nav: For students, For brands, Tools, Graduate show; "Log in" link; primary "Start your portfolio".
+  2. Hero: left, headline "Your process is the portfolio", lede, two buttons, "Free for students. Brands pay to search and hire." Right, 640px square dotted panel with the annotated garment (leader-line spec labels, vertical CB length measure) and a "Turn in 3D" button.
+  3. Ruler divider.
+  4. "From first reference to first offer": 4 columns, numbered 01–04 (Collect, Create, Publish, Get found). Numbered because it is a sequence.
+  5. "From the graduate show": asymmetric grid (640 large, 340 column of two, one tall), caption = project title + student and discipline.
+  6. "Tools that do the boring parts": 3 x 2 cards on `paper-2` band.
+  7. For brands: ink band, headline "Hire by skill. See the whole process.", a mock search panel with filter chips and three result rows.
+  8. Footer.
+- **Motion:** the single orchestrated moment is the hero: headline lines rise, then annotation lines draw from the garment outward.
+- **"Turn in 3D":** in this build, opens the motion ad preview for that garment in a dialog (reuse the MotionAd preview component). Real 3D viewer is later.
+- **Mobile:** single column; hero visual goes below the text at full width, square; the gallery becomes a vertical stack; tool cards one per row; nav collapses to a menu button.
+
+## 2. Public portfolio
+
+- **Route:** `/[username]` (lists projects) and `/[username]/[project]` · **Mockups:** `Portfolio.dc.html`, `MobilePortfolio.dc.html`
+- **Surface:** quietest. `portfolio` background, no sidebar, no Notch header. Only "Made with Notch" in the footer.
+- **Header:** name (Display L serif), one-paragraph bio, nav: Work, About, Download PDF (outline pill), Get in touch (ink pill).
+- **Project page:**
+  - Hero image of the final garment (720 tall desktop), then project title (serif 60) and one-line description; right side "Process verified by faculty" only if `verified_at` is set.
+  - Chapter nav: 7 stages, numbered 01–07 (Brief, Research, Mood board, Sketches, Fabric, Tech pack, Final looks). Sticky under the header on scroll. Active chapter has a 3px indigo top bar. Only stages with content are shown.
+  - Each chapter: left column (360) with serif heading + text; right, editorial image grid.
+  - Mood board chapter shows the named palette as square chips with mono names.
+  - Tech pack chapter shows a flat + an excerpt table (mono values), with "View in 3D" and "View in your room (AR)" buttons hidden until the 3D viewer exists.
+  - "More work" row of other projects.
+- **Mobile:** exactly as `MobilePortfolio.dc.html`: name, hero, chapter chips in a horizontal scroll, sticky bottom bar with "Save PDF" and "Get in touch".
+- **Data:** published projects only. Works signed out. Records a `view` event (see DATA_MODEL).
+- **Empty state:** a student with no published projects sees "Publish a project from your Workbench to fill this page" with a link; visitors see only the header.
+- **Dark mode:** a per-student setting `portfolio_theme` = `light | dark`.
+
+## 3. Studio shell (shared by all Studio screens)
+
+- **Route:** `app/studio/layout.tsx` · **Mockup:** `StudioNav.dc.html`
+- **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio".
+- **Active item:** ink fill, paper text, 600, inset 3px left bar in `--accent`.
+- **Not-yet-built items** (Someday, Calendar, Opportunities, Material library, Collaborators, Reel generator) open a simple "coming soon" panel explaining what it will do.
+- **Command bar:** `Ctrl K` / `Cmd K` opens a `cmdk` dialog. v1 commands: go to any Studio page, "New project", "Search Swatchbook", open any project by name.
+- **Capture button:** floating bottom-right on every Studio page. Opens a sheet: take photo, upload image, paste link, add note. Saves to the Swatchbook.
+- **Mobile:** sidebar becomes a bottom tab bar (Today, Swatchbook, Workbench, Front Row, More). Capture button sits above the tab bar.
+- **Auth:** all `/studio` routes require login; redirect to `/login`.
+
+## 4. Studio, Today
+
+- **Route:** `/studio` · **Mockup:** `Studio.dc.html`
+- Title "Good evening, {firstName}" (time-aware: morning, afternoon, evening) + command bar.
+- **On the workbench** panel: up to 3 active projects. Row = color tile, name, stage text ("Stage 6 of 7, tech pack"), Tape progress (completed stages / 7), mono meta (reference count, look count, due date). Clicking a row makes it the active project: the Studio `--accent` switches to that project's color and the palette strip below shows its palette. Double-click or "Open" goes to the Workbench.
+- **Palette strip:** color dots of the active project; clicking one opens the Swatchbook filtered by that color.
+- **Front Row** dark panel: one insight sentence (serif) with one action button, plus up to two "this week" lines. Insight rules are in DATA_MODEL (insights).
+- **Just saved to your Swatchbook:** last 6 items with source caption ("From camera", "From Instagram").
+- **Someday** and **Opportunities** mini-lists: mock content until those features exist.
+- **Coming up:** personal deadlines from projects' due dates plus manual entries; mono dates in indigo; placeholder industry dates show `[date]`.
+- **Empty state (new user):** replace the panels with a 3-step start: "Save your first reference", "Create a project", "Publish it". Each is a button.
+
+## 5. Swatchbook
+
+- **Route:** `/studio/swatchbook` · **Mockup:** `Swatchbook.dc.html`
+- **Toolbar:** title, segmented control Grid / Cutting table, "Import Pinterest boards" and "Get the browser extension" (both show "coming soon" for now).
+- **Filter row:** color dots (built from the palettes of all saved items, clustered to about 7 colors), tag chips, count text ("214 saved | 38 match").
+- **Grid view:** masonry of SwatchCards.
+- **Cutting table view:** dotted canvas; cards are freely positioned (store `x`, `y`, `rotation` per item), draggable with dnd-kit, slight random rotation on first placement; sticky notes; zoom controls. Positions persist.
+- **Selecting a card** opens the right panel (340px): large image, title, source, tags, extracted palette (4 chips with names), "Add to project" select, "Looks similar" row (for now: items sharing the most palette colors).
+- **Drag a card onto a Workbench project** in the sidebar to add it to that project (drop target highlights).
+- **Upload:** drag files onto the page, or the capture button. On upload: store image, extract palette client-side with `node-vibrant`, name colors (see `src/lib/palette.ts`), create the item.
+- **Privacy:** every item is private. No sharing UI.
+- **Empty state:** dotted canvas with "Save your first reference. Drop images here, or share from Instagram on your phone."
+
+## 6. Workbench
+
+- **Routes:** `/studio/workbench` (project list + "New project") and `/studio/workbench/[projectId]` · **Mockup:** `Workbench.dc.html`
+- **Header:** breadcrumb "Workbench", project title (serif 48, editable inline), "Preview portfolio page" (outline), "Publish to portfolio" (fill in project color).
+- **Stage track:** a 30px bordered Tape across the full width showing progress, with a 7-column grid of stage buttons under it (mono number + label). Completed stages ink text, upcoming chalk, selected stage ink fill.
+- **Stage panel:** serif stage title, status (Done, In progress, Not started), a hint sentence, the stage's content area (images, text blocks, and for Tech pack a flat preview with "Open in tech pack builder"), and a "Still needed" checklist per stage.
+- **References strip:** dashed drop zone showing items linked to the project; accepts drops from the Swatchbook.
+- **Right column:** "Made from this project" (generated assets with status: Ready, Rendering, After publish), Materials (mock for now), Collaborators (mock for now).
+- **Stage content types:** Brief (rich text), Research (images + notes), Mood board (images + palette), Sketches (images), Fabric (images + notes), Tech pack (link to tech pack), Final looks (images, first one becomes the hero).
+- **Mark stage done:** a button in the stage panel; completion drives the Tape.
+- **Publish:** validates that Brief and Final looks have content; creates or updates the public project page; shows a toast "Published" with "View page". Unpublish is available from the same menu.
+
+## 7. Front Row
+
+- **Route:** `/studio/front-row` · **Mockup:** `FrontRow.dc.html`
+- Period segmented control: 7 days, 30 days, Season.
+- **Insights row first** (3 cards, the first in DarkPanel), each a plain sentence plus one action.
+- **Portfolio views** line chart (all views in indigo, recruiter and brand views in tape yellow) with event markers ("Graduate show"). Build with plain SVG; no chart library needed.
+- **Who looked:** role, organisation type, city, what they did; Badge "Recruiter" or "Brand". Only for viewers who are logged-in brand users; everyone else counts anonymously. (In this build: mock data.)
+- **Projects:** horizontal bars per project, bar in project color.
+- **Where visitors came from:** stacked bar + legend: Instagram bio link, QR cards, LinkedIn, Notch search, Direct. Use the `ref` query param and referrer.
+- **Reels and 3D ads:** generated assets with simple counts (mock until tracked).
+- **Empty state:** "Your first views will show up here after you publish and share your link", with a copy-link button.
+
+## 8. Portfolio generator
+
+- **Route:** `/studio/tools/portfolio-generator` · **Mockup:** `Generator.dc.html`
+- Header: title, "Export PDF" (outline), "Publish web portfolio" (primary).
+- **Left (220):** the project's files, background-removal status, extracted palette, "Add photos or sketches".
+- **Center:** dotted canvas with a live preview page of the chosen template.
+- **Right (300):** template picker, 8 templates in a 2-column grid: Editorial, Atelier, Monochrome, Zine, Runway, Archive, Swiss, Craft. Selected has a 2px indigo border. One-line description under the grid. Template definitions (background, text color, headline font, layout direction) are in the mockup's script block; move them to `src/lib/templates.ts`.
+- **Export PDF:** `@react-pdf/renderer`, one page per chapter, A4 landscape.
+- **Background removal:** `@imgly/background-removal` runs in a Web Worker on selected images; show progress per image.
+- The chosen template is saved per project and used by the public project page.
+
+## 9. 3D motion ad
+
+- **Route:** `/studio/tools/motion-ad` · **Mockup:** `MotionAd.dc.html`
+- Mode segmented control: "From one photo" (build now) and "Reel from lookbook" (coming soon).
+- **Left (240):** source photo picker and the computed depth map preview, with the sentence "Lighter means closer…".
+- **Center:** dark stage, 9:16 preview (300 x 533) playing the parallax loop; mono caption "Preview | 9:16 | 10 s".
+- **Right (320):** camera move (Orbit, Push in, Float, Drift), depth strength slider, text on the ad, length (6, 10, 15 s), format (Reel, Story, Square), "Add a small Notch credit" checkbox (on by default), "Render video".
+- **How it works:** run Depth Anything (small model) in a Web Worker via `@huggingface/transformers`, get a depth map, render the photo on a subdivided plane in three.js with vertex displacement from the depth map, animate the camera along the chosen path, record the canvas with `MediaRecorder` to WebM (MP4 where supported). Save the file to storage as a generated asset on the project.
+- **States:** model downloading (first time, show size and progress), computing depth, preview ready, rendering (progress), done (download + "Saved to project").
+- **Mobile:** controls move into a bottom sheet; preview stays on top.
+
+## 10. Tech pack builder
+
+- **Route:** `/studio/tools/tech-pack/[projectId]` · **Mockup:** `TechPack.dc.html`
+- Header: project name, look name (serif), "Share with a factory" (coming soon), "Export tech pack PDF".
+- Tabs: Flats and measurements (build now), Bill of materials (build now), Construction, Print placement, Colorways (coming soon).
+- **Flats:** dotted canvas with front and back flats (uploaded images or SVG), measurement letters placed on the flat; "Add a callout" places a SpecLabel with a leader line.
+- **Measurements table:** editable grid: point of measure (letter + name), sizes XS–L (configurable), tolerance. Mono numbers. Sample size column highlighted in `indigo-soft`. Optional grading rule "+N per size on girth" to auto-fill.
+- **Bill of materials:** item, details, quantity per garment.
+- Autosave. Export as PDF.
+
+## 11. Save to Notch (share target)
+
+- **Route:** `/share-target` · **Mockup:** `MobileCapture.dc.html`
+- Registered as a PWA Web Share Target (`manifest.json` `share_target`, POST, multipart, accepts images and URLs). Appears in Android's share sheet as "Notch".
+- Bottom sheet over a dimmed background: "Save to Notch", image preview, "Tagged for you" chips (palette color names for now), "Save to" radio list (Swatchbook only, each active project, Someday), optional note, "Save".
+- After saving: confirmation "Saved to Swatchbook" and return to the previous app when possible.
+- Requires login; if logged out, keep the shared file in IndexedDB, send to `/login`, then resume.
+
+## 12. Login
+
+- **Route:** `/login` (no mockup; follow the design system)
+- Supabase auth: email magic link and Google. Serif headline "Welcome to your Studio", one field, one primary button.
+- After first login: ask for name, username (becomes `/[username]`), discipline, year, city. Then land on the Today empty state.

@@ -1,0 +1,129 @@
+# Build plan
+
+Goal of this plan: turn the approved mockups into a working prototype of the core loop
+that can be put in front of about 20 students.
+
+Rules:
+- Work milestone by milestone, task by task. Tick `[x]` when a task is done.
+- A milestone is done when every task is ticked, `npm run build` passes, and its
+  acceptance criteria are checked on desktop and at 390px wide.
+- Screens are built with mock data first (M1–M3), then wired to Supabase (M4–M7).
+
+---
+
+## M0: Project setup
+
+- [ ] Next.js App Router + TypeScript + Tailwind v4 project, all packages from CLAUDE.md installed
+- [ ] Fonts via `next/font/google`: Instrument Serif, Hanken Grotesk, IBM Plex Mono
+- [ ] `src/styles/tokens.css` + `@theme` mapping from `docs/DESIGN_SYSTEM.md` (light and dark)
+- [ ] Supabase local project (`npx supabase init`), `.env.local` with Supabase and Cloudinary keys, `.env.example` committed
+- [ ] `src/lib/supabase/` client, server and middleware helpers
+- [ ] `src/lib/types.ts` with app types matching `docs/DATA_MODEL.md`
+- [ ] `src/lib/mock/` seeded from mockup content (Aditi Rao, 3 projects, 12 items, 1 tech pack)
+- [ ] Folder structure from CLAUDE.md in place, ESLint passing
+
+**Accept:** app runs, a blank page shows the correct fonts and paper background.
+
+## M1: Design system components
+
+- [ ] `Button` (primary, outline, dark, onDark)
+- [ ] `Chip`, `Badge`, `SegmentedControl`
+- [ ] `Panel`, `DarkPanel`
+- [ ] `Tape`, `Ruler`, `SpecLabel` (with leader line)
+- [ ] `SwatchCard`, `ColorDot`, `Avatar`
+- [ ] `GarmentPlaceholder` (dress, jacket, kurta, trouser paths from the mockups)
+- [ ] A dev-only `/dev/components` page showing every component and state
+
+**Accept:** every component matches the mockups, has visible focus, works with keyboard.
+
+## M2: Public pages (mock data)
+
+- [ ] Homepage `/`, all 8 sections, hero load animation with reduced-motion fallback
+- [ ] Public portfolio `/[username]`
+- [ ] Project page `/[username]/[project]` with sticky chapter nav, mood board palette, tech pack excerpt
+- [ ] Mobile layouts for both, matching `MobilePortfolio.dc.html`
+- [ ] Portfolio dark theme
+
+**Accept:** side by side with `Main.dc.html` and `Portfolio.dc.html`, layout and type match. Lighthouse accessibility 95+.
+
+## M3: Studio and tools UI (mock data)
+
+- [ ] Studio shell: sidebar, active states, `--accent` switching, mobile bottom tab bar
+- [ ] Command bar (`cmdk`) with navigation commands
+- [ ] Capture button and capture sheet (UI only)
+- [ ] Today, including clickable project rows that switch the accent and palette
+- [ ] Swatchbook: grid view, cutting table view with draggable cards (positions kept in state), detail panel, filters
+- [ ] Workbench: project list and project page with interactive stage track and stage panel
+- [ ] Front Row with SVG line chart and bars
+- [ ] Portfolio generator with the 8 switchable templates
+- [ ] Motion ad UI with CSS parallax preview (real depth comes in M7)
+- [ ] Tech pack builder: flats canvas, editable measurement table, BOM table
+- [ ] "Coming soon" panel for unbuilt sidebar items
+- [ ] Empty states for Today, Swatchbook, Front Row
+
+**Accept:** the whole mock UI is clickable end to end with mock data. This is the version to show students in interviews.
+
+## M4: Auth and profiles
+
+- [ ] Migration: `profiles` + RLS
+- [ ] `/login` with magic link and Google
+- [ ] Onboarding: name, username, discipline, year, city
+- [ ] `/studio` protected by `src/proxy.ts` (Next 16 renamed middleware to proxy)
+- [ ] Public portfolio reads the real profile
+
+**Accept:** a new user can sign up, choose a username, and see their empty Studio and empty public page.
+
+## M5: Swatchbook for real
+
+- [ ] Migrations: `items` + RLS, `items` storage bucket
+- [ ] Upload (drag and drop, capture sheet) to storage
+- [ ] Client-side palette extraction + naming (`src/lib/palette.ts`), saved to the item
+- [ ] Grid and cutting table read real items; cutting table positions persist
+- [ ] Color and tag filters on real data
+- [ ] PWA manifest + service worker (`@serwist/next`) + `/share-target` saving to the Swatchbook
+
+**Accept:** on an Android phone, sharing an image from the gallery or Instagram saves it to the Swatchbook with a named palette.
+
+## M6: Workbench and publish
+
+- [ ] Migrations: `projects`, `project_stages`, `project_items`, `tech_packs` + RLS
+- [ ] Create project (7 stages created automatically), edit title, color, due date
+- [ ] Stage content: text, images from upload or Swatchbook, mark stage done, checklist
+- [ ] Drag Swatchbook items onto a project (sidebar drop target and references strip)
+- [ ] Tech pack builder saves to `tech_packs`
+- [ ] Publish and unpublish: copies images to the `portfolio` bucket, sets `published_at`
+- [ ] Public project page reads real published data
+- [ ] Today reads real projects and progress
+
+**Accept:** a student can go from a saved reference to a published project page, and the page works signed out.
+
+## M7: Tools for real
+
+- [ ] Portfolio generator: template saved per project and used by the public page
+- [ ] Background removal in a Web Worker with per-image progress
+- [ ] PDF export of a project (`@react-pdf/renderer`) and of a tech pack
+- [ ] Motion ad: Depth Anything in a Web Worker, three.js displacement, 4 camera paths, `MediaRecorder` export, saved to `generated_assets`
+- [ ] "Made from this project" list reads real assets
+
+**Accept:** a garment photo becomes a 10 second 9:16 video that plays on Instagram, made entirely in the browser.
+
+## M8: Front Row and polish
+
+- [ ] Migration: `events`; server route recording views, PDF downloads, contact clicks, source from `?ref=`
+- [ ] Front Row reads real events; insight rules from DATA_MODEL
+- [ ] "Coming up" reads project due dates and `calendar_entries`
+- [ ] Performance: responsive images via Cloudinary, blur placeholders, lazy loading; test on a throttled 4G profile
+- [ ] Accessibility pass (keyboard, focus, contrast, screen reader labels)
+- [ ] Deploy to Vercel with production Supabase
+
+**Accept:** ready to hand to 20 students.
+
+---
+
+## After this plan (not now)
+
+Brand side (search, shortlists, posts, pricing), reel generator, mood board maker,
+link-in-bio page, QR cards, line-up generator, Pinterest import, browser extension,
+AI tagging and visual search (CLIP + pgvector), 3D garment viewer and AR,
+print-on-mockup, swatch digitizer, virtual exhibition, Someday, Calendar, Opportunities,
+Material library, Collaborators. Full list and order in `docs/project-brief.html`.

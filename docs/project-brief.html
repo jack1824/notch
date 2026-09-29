@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notch: project brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EFF0EB; --paper-2:#E6E8E1; --ink:#17181F; --ink-2:#4A4D57; --chalk:#62656F;
+  --line:#C9CBC3; --dot:rgba(46,58,135,.16); --indigo:#2E3A87; --indigo-soft:#DCDFEE; --tape:#E8B523;
+  --card:#F7F7F4;
+  --serif:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --sans:"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#15161C; --paper-2:#1C1D25; --ink:#ECEDE7; --ink-2:#BFC1C8; --chalk:#9A9DA8;
+    --line:#34363F; --dot:rgba(160,172,240,.13); --indigo:#9AA6F2; --indigo-soft:#262B4D; --tape:#E8B523; --card:#1B1C23;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#15161C; --paper-2:#1C1D25; --ink:#ECEDE7; --ink-2:#BFC1C8; --chalk:#9A9DA8;
+  --line:#34363F; --dot:rgba(160,172,240,.13); --indigo:#9AA6F2; --indigo-soft:#262B4D; --tape:#E8B523; --card:#1B1C23;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 24px);scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;
+  background-image:radial-gradient(var(--dot) 1px, transparent 1.2px);background-size:22px 22px;
+}
+a{color:var(--indigo)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--indigo);outline-offset:3px;border-radius:2px}
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:64px;max-width:1240px;margin:0 auto;padding:0 32px}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;padding:40px 0;max-height:100vh;overflow:auto}
+nav.toc .brand{font-family:var(--serif);font-size:34px;line-height:1;margin:0 0 4px}
+nav.toc .sub{font-size:13px;color:var(--chalk);margin:0 0 28px}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+nav.toc li{counter-increment:t}
+nav.toc a{display:flex;gap:10px;text-decoration:none;color:var(--ink-2);font-size:14px;padding:5px 0;border-bottom:1px solid transparent}
+nav.toc a::before{content:counter(t,decimal-leading-zero);font-family:var(--mono);font-size:11px;color:var(--chalk);padding-top:3px;min-width:18px}
+nav.toc a:hover{color:var(--indigo)}
+.theme-btn{margin-top:28px;font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--ink-2);padding:8px 12px;border-radius:999px;cursor:pointer}
+main{padding:40px 0 120px;min-width:0}
+header.hero{padding:40px 0 56px;border-bottom:1px solid var(--line)}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(48px,7vw,96px);line-height:.95;letter-spacing:-.01em;margin:0 0 28px;max-width:14ch}
+.hero p.lede{font-size:20px;max-width:58ch;color:var(--ink-2);margin:0 0 28px}
+.spec{display:flex;flex-wrap:wrap;gap:8px 28px;font-family:var(--mono);font-size:12.5px;color:var(--chalk)}
+.spec b{font-weight:500;color:var(--ink)}
+section{padding:72px 0 8px}
+.ruler{height:14px;margin:0 0 18px;background:
+  repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 12px) bottom/100% 6px no-repeat,
+  repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 60px) bottom/100% 14px no-repeat;opacity:.55}
+.sec-no{font-family:var(--mono);font-size:12px;color:var(--chalk);margin:0 0 6px}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.4vw,52px);line-height:1.02;margin:0 0 20px;max-width:20ch}
+h3{font-family:var(--sans);font-weight:600;font-size:19px;margin:36px 0 10px;line-height:1.3}
+h4{font-weight:600;font-size:16px;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 16px}
+.muted{color:var(--ink-2)}
+.pull{font-family:var(--serif);font-size:clamp(26px,3vw,36px);line-height:1.15;max-width:26ch;margin:28px 0;padding-left:0}
+.loop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:22px 0 26px;font-family:var(--mono);font-size:14px}
+.loop span{border:1px solid var(--ink);padding:8px 14px;border-radius:999px;background:var(--card)}
+.loop i{font-style:normal;color:var(--chalk)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);padding:22px 22px 18px;position:relative}
+.card p{font-size:15.5px;margin-bottom:10px}
+.card .tag{font-family:var(--mono);font-size:11.5px;color:var(--chalk);display:block;margin-bottom:10px}
+.idea{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 18px;padding:26px 0;border-top:1px solid var(--line)}
+.idea:last-child{border-bottom:1px solid var(--line)}
+.idea .n{font-family:var(--serif);font-size:40px;line-height:1;color:var(--indigo)}
+.idea h3{margin:4px 0 8px}
+.idea p{font-size:16px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 16px;margin:10px 0 0;font-size:15.5px}
+.kv dt{font-family:var(--mono);font-size:12px;color:var(--chalk);padding-top:3px}
+.kv dd{margin:0;max-width:62ch}
+.verdict{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--indigo-soft);color:var(--indigo);margin-bottom:6px}
+.verdict.later{background:var(--paper-2);color:var(--ink-2)}
+.verdict.core{background:var(--tape);color:#17181F}
+.phase{display:grid;grid-template-columns:170px minmax(0,1fr);gap:18px;padding:22px 0;border-top:1px dashed var(--line)}
+.phase .when{font-family:var(--mono);font-size:13px;color:var(--chalk)}
+.phase .when b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--ink);line-height:1.1;margin-bottom:4px}
+ul.clean{margin:0 0 14px;padding-left:20px;max-width:66ch}
+ul.clean li{margin:4px 0}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:18px 0}
+.sw{border:1px solid var(--line);background:var(--card)}
+.sw .chip{height:84px;border-bottom:1px solid var(--line)}
+.sw .meta{padding:10px 12px;font-size:14px}
+.sw .meta code{display:block;font-family:var(--mono);font-size:12px;color:var(--chalk)}
+.type-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid var(--line);align-items:baseline}
+.type-row .lbl{font-size:14px;color:var(--chalk)}
+.dir{border:1px solid var(--line);background:var(--card);padding:20px;display:flex;flex-direction:column;gap:8px}
+.dir .look{height:110px;border:1px solid var(--line);margin-bottom:6px;display:flex;align-items:flex-end;padding:12px;overflow:hidden}
+.dir.chosen{border:2px solid var(--indigo)}
+.look-ed{background:#fff;color:#111;font-family:var(--serif);font-size:36px;line-height:.9}
+.look-br{background:#e9e9e9;color:#000;font-family:var(--mono);font-size:30px;font-weight:500;letter-spacing:-.04em;border:3px solid #000!important}
+.look-lx{background:#EDEAE4;color:#6d665c;font-family:var(--sans);font-size:11px;letter-spacing:.3em;justify-content:center;align-items:center}
+.look-at{background:#EFF0EB;color:#17181F;background-image:radial-gradient(rgba(46,58,135,.28) 1px,transparent 1.3px);background-size:12px 12px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px}
+.look-at .t{font-family:var(--serif);font-size:30px;line-height:1}
+.look-at .m{font-family:var(--mono);font-size:10.5px;color:#2E3A87;border-top:1px solid #2E3A87;padding-top:3px;width:100%}
+.table-wrap{overflow-x:auto;margin:14px 0 22px;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13.5px;color:var(--ink-2);background:var(--paper-2)}
+tr:last-child td{border-bottom:none}
+td code,p code,li code{font-family:var(--mono);font-size:.86em;background:var(--paper-2);padding:1px 5px}
+.tape{height:10px;background:var(--paper-2);border:1px solid var(--line);position:relative;margin:8px 0 2px;overflow:hidden}
+.tape i{position:absolute;inset:0 auto 0 0;background:var(--tape);background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 1px,transparent 1px 8px)}
+.note{border-left:3px solid var(--tape);padding:4px 0 4px 16px;margin:20px 0;max-width:66ch;color:var(--ink-2)}
+.log{font-size:15px}
+.log td:first-child{font-family:var(--mono);font-size:12.5px;white-space:nowrap;color:var(--chalk)}
+footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font-size:14px;color:var(--chalk)}
+@media (max-width:920px){
+  .wrap{grid-template-columns:1fr;gap:0;padding:0 20px}
+  nav.toc{position:static;max-height:none;padding:28px 0 8px;border-bottom:1px solid var(--line)}
+  nav.toc ol{columns:2;column-gap:16px}
+  .g3{grid-template-columns:1fr 1fr}
+}
+@media (max-width:620px){
+  body{font-size:16px}
+  .g2,.g3{grid-template-columns:1fr}
+  nav.toc ol{columns:1}
+  .idea{grid-template-columns:40px minmax(0,1fr)}
+  .idea .n{font-size:30px}
+  .phase,.type-row{grid-template-columns:1fr;gap:6px}
+  .kv{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <p class="brand">Notch</p>
+  <p class="sub">Working name. Project brief, v1</p>
+  <ol>
+    <li><a href="#vision">The idea</a></li>
+    <li><a href="#ideas">Ideas we weighed</a></li>
+    <li><a href="#positioning">Positioning</a></li>
+    <li><a href="#business">Business plan</a></li>
+    <li><a href="#risks">Business risks</a></li>
+    <li><a href="#tools">The tool suite</a></li>
+    <li><a href="#toolorder">Tool build order</a></li>
+    <li><a href="#ui">Visual direction</a></li>
+    <li><a href="#system">Design system</a></li>
+    <li><a href="#studio">The Studio</a></li>
+    <li><a href="#studio-ui">Studio UI ideas</a></li>
+    <li><a href="#tech">Tech notes</a></li>
+    <li><a href="#roadmap">Combined roadmap</a></li>
+    <li><a href="#log">Decisions log</a></li>
+  </ol>
+  <button class="theme-btn" type="button" id="themeBtn">Switch to dark</button>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>A studio, portfolio and hiring floor for fashion students</h1>
+  <p class="lede">Notch is a platform where fashion and design students collect inspiration, build work, publish portfolios that read like magazine spreads, make 3D and motion content from their garments, and get found by the brands that need them.</p>
+  <div class="spec">
+    <span><b>For</b> students at NIFT, NID, Pearl, Symbiosis and private design colleges</span>
+    <span><b>Paid by</b> D2C brands, export houses, studios</span>
+    <span><b>Built by</b> a solo developer, tinkering stage</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="vision">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">01</p>
+  <h2>The idea, and the tension behind it</h2>
+  <p>A portfolio showcase on its own is a feature, not a business. Instagram, Behance and Arts Thread already let students post work for free. What students actually want is jobs, internships, freelance income and recognition. What recruiters want is to find the right person fast. The showcase is the bridge between the two, not the destination.</p>
+  <p class="pull">The portfolio is where work ends up. The Studio is where work begins.</p>
+  <p>Connecting the two gives us a loop no competitor covers end to end:</p>
+  <div class="loop" aria-label="The core loop">
+    <span>Collect</span><i>to</i><span>Create</span><i>to</i><span>Publish</span><i>to</i><span>Learn</span><i>to</i><span>Collect again</span>
+  </div>
+  <p>Students save inspiration, turn it into projects, publish projects as portfolio pieces with one click, see what resonates, and feed that back into the next idea. Behance only covers publishing. Pinterest only covers collecting. Notion is generic. Notch owns the full creative lifecycle of a fashion student.</p>
+</section>
+
+<!-- 2 -->
+<section id="ideas">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">02</p>
+  <h2>Ideas we weighed, and the counter to each</h2>
+  <p class="muted">Every idea was stress-tested against its strongest objection. The verdict says what survived.</p>
+
+  <div class="idea"><div class="n">1</div><div>
+    <h3>3D and AR portfolios</h3>
+    <p>Students upload CLO3D or Browzwear garments that visitors can rotate, zoom and view in AR.</p>
+    <dl class="kv"><dt>Counter</dt><dd>Most students outside F.Tech don't work in 3D yet. Recruiters skim portfolios in about 90 seconds and still ask for PDFs. Impressive, but it doesn't solve the main problem.</dd>
+    <dt>Verdict</dt><dd><span class="verdict later">Later differentiator</span><br>Keep it for phase 3, not the launch feature.</dd></dl>
+  </div></div>
+
+  <div class="idea"><div class="n">2</div><div>
+    <h3>Process-first portfolios</h3>
+    <p>Each project is structured as brief, research, mood board, sketches, fabric development, tech pack and final garment. Faculty can optionally verify it.</p>
+    <dl class="kv"><dt>Counter</dt><dd>More work than dumping images on Instagram, and faculty verification needs institutional buy-in, which is slow.</dd>
+    <dt>Verdict</dt><dd><span class="verdict core">Strongest wedge</span><br>Recruiters care about process, and with AI imagery everywhere, verified original process is a real trust signal. Offer structure as a template, not a requirement; keep verification optional.</dd></dl>
+  </div></div>
+
+  <div class="idea"><div class="n">3</div><div>
+    <h3>Hiring marketplace for brands</h3>
+    <p>Brands search, shortlist and hire students for jobs and internships.</p>
+    <dl class="kv"><dt>Counter</dt><dd>NIFT has placement cells, top brands recruit on campus, and two-sided marketplaces face a brutal cold start.</dd>
+    <dt>Verdict</dt><dd><span class="verdict">Keep, aimed at the underserved</span><br>Mid-size D2C brands, export houses and craft enterprises can't access campus placements. Students at NID, Pearl, Symbiosis and private colleges have weaker placement support. That group is bigger and hungrier than top NIFT graduates.</dd></dl>
+  </div></div>
+
+  <div class="idea"><div class="n">4</div><div>
+    <h3>Freelance briefs</h3>
+    <p>Small brands post paid tasks such as print design, tech packs and illustration.</p>
+    <dl class="kv"><dt>Counter</dt><dd>Fiverr and Upwork exist, and prices race to the bottom.</dd>
+    <dt>Verdict</dt><dd><span class="verdict">Keep, curated</span><br>A D2C founder needing a proper tech pack can't find that skill on Fiverr. Stay fashion-specific, curated, and enforce minimum rates.</dd></dl>
+  </div></div>
+
+  <div class="idea"><div class="n">5</div><div>
+    <h3>Student capsule drops</h3>
+    <p>Students sell limited collections via pre-order.</p>
+    <dl class="kv"><dt>Counter</dt><dd>Inventory, production quality, returns and logistics pull us into e-commerce operations.</dd>
+    <dt>Verdict</dt><dd><span class="verdict later">Later phase only</span><br>Pre-order only, with manufacturing partners.</dd></dl>
+  </div></div>
+
+  <div class="idea"><div class="n">6</div><div>
+    <h3>Digital fashion for games and avatars</h3>
+    <dl class="kv"><dt>Counter</dt><dd>The market cooled sharply after the NFT and metaverse hype, and revenue in India is thin.</dd>
+    <dt>Verdict</dt><dd><span class="verdict later">Occasional theme</span><br>Use it as a competition theme, not a pillar.</dd></dl>
+  </div></div>
+
+  <div class="idea"><div class="n">7</div><div>
+    <h3>AI tools</h3>
+    <p>Auto-layout portfolio builder, tech pack generator and similar.</p>
+    <dl class="kv"><dt>Counter</dt><dd>These commoditize fast, and AI-generated design work undermines the trust we're building.</dd>
+    <dt>Verdict</dt><dd><span class="verdict">Keep, for chores only</span><br>AI handles layout, PDF export, tagging and cleanup. It never generates the design work itself.</dd></dl>
+  </div></div>
+
+  <div class="idea"><div class="n">8</div><div>
+    <h3>Industry critique and mentorship</h3>
+    <dl class="kv"><dt>Counter</dt><dd>Mentors are busy and engagement dies after launch.</dd>
+    <dt>Verdict</dt><dd><span class="verdict">Keep, event-based</span><br>A monthly portfolio review day with five industry designers, not an always-on forum.</dd></dl>
+  </div></div>
+</section>
+
+<!-- 3 -->
+<section id="positioning">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">03</p>
+  <h2>Positioning</h2>
+  <p class="pull">A process-first, skill-searchable portfolio network connecting design students with the brands that need them.</p>
+  <p>Students use it free. Brands pay. The focus is on students without strong placement access and on brands that can't reach campus placements: mid-size D2C labels, export houses, studios and craft enterprises.</p>
+  <div class="grid g2">
+    <div class="card"><span class="tag">What students get</span>
+      <p>A beautiful portfolio that builds itself, tools that save hours (tech packs, line-ups, reels, 3D ads), analytics that tell them what's working, and a direct line to jobs, internships and paid briefs.</p></div>
+    <div class="card"><span class="tag">What brands get</span>
+      <p>Search by real skill (draping, pattern making, CLO3D, surface ornamentation, craft cluster experience), full design process for every project, and a curated pool of talent outside the top-tier campus circuit.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="business">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">04</p>
+  <h2>Business plan</h2>
+
+  <div class="phase"><div class="when"><b>Phase 0</b>Weeks 1 to 6</div><div>
+    <h4>Validate without code</h4>
+    <p>Interview about 30 students across three or four institutes and about 15 hiring people: brand founders, design heads, export house merchandisers. Then run a manual test: collect 20 portfolios, build them by hand, and send curated shortlists to 10 D2C brands.</p>
+    <p class="muted"><strong>The metric that matters:</strong> do brands reply and book interviews? If yes, there's a business. If not, learn why before building.</p>
+  </div></div>
+
+  <div class="phase"><div class="when"><b>Phase 1</b>Months 1 to 3</div><div>
+    <h4>Student MVP</h4>
+    <ul class="clean">
+      <li>Structured project builder with process stages.</li>
+      <li>Skill tags: draping, pattern making, CLO3D, surface ornamentation, Illustrator, craft cluster experience.</li>
+      <li>A clean shareable link and one-click PDF export, because recruiters still ask for PDFs.</li>
+    </ul>
+    <p>Launch around graduation show season, roughly April to June, through campus ambassadors.</p>
+  </div></div>
+
+  <div class="phase"><div class="when"><b>Phase 2</b>Months 4 to 8</div><div>
+    <h4>Brand side and revenue</h4>
+    <ul class="clean">
+      <li>Recruiter search and filters by skill, specialization, city and availability.</li>
+      <li>Shortlisting, job and internship posts, curated freelance briefs.</li>
+      <li>Pricing per post or a talent-search subscription, affordable for D2C startups.</li>
+      <li>A virtual graduate showcase each season with press and brand invites.</li>
+    </ul>
+  </div></div>
+
+  <div class="phase"><div class="when"><b>Phase 3</b>Month 9 onward</div><div>
+    <h4>Differentiators</h4>
+    <p>3D and AR garment viewer, institute partnerships for verified work, pre-order capsule drops with manufacturing partners, and brand-sponsored competitions that also generate revenue.</p>
+  </div></div>
+</section>
+
+<!-- 5 -->
+<section id="risks">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">05</p>
+  <h2>Business risks</h2>
+  <div class="grid g2">
+    <div class="card"><h4>Using the NIFT name</h4><p>NIFT is the institute's name. Don't use it in branding; say "for design students".</p></div>
+    <div class="card"><h4>Disintermediation</h4><p>Brands may take conversations off-platform once they find a student. Charge at search or shortlist, not per hire.</p></div>
+    <div class="card"><h4>Seasonality</h4><p>Hiring spikes at graduation. Freelance briefs and the Studio keep activity steady all year.</p></div>
+    <div class="card"><h4>Plagiarism fear</h4><p>Students worry about copying. Watermarking and private links, or they won't upload their best work.</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="tools">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">06</p>
+  <h2>The tool suite</h2>
+  <p>A set of small, free tools. Each solves one annoying problem, they all feed one profile, and students share the output, which markets the platform for us. Every tool is locked in.</p>
+
+  <h3>Portfolio tools</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tool</th><th>What it does</th><th>How to build</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Lookbook portfolio generator</strong></td><td>Upload photos and sketches, pick an editorial template, get a web portfolio and a PDF.</td><td>rembg for background removal, palette extraction to auto-theme pages, Puppeteer for PDF.</td><td>Generic templates make everyone look alike. Offer 8 to 10 distinct fashion styles, not 50 bland ones.</td></tr>
+      <tr><td><strong>Mood board maker</strong></td><td>Drop images, get a clean board with extracted palette and nearest color names.</td><td>Konva.js canvas, k-means color extraction.</td><td>Pinterest and Milanote exist. Palette plus fabric notes plus theme text is the difference.</td></tr>
+      <tr><td><strong>Tech pack builder</strong></td><td>Flat sketch, measurement tables, construction notes, bill of materials, exported as a professional PDF.</td><td>Form-based editor with templates per garment type.</td><td>Not flashy, but a genuine pain point that recruiters value highly.</td></tr>
+      <tr><td><strong>Link-in-bio page</strong></td><td>One link for Instagram bios with project-level analytics.</td><td>Simple page plus event tracking.</td><td>Linktree exists. Project views are the hook.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3D and motion</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tool</th><th>What it does</th><th>How to build</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><strong>3D garment viewer</strong></td><td>Upload a .glb export from CLO3D or Browzwear, get an embeddable viewer with AR on phones.</td><td>Google's <code>&lt;model-viewer&gt;</code> web component.</td><td>Only some students work in 3D; never make the platform depend on it.</td></tr>
+      <tr><td><strong>3D motion ads from photos</strong></td><td>One garment photo becomes a depth-based parallax animation, exported as a Reel or story ad.</td><td>Depth Anything or MiDaS for depth, displacement in three.js, render with ffmpeg or Remotion.</td><td>Heavy rendering. Process on the server with a job queue.</td></tr>
+      <tr><td><strong>Reel and campaign generator</strong></td><td>4 to 8 lookbook photos plus a style (runway, editorial, glitch, luxury) become a ready-to-post Reel.</td><td>Remotion (video in React).</td><td>Music licensing. Royalty-free tracks only.</td></tr>
+      <tr><td><strong>Print-on-mockup</strong></td><td>Upload a pattern and see it on 3D dresses, shirts, scarves, cushions.</td><td>three.js with UV-mapped base models and seamless tiling.</td><td>Needs a small library of good base models. Buy or commission once.</td></tr>
+      <tr><td><strong>Fabric swatch digitizer</strong></td><td>Photograph a fabric, get a seamless tileable texture for 3D mockups.</td><td>Tiling algorithms, optional normal maps.</td><td>Uneven phone lighting. Add a lighting-correction step.</td></tr>
+      <tr><td><strong>Virtual exhibition booth</strong></td><td>A walkable 3D gallery room per student.</td><td>three.js or React Three Fiber.</td><td>Can feel gimmicky. Use for seasonal virtual graduate shows.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Sharing and visibility</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tool</th><th>What it does</th><th>How to build</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><strong>QR lookbook cards</strong></td><td>Each garment at a show gets a QR tag linking to its full process page.</td><td>Trivial; QR generation plus a mobile page.</td><td>Only works if linked pages look great on mobile.</td></tr>
+      <tr><td><strong>Collection line-up generator</strong></td><td>Arranges fashion illustrations into a clean line-up with consistent spacing and labels.</td><td>Background removal plus auto-alignment.</td><td>Figures drawn at different scales need normalizing.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 7 -->
+<section id="toolorder">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">07</p>
+  <h2>Tool build order</h2>
+  <p>The portfolio generator is home base. The 3D parallax ad is the viral hook, because it works for every student regardless of 3D skill, and a subtle "made with Notch" mark on shared Reels brings new users in.</p>
+  <div class="phase"><div class="when"><b>Weeks 1 to 3</b></div><div><p>Portfolio generator with three templates and PDF export.</p></div></div>
+  <div class="phase"><div class="when"><b>Weeks 4 to 6</b></div><div><p>Parallax 3D ad tool, rough but working.</p></div></div>
+  <div class="phase"><div class="when"><b>Weeks 7 to 8</b></div><div><p>Put it in front of 20 students and watch what they actually share.</p></div></div>
+  <div class="phase"><div class="when"><b>Next</b></div><div><p>Reel generator and tech pack builder. The virtual exhibition waits for a launch event around graduation season.</p></div></div>
+</section>
+
+<!-- 8 -->
+<section id="ui">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">08</p>
+  <h2>Visual direction</h2>
+  <p class="pull">The platform is the gallery, not the art.</p>
+  <p>A gallery wall is white for a reason. If the interface is loud, it fights thousands of student designs in every color imaginable. Notch feels fashionable through typography, layout, spacing and motion, and keeps color quiet so the students' work carries it.</p>
+
+  <h3>Four directions we compared</h3>
+  <div class="grid g2">
+    <div class="dir"><div class="look look-ed">Spring<br>Edit</div><h4>Editorial magazine</h4><p class="muted" style="font-size:15px;margin:0">Large serifs, asymmetric grids, white space. Counter: the safe fashion look, easily templated, and can intimidate a second-year student.</p></div>
+    <div class="dir"><div class="look look-br">RAW/GRID</div><h4>Brutalist, avant-garde</h4><p class="muted" style="font-size:15px;margin:0">Raw grids, oversized type, harsh borders. Counter: confuses recruiters, dates fast, hard to make usable for tools.</p></div>
+    <div class="dir"><div class="look look-lx">the collection</div><h4>Luxury minimal</h4><p class="muted" style="font-size:15px;margin:0">Near-empty pages, huge photos, tiny type. Counter: breaks down once you need forms, filters and editors.</p></div>
+    <div class="dir chosen"><div class="look look-at"><span class="t">Atelier</span><span class="m">CB 42.0 cm  |  notch 3</span></div><h4>The atelier: fashion meets tech</h4><p class="muted" style="font-size:15px;margin:0">Pattern paper grids, measurement lines, notch marks, tech-pack annotations. Counter: gimmicky if overdone, so keep motifs to about 10 percent.</p></div>
+  </div>
+
+  <h3>The choice</h3>
+  <p>Atelier as the identity, combined with editorial layouts for student work. Atelier details make Notch recognizable and naturally say "fashion plus tech". Editorial grids make student work look like it belongs in a magazine.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag">Loudest</span><h4>Marketing site</h4><p>Big editorial type, a 3D garment turning in the hero, measurement lines that draw in as you scroll.</p></div>
+    <div class="card"><span class="tag">Calm</span><h4>Tools and Studio</h4><p>Functional, with the cutting-mat grid as canvas background, so the theme is useful rather than decorative.</p></div>
+    <div class="card"><span class="tag">Quietest</span><h4>Student portfolios</h4><p>Near-white or near-black, editorial grids, almost no platform branding. The work is the hero.</p></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section id="system">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">09</p>
+  <h2>Design system, v1</h2>
+  <p>A cool pattern-paper base instead of the warm cream every AI-made site defaults to, and indigo as the single signature color, taken from Indian indigo dyeing. Measuring-tape yellow appears only where something is being measured: progress, stages, completion.</p>
+
+  <div class="swatches">
+    <div class="sw"><div class="chip" style="background:#EFF0EB"></div><div class="meta">Pattern paper<code>#EFF0EB</code></div></div>
+    <div class="sw"><div class="chip" style="background:#17181F"></div><div class="meta">Ink<code>#17181F</code></div></div>
+    <div class="sw"><div class="chip" style="background:#2E3A87"></div><div class="meta">Indigo<code>#2E3A87</code></div></div>
+    <div class="sw"><div class="chip" style="background:#E8B523"></div><div class="meta">Measuring tape<code>#E8B523</code></div></div>
+    <div class="sw"><div class="chip" style="background:#62656F"></div><div class="meta">Chalk<code>#62656F</code></div></div>
+    <div class="sw"><div class="chip" style="background:#C9CBC3"></div><div class="meta">Seam line<code>#C9CBC3</code></div></div>
+  </div>
+
+  <h3>Typography</h3>
+  <div class="type-row"><span class="lbl">Instrument Serif, headlines</span><span style="font-family:var(--serif);font-size:40px;line-height:1">Monsoon, reworked in khadi</span></div>
+  <div class="type-row"><span class="lbl">Hanken Grotesk, interface and body</span><span style="font-size:17px">Publish this project to your portfolio. Recruiters will see the full process.</span></div>
+  <div class="type-row"><span class="lbl">IBM Plex Mono, measurements and specs only</span><span style="font-family:var(--mono);font-size:14px">Bust 88 cm   Waist 70 cm   SA 1.5 cm</span></div>
+  <p class="note">Mono is reserved for real specifications, measurements and data, never as decoration. No all-caps labels, no single italic word in a headline.</p>
+
+  <h3>Motion</h3>
+  <p>Slow, confident, deliberate. Image reveals, text rising line by line, measurement lines that draw themselves in. No bouncy or playful easing. One orchestrated moment per page beats scattered effects, and reduced-motion settings are always respected.</p>
+
+  <h3>Atelier motifs, used sparingly</h3>
+  <ul class="clean">
+    <li>Dotted pattern-paper grid as the background of canvases and tools.</li>
+    <li>Ruler ticks as section dividers, like the ones on this page.</li>
+    <li>Notch marks and thin leader lines for annotations and metadata.</li>
+    <li>A measuring tape that fills as a project moves through its stages.</li>
+    <li>Fabric swatch cards as the shape of saved inspiration.</li>
+  </ul>
+
+  <h3>Practical requirements</h3>
+  <ul class="clean">
+    <li><strong>Mobile first.</strong> Most users arrive from Instagram on a phone.</li>
+    <li><strong>Fast images</strong> on Indian mobile networks: responsive sizes, blur-up placeholders, lazy loading.</li>
+    <li><strong>Dark mode</strong> for portfolios; many designers prefer work on black.</li>
+    <li>Touch targets at least 44px, text contrast at least 4.5:1.</li>
+  </ul>
+</section>
+
+<!-- 10 -->
+<section id="studio">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">10</p>
+  <h2>The Studio: every student's personal dashboard</h2>
+  <p>Not bound to one place. Students collect inspiration from anywhere, plan future work, track projects, and see how their work performs.</p>
+
+  <div class="grid g2">
+    <div class="card"><span class="tag">Collect</span><h4>Swatchbook</h4>
+      <p>The inspiration vault. Import Pinterest boards, save from any site with a browser extension, share from Instagram or the gallery via the phone's share sheet, or snap real-world inspiration with the camera. AI auto-tags color, silhouette, fabric, era, technique and mood. Search by color.</p>
+      <p class="muted"><strong>Counter:</strong> Instagram's API won't pull others' posts, and saved images raise copyright questions. The share sheet covers Instagram, and the Swatchbook is private by default.</p></div>
+    <div class="card"><span class="tag">Create</span><h4>Workbench</h4>
+      <p>Projects in progress, moving through the same stages as the portfolio. Drag inspiration straight in. One click publishes a finished project as a portfolio piece. The portfolio builds itself as a side effect of working.</p>
+      <div class="tape" aria-hidden="true"><i style="width:62%"></i></div><p class="muted" style="font-size:13px">Stage progress drawn as a measuring tape</p></div>
+    <div class="card"><span class="tag">Plan</span><h4>Someday</h4>
+      <p>Future work: collection ideas that aren't projects yet. Voice notes, sketchbook photos auto-cropped like a scanner, reference lists. One click turns an idea into a Workbench project.</p></div>
+    <div class="card"><span class="tag">Learn</span><h4>Front Row</h4>
+      <p>Analytics as insight, not anxiety: who viewed (with recruiter badges), which projects get attention, how reels and 3D ads performed, where visitors came from. Lead with advice like "your textile project gets 3 times more attention; put it first".</p></div>
+    <div class="card"><span class="tag">Plan</span><h4>Calendar</h4>
+      <p>Personal jury and submission dates, plus a shared feed of Lakmé Fashion Week, FDCI weeks, competition deadlines and internship openings.</p></div>
+    <div class="card"><span class="tag">Earn</span><h4>Opportunities</h4>
+      <p>Jobs, internships, freelance briefs and competitions matched to skills and published work. Quietly connects the Studio to the brand side.</p></div>
+    <div class="card"><span class="tag">Collect</span><h4>Material library</h4>
+      <p>Digitized fabric swatches plus supplier notes: which Tiruppur vendor had good jersey, which Surat shop had the silk. Replaces scattered WhatsApp chats and notebooks.</p></div>
+    <div class="card"><span class="tag">Connect</span><h4>Collaborators</h4>
+      <p>Designers need photographers, models, stylists and makeup artists. Fashion communication students need garments to shoot. Let them find each other.</p></div>
+  </div>
+
+  <p class="note"><strong>The rule that keeps the Studio alive:</strong> it must never feel like homework. Every module fills itself from things students already do. Saving takes one tap, projects grow as they use the tools, analytics appear on their own. Any feature that needs maintenance gets cut or automated.</p>
+</section>
+
+<!-- 11 -->
+<section id="studio-ui">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">11</p>
+  <h2>Making the Studio UI the game changer</h2>
+  <div class="grid g2">
+    <div class="card"><h4>The cutting table</h4><p>Swatchbook and mood boards switch between an editorial grid and an infinite canvas on pattern paper, where students pin references freely like a studio wall.</p></div>
+    <div class="card"><h4>Everything drags into everything</h4><p>Image into project, swatch onto a 3D mockup, project into portfolio. One gesture across the product, no export, import or upload screens between.</p></div>
+    <div class="card"><h4>Palette as navigation</h4><p>Every project's palette is extracted automatically. Click a color and everything filters to that shade: inspiration, projects, fabrics.</p></div>
+    <div class="card"><h4>The Studio takes your project's colors</h4><p>Neutrals stay constant, but the accent subtly shifts to the active project's palette. Fine here because the Studio is private; public portfolios stay quiet.</p></div>
+    <div class="card"><h4>Command bar</h4><p>Cmd+K, or search on mobile, does anything: "new project", "find red silk references", "make a reel from Monsoon".</p></div>
+    <div class="card"><h4>Capture, always</h4><p>A floating button on mobile to snap, record a voice note or paste a link from any screen, in under two seconds.</p></div>
+    <div class="card"><h4>Tech-pack details</h4><p>Metadata as spec labels with thin annotation lines; project stages as a measuring tape filling up.</p></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section id="tech">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">12</p>
+  <h2>Tech notes</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Area</th><th>Choice</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>App</td><td>Next.js</td><td>Fast pages, good image handling, one codebase for site, Studio and portfolios.</td></tr>
+      <tr><td>Data and auth</td><td>Supabase (Postgres)</td><td>Auth, storage and database in one; pgvector for similarity search.</td></tr>
+      <tr><td>Images</td><td>Cloudinary</td><td>Responsive sizes and transformations for an image-heavy product.</td></tr>
+      <tr><td>Data model</td><td>One object type for everything saved</td><td>Image, link, note, swatch and sketch share tags and an embedding, which makes drag-anything-anywhere easy.</td></tr>
+      <tr><td>Visual search</td><td>CLIP embeddings in pgvector</td><td>Similar inspiration, color search and auto-tagging almost for free.</td></tr>
+      <tr><td>Mobile capture</td><td>PWA with the Web Share Target API</td><td>On Android, Notch appears in the native share sheet without a native app.</td></tr>
+      <tr><td>Desktop capture</td><td>Chrome extension, Manifest V3</td><td>One-click save from any site.</td></tr>
+      <tr><td>Canvas</td><td>tldraw or React Flow</td><td>Infinite canvas without building one from scratch.</td></tr>
+      <tr><td>Canvas editing</td><td>Konva.js</td><td>Mood boards and line-ups.</td></tr>
+      <tr><td>3D</td><td>model-viewer, three.js, React Three Fiber</td><td>Garment viewer with AR, print mockups, exhibition booths.</td></tr>
+      <tr><td>Depth</td><td>Depth Anything or MiDaS</td><td>Depth maps for parallax ads from single photos.</td></tr>
+      <tr><td>Video</td><td>Remotion, ffmpeg</td><td>Reels and motion ads rendered from React.</td></tr>
+      <tr><td>Image cleanup</td><td>rembg</td><td>Background removal for lookbooks and line-ups.</td></tr>
+      <tr><td>PDF</td><td>Puppeteer</td><td>Portfolio and tech pack exports.</td></tr>
+      <tr><td>Integrations</td><td>Pinterest API v5</td><td>Import a user's own boards with permission.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 13 -->
+<section id="roadmap">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">13</p>
+  <h2>Combined roadmap</h2>
+  <div class="phase"><div class="when"><b>Now</b>Weeks 1 to 6</div><div><p>Validation interviews and the manual shortlist test. In parallel, prototype the portfolio generator and the parallax ad.</p></div></div>
+  <div class="phase"><div class="when"><b>Stage 1</b>Months 1 to 3</div><div><p>Portfolio generator, parallax ad tool, and the Studio core loop: Swatchbook and Workbench with one-click publish. Launch at graduation season.</p></div></div>
+  <div class="phase"><div class="when"><b>Stage 2</b>Months 3 to 5</div><div><p>Front Row analytics, reel generator, tech pack builder, link-in-bio page, QR cards for shows.</p></div></div>
+  <div class="phase"><div class="when"><b>Stage 3</b>Months 4 to 8</div><div><p>Brand side and revenue: search, shortlists, posts, curated briefs. Someday, Calendar and Material library in the Studio.</p></div></div>
+  <div class="phase"><div class="when"><b>Stage 4</b>Month 9 onward</div><div><p>3D garment viewer, print-on-mockup, swatch digitizer, virtual exhibition, Opportunities and Collaborators, verified work, capsule drops, sponsored competitions.</p></div></div>
+</section>
+
+<!-- 14 -->
+<section id="log">
+  <div class="ruler" aria-hidden="true"></div>
+  <p class="sec-no">14</p>
+  <h2>Decisions log</h2>
+  <div class="table-wrap"><table class="log">
+    <thead><tr><th>Status</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td>Locked</td><td>Students free, brands pay. Charge at search or shortlist, not per hire.</td></tr>
+      <tr><td>Locked</td><td>Process-first portfolios are the wedge.</td></tr>
+      <tr><td>Locked</td><td>All twelve tools are in scope, built in the order above.</td></tr>
+      <tr><td>Locked</td><td>Visual direction: atelier identity with editorial layouts for student work.</td></tr>
+      <tr><td>Locked</td><td>The Studio with all eight modules, built around the collect, create, publish, learn loop.</td></tr>
+      <tr><td>Working</td><td>Name "Notch", after the marks on a sewing pattern. Check trademarks and domains before committing.</td></tr>
+      <tr><td>Working</td><td>Palette and fonts in section 9, pending reaction to the mockups.</td></tr>
+      <tr><td>Open</td><td>Pricing for brands.</td></tr>
+      <tr><td>Open</td><td>Which institutes and cities to start with.</td></tr>
+      <tr><td>Open</td><td>Whether to bring in a design or business co-founder.</td></tr>
+    </tbody>
+  </table></div>
+  <footer>Notch project brief. Written while tinkering; everything here is meant to change.</footer>
+</section>
+</main>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('themeBtn'), root=document.documentElement;
+  function isDark(){var t=root.getAttribute('data-theme'); if(t) return t==='dark'; return window.matchMedia('(prefers-color-scheme: dark)').matches;}
+  function label(){btn.textContent=isDark()?'Switch to light':'Switch to dark';}
+  try{var s=localStorage.getItem('notch-theme'); if(s) root.setAttribute('data-theme',s);}catch(e){}
+  label();
+  btn.addEventListener('click',function(){var n=isDark()?'light':'dark'; root.setAttribute('data-theme',n); try{localStorage.setItem('notch-theme',n);}catch(e){} label();});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student portfolio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAFAF8;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#17181F;text-decoration:none}a:hover{color:#2E3A87}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 2480px; background: #FAFAF8; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-start; padding: 56px 80px 48px">
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <h1 class="serif" style="margin: 0; font-size: 88px; line-height: .95">Aditi Rao</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.5; color: #4A4D57; max-width: 540px">Textile designer in her final year, working with hand-block print and handloom. Based in Chennai. Open to internships from January.</p>
+  </div>
+  <nav style="display: flex; gap: 12px; padding-top: 18px" aria-label="Portfolio actions">
+    <a href="#work" style="height: 44px; display: inline-flex; align-items: center; padding: 0 18px; font-size: 15px; font-weight: 500">Work</a>
+    <a href="#about" style="height: 44px; display: inline-flex; align-items: center; padding: 0 18px; font-size: 15px; font-weight: 500">About</a>
+    <a href="#pdf" style="height: 44px; display: inline-flex; align-items: center; padding: 0 18px; font-size: 15px; font-weight: 500; border: 1px solid #17181F; border-radius: 999px">Download PDF</a>
+    <a href="#contact" style="height: 44px; display: inline-flex; align-items: center; padding: 0 20px; font-size: 15px; font-weight: 600; background: #17181F; color: #FAFAF8; border-radius: 999px">Get in touch</a>
+  </nav>
+</header>
+
+<section id="work" style="padding: 0 80px; display: flex; flex-direction: column; gap: 20px">
+  <div style="height: 720px; background: #8E3328; position: relative; display: flex; align-items: center; justify-content: center">
+    <svg viewBox="0 0 100 140" width="360" height="504" fill="none" stroke="rgba(255,255,255,.85)" stroke-width=".7" aria-hidden="true"><path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z"></path><path d="M30 58 Q50 64 70 58"></path></svg>
+    <span style="position: absolute; left: 24px; bottom: 20px; font-size: 13px; color: rgba(255,255,255,.8)">[Final garment photo]</span>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; padding-top: 12px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <h2 class="serif" style="margin: 0; font-size: 60px; line-height: 1">Monsoon, reworked in khadi</h2>
+      <p style="margin: 0; font-size: 16px; color: #4A4D57">Graduation collection, six looks. Hand-block printed in Bagru with natural dyes.</p>
+    </div>
+    <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #2E3A87; font-weight: 600">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E3A87" stroke-width="2" aria-hidden="true"><path d="M20 6 L9 17 L4 12"></path></svg>
+      Process verified by faculty
+    </span>
+  </div>
+</section>
+
+<nav style="margin: 40px 80px 0; display: flex; border-top: 1px solid #17181F; border-bottom: 1px solid #DADBD5" aria-label="Project chapters">
+  <a href="#c1" style="flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 12px; color: #62656F">01</span><span style="font-size: 15px">Brief</span></a>
+  <a href="#c2" style="flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 12px; color: #62656F">02</span><span style="font-size: 15px">Research</span></a>
+  <a href="#c3" style="flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 3px 0 #2E3A87"><span class="mono" style="font-size: 12px; color: #2E3A87">03</span><span style="font-size: 15px; font-weight: 600">Mood board</span></a>
+  <a href="#c4" style="flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 12px; color: #62656F">04</span><span style="font-size: 15px">Sketches</span></a>
+  <a href="#c5" style="flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 12px; color: #62656F">05</span><span style="font-size: 15px">Fabric</span></a>
+  <a href="#c6" style="flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 12px; color: #62656F">06</span><span style="font-size: 15px">Tech pack</span></a>
+  <a href="#c7" style="flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 12px; color: #62656F">07</span><span style="font-size: 15px">Final looks</span></a>
+</nav>
+
+<section id="c3" style="padding: 56px 80px 0; display: flex; gap: 56px">
+  <div style="width: 360px; display: flex; flex-direction: column; gap: 16px">
+    <h3 class="serif" style="margin: 0; font-size: 40px; line-height: 1.05">Wet earth, rust and the first grey sky</h3>
+    <p style="margin: 0; font-size: 16px; line-height: 1.65; color: #4A4D57">The palette came from laterite walls in Kerala after rain. I kept to four natural dyes so every print could be reproduced by the Bagru printers without chemical fixing.</p>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; background: #8E3328"></span><span class="mono" style="font-size: 12px">Madder red</span></div>
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; background: #B7793F"></span><span class="mono" style="font-size: 12px">Laterite</span></div>
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; background: #6F7479"></span><span class="mono" style="font-size: 12px">Monsoon grey</span></div>
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; background: #E6DCC8"></span><span class="mono" style="font-size: 12px">Raw khadi</span></div>
+    </div>
+  </div>
+  <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+    <div style="height: 300px; background: #B7793F"></div>
+    <div style="height: 300px; background: #6F7479"></div>
+    <div style="height: 300px; background: #E6DCC8"></div>
+    <div style="height: 300px; background: #3B3F43"></div>
+    <div style="height: 300px; background: #8E3328"></div>
+    <div style="height: 300px; background: #D2B48C"></div>
+  </div>
+</section>
+
+<section id="c6" style="margin: 72px 80px 0; display: flex; gap: 40px">
+  <div style="flex: 1; height: 440px; background: #1E1F26; position: relative; display: flex; align-items: center; justify-content: center">
+    <svg viewBox="0 0 100 140" width="230" height="322" fill="none" stroke="#EFF0EB" stroke-width=".7" aria-hidden="true"><path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z"></path><path d="M30 58 Q50 64 70 58 M50 12 L50 132" stroke-dasharray="2 2"></path></svg>
+    <div style="position: absolute; left: 20px; bottom: 20px; right: 20px; display: flex; justify-content: space-between">
+      <button type="button" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #EFF0EB; border: none; font-weight: 600; font-size: 14px; font-family: inherit">View in 3D</button>
+      <button type="button" style="height: 44px; padding: 0 16px; border-radius: 999px; background: transparent; color: #EFF0EB; border: 1px solid #62656F; font-weight: 600; font-size: 14px; font-family: inherit">View in your room (AR)</button>
+    </div>
+  </div>
+  <div style="width: 520px; display: flex; flex-direction: column; gap: 14px">
+    <h3 class="serif" style="margin: 0; font-size: 40px; line-height: 1.05">Look 3, the rain dress</h3>
+    <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4A4D57">Excerpt from the tech pack. Full pack in the PDF.</p>
+    <table style="border-collapse: collapse; width: 100%; font-size: 14px">
+      <thead><tr>
+        <th style="text-align: left; padding: 10px 8px; border-bottom: 1px solid #17181F; font-weight: 600">Point of measure</th>
+        <th style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #17181F; font-weight: 600">S</th>
+        <th style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #17181F; font-weight: 600">M</th>
+        <th style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #17181F; font-weight: 600">Tol.</th>
+      </tr></thead>
+      <tbody class="mono" style="font-size: 13px">
+        <tr><td style="padding: 10px 8px; border-bottom: 1px solid #DADBD5">A  Bust</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">88</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">93</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">1</td></tr>
+        <tr><td style="padding: 10px 8px; border-bottom: 1px solid #DADBD5">B  Waist</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">72</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">77</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">1</td></tr>
+        <tr><td style="padding: 10px 8px; border-bottom: 1px solid #DADBD5">C  CB length</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">104</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">105</td><td style="text-align: right; padding: 10px 8px; border-bottom: 1px solid #DADBD5">1.5</td></tr>
+        <tr><td style="padding: 10px 8px">D  Sleeve length</td><td style="text-align: right; padding: 10px 8px">24</td><td style="text-align: right; padding: 10px 8px">25</td><td style="text-align: right; padding: 10px 8px">0.5</td></tr>
+      </tbody>
+    </table>
+    <p class="mono" style="margin: 0; font-size: 12px; color: #62656F">All measurements in cm</p>
+  </div>
+</section>
+
+<section style="margin: 88px 80px 0; display: flex; flex-direction: column; gap: 24px">
+  <h2 class="serif" style="margin: 0; font-size: 44px">More work</h2>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <a href="#p2" style="display: flex; flex-direction: column; gap: 10px"><div style="height: 320px; background: #3D4F6B"></div><span style="font-weight: 600">Chettinad tiles, a print study</span><span style="font-size: 14px; color: #4A4D57">Surface design, third year</span></a>
+    <a href="#p3" style="display: flex; flex-direction: column; gap: 10px"><div style="height: 320px; background: #D2B48C"></div><span style="font-weight: 600">Kora cotton, woven</span><span style="font-size: 14px; color: #4A4D57">Craft cluster, Kanchipuram</span></a>
+    <a href="#p4" style="display: flex; flex-direction: column; gap: 10px"><div style="height: 320px; background: #2F3B2C"></div><span style="font-weight: 600">Leaf, a natural dye archive</span><span style="font-size: 14px; color: #4A4D57">Research project</span></a>
+  </div>
+</section>
+
+<footer id="contact" style="margin-top: auto; padding: 40px 80px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #DADBD5">
+  <span style="font-size: 15px">aditi@[email]  |  Instagram  |  LinkedIn</span>
+  <span style="font-size: 13px; color: #62656F">Made with Notch</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2480}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

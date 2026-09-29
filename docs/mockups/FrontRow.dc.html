@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Front Row analytics</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.panel{background:#F7F7F4;border:1px solid #C9CBC3}
+.badge{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#DCDFEE;color:#2E3A87;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="frontrow" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; padding: 26px 32px; display: flex; flex-direction: column; gap: 18px; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <h1 class="serif" style="margin: 0; font-size: 44px; line-height: 1; flex: 1">Front Row</h1>
+      <div style="display: flex; border: 1px solid #17181F; border-radius: 999px; overflow: hidden" role="group" aria-label="Period">
+        <button type="button" style="height: 40px; padding: 0 14px; border: none; background: transparent; font-family: inherit; font-size: 14px">7 days</button>
+        <button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border: none; background: #17181F; color: #EFF0EB; font-family: inherit; font-size: 14px; font-weight: 600">30 days</button>
+        <button type="button" style="height: 40px; padding: 0 14px; border: none; background: transparent; font-family: inherit; font-size: 14px">Season</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div style="background: #17181F; color: #EFF0EB; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <p class="serif" style="margin: 0; font-size: 25px; line-height: 1.15">Monsoon gets three times more attention than your other work. Put it first.</p>
+        <button type="button" style="align-self: flex-start; height: 40px; padding: 0 16px; border-radius: 999px; border: none; background: #EFF0EB; font-family: inherit; font-weight: 600; font-size: 13px">Reorder portfolio</button>
+      </div>
+      <div class="panel" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <p class="serif" style="margin: 0; font-size: 25px; line-height: 1.15">Recruiters spend the longest on your tech pack pages.</p>
+        <span style="font-size: 14px; color: #4A4D57">Add tech packs to your other two projects.</span>
+      </div>
+      <div class="panel" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <p class="serif" style="margin: 0; font-size: 25px; line-height: 1.15">Your QR cards at the graduate show brought 61 visits.</p>
+        <span style="font-size: 14px; color: #4A4D57">Print cards for the Chennai exhibition too.</span>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 16px">
+      <section class="panel" style="flex: 1.6; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600">Portfolio views</h2>
+          <span class="mono" style="font-size: 12px; color: #4A4D57">412 views  |  38 by recruiters</span>
+        </div>
+        <svg viewBox="0 0 700 200" width="100%" height="200" aria-label="Views over 30 days, rising after the graduate show">
+          <path d="M0 50 H700 M0 100 H700 M0 150 H700" stroke="#DADBD5" stroke-width="1"></path>
+          <path d="M0 170 L50 160 L100 166 L150 150 L200 155 L250 140 L300 144 L350 120 L400 60 L450 72 L500 90 L550 84 L600 70 L650 76 L700 58" fill="none" stroke="#2E3A87" stroke-width="2.5"></path>
+          <path d="M0 186 L50 184 L100 185 L150 180 L200 182 L250 178 L300 179 L350 172 L400 150 L450 158 L500 164 L550 160 L600 156 L650 160 L700 150" fill="none" stroke="#E8B523" stroke-width="2.5"></path>
+          <path d="M400 20 L400 196" stroke="#17181F" stroke-dasharray="3 3"></path>
+          <text x="408" y="30" font-family="IBM Plex Mono, monospace" font-size="12" fill="#17181F">Graduate show</text>
+        </svg>
+        <div style="display: flex; gap: 20px; font-size: 13px; color: #4A4D57">
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 3px; background: #2E3A87"></span>All views</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 3px; background: #E8B523"></span>Recruiters and brands</span>
+        </div>
+      </section>
+      <section class="panel" style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0 0 8px; font-size: 17px; font-weight: 600">Who looked</h2>
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid #C9CBC3"><span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 600">Design lead</span><span class="badge">Recruiter</span></span><span style="font-size: 13px; color: #4A4D57">D2C womenswear label, Bengaluru. Spent 4 min on Monsoon</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid #C9CBC3"><span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 600">Merchandiser</span><span class="badge">Brand</span></span><span style="font-size: 13px; color: #4A4D57">Export house, Tiruppur. Downloaded your PDF</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid #C9CBC3"><span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 600">Studio founder</span><span class="badge">Brand</span></span><span style="font-size: 13px; color: #4A4D57">Handloom studio, Jaipur. Viewed 3 projects</span></div>
+      </section>
+    </div>
+
+    <div style="display: flex; gap: 16px; flex: 1">
+      <section class="panel" style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Projects</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px"><span>Monsoon, reworked in khadi</span><span class="mono">268</span></span><span style="height: 10px; width: 100%; background: #8E3328"></span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px"><span>Chettinad tiles</span><span class="mono">84</span></span><span style="height: 10px; width: 31%; background: #3D4F6B"></span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px"><span>Kora cotton, woven</span><span class="mono">60</span></span><span style="height: 10px; width: 22%; background: #B7793F"></span></div>
+      </section>
+      <section class="panel" style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Where visitors came from</h2>
+        <div style="display: flex; height: 22px"><span style="width: 44%; background: #2E3A87"></span><span style="width: 18%; background: #E8B523"></span><span style="width: 15%; background: #6C7FA8"></span><span style="width: 23%; background: #C9CBC3"></span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 14px">
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; background: #2E3A87"></span>Instagram bio link</span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; background: #E8B523"></span>QR cards at the show</span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; background: #6C7FA8"></span>LinkedIn</span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; background: #C9CBC3"></span>Notch search</span>
+        </div>
+      </section>
+      <section class="panel" style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0 0 4px; font-size: 17px; font-weight: 600">Reels and 3D ads</h2>
+        <div style="display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #C9CBC3"><span style="width: 36px; height: 56px; background: #8E3328"></span><span style="flex: 1; font-size: 14px">3D ad, look 3</span><span class="mono" style="font-size: 12px">18 saves</span></div>
+        <div style="display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #C9CBC3"><span style="width: 36px; height: 56px; background: #6F7479"></span><span style="flex: 1; font-size: 14px">Lookbook Reel</span><span class="mono" style="font-size: 12px">9 shares</span></div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

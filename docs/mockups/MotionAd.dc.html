@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3D motion ad maker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.pill{height:40px;padding:0 14px;border-radius:999px;border:1px solid #C9CBC3;background:#F7F7F4;font-family:inherit;font-size:14px;color:#17181F;cursor:pointer}
+.lyr{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.lyr{transition:none}}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="motion" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px; border-bottom: 1px solid #C9CBC3">
+      <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1; flex: 1">3D motion ad</h1>
+      <div style="display: flex; border: 1px solid #17181F; border-radius: 999px; overflow: hidden" role="group" aria-label="Mode">
+        <button type="button" aria-pressed="true" style="height: 40px; padding: 0 16px; border: none; background: #17181F; color: #EFF0EB; font-family: inherit; font-size: 14px; font-weight: 600">From one photo</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border: none; background: transparent; font-family: inherit; font-size: 14px">Reel from lookbook</button>
+      </div>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <aside style="width: 240px; border-right: 1px solid #C9CBC3; padding: 20px; display: flex; flex-direction: column; gap: 14px" aria-label="Source">
+        <span style="font-size: 14px; font-weight: 600">Your photo</span>
+        <div style="height: 200px; background: #8E3328; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 100 140" width="90" height="126" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1" aria-hidden="true"><path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z"></path></svg></div>
+        <span style="font-size: 14px; font-weight: 600">Depth we found</span>
+        <div style="height: 200px; background: radial-gradient(ellipse 38% 46% at 50% 52%, #F2F2F2 0%, #9A9A9A 55%, #2A2A2A 100%)"></div>
+        <span style="font-size: 13px; color: #4A4D57; line-height: 1.5">Lighter means closer. The garment is lifted off the background, so the camera can move around it.</span>
+      </aside>
+
+      <div style="flex: 1; background: #1B1C22; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-width: 0">
+        <div style="width: 300px; height: 533px; position: relative; overflow: hidden; background: #3B2A26">
+          <div class="lyr" style="position: absolute; inset: -40px; background: #5A3A31; transform: {{bgT}}">
+            <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: #2E211D"></div>
+          </div>
+          <div class="lyr" style="position: absolute; left: 50px; top: 90px; width: 200px; height: 280px; transform: {{midT}}; filter: drop-shadow(0 18px 24px rgba(0,0,0,.45))">
+            <svg viewBox="0 0 100 140" width="200" height="280" aria-hidden="true"><path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z" fill="#8E3328" stroke="#E9C9A8" stroke-width=".6"></path></svg>
+          </div>
+          <div class="lyr" style="position: absolute; left: 20px; right: 20px; bottom: 28px; transform: {{fgT}}; display: flex; flex-direction: column; gap: 4px">
+            <span class="serif" style="font-size: 34px; line-height: 1; color: #F4EDE4">Monsoon</span>
+            <span style="font-size: 12px; color: #E9D9C8">Aditi Rao, textile design</span>
+          </div>
+          <sc-if value="{{mark}}" hint-placeholder-val="{{true}}">
+            <span style="position: absolute; right: 12px; top: 12px; font-size: 11px; color: rgba(255,255,255,.75)">Made with Notch</span>
+          </sc-if>
+        </div>
+        <span class="mono" style="font-size: 12px; color: #BFC1C8">Preview  |  9:16  |  {{secs}}</span>
+      </div>
+
+      <aside style="width: 320px; border-left: 1px solid #C9CBC3; padding: 20px; display: flex; flex-direction: column; gap: 18px" aria-label="Settings">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 600">Camera move</span>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{moves}}" as="m" hint-placeholder-count="4">
+              <button type="button" onClick="{{m.pick}}" style="{{m.style}}">{{m.name}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600">Depth strength
+          <input type="range" min="0" max="100" value="60" style="accent-color: #2E3A87">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600">Text on the ad
+          <input type="text" value="Monsoon" style="height: 44px; border: 1px solid #17181F; padding: 0 12px; font-family: inherit; font-size: 15px; background: #F7F7F4">
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 600">Length</span>
+          <div style="display: flex; gap: 8px">
+            <sc-for list="{{lengths}}" as="l" hint-placeholder-count="3">
+              <button type="button" onClick="{{l.pick}}" style="{{l.style}}">{{l.name}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 600">Format</span>
+          <div style="display: flex; gap: 8px"><span class="pill" style="display: inline-flex; align-items: center; background: #17181F; color: #EFF0EB; border-color: #17181F">Reel</span><span class="pill" style="display: inline-flex; align-items: center">Story</span><span class="pill" style="display: inline-flex; align-items: center">Square</span></div>
+        </div>
+        <label style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+          <input type="checkbox" checked="{{mark}}" onChange="{{toggleMark}}" style="width: 18px; height: 18px; accent-color: #2E3A87">
+          Add a small Notch credit
+        </label>
+        <button type="button" style="margin-top: auto; height: 48px; border-radius: 999px; border: none; background: #2E3A87; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600">Render video</button>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { move: 'Orbit', len: '10 s', mark: true }; }
+  renderVals() {
+    const M = {
+      'Orbit': ['translateX(-18px) scale(1.06)', 'translateX(10px) rotateY(8deg)', 'translateX(18px)'],
+      'Push in': ['scale(1.02)', 'scale(1.14) translateY(-6px)', 'scale(1.2) translateY(10px)'],
+      'Float': ['translateY(8px)', 'translateY(-14px) rotate(-1.5deg)', 'translateY(-4px)'],
+      'Drift': ['translate(-10px, 6px) scale(1.04)', 'translate(12px, -4px)', 'translate(20px, -2px)']
+    };
+    const t = M[this.state.move];
+    const on = 'height: 44px; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; background: #17181F; color: #EFF0EB; border: 1px solid #17181F; font-weight: 600; padding: 0 14px';
+    const off = 'height: 44px; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; background: #F7F7F4; color: #17181F; border: 1px solid #C9CBC3; padding: 0 14px';
+    return {
+      bgT: t[0], midT: t[1], fgT: t[2],
+      mark: this.state.mark,
+      secs: this.state.len,
+      toggleMark: () => this.setState({ mark: !this.state.mark }),
+      moves: Object.keys(M).map(name => ({ name, pick: () => this.setState({ move: name }), style: name === this.state.move ? on : off })),
+      lengths: ['6 s', '10 s', '15 s'].map(name => ({ name, pick: () => this.setState({ len: name }), style: name === this.state.len ? on : off }))
+    };
+  }
+}
+</script>
+</body>
+</html>

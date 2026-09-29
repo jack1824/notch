@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workbench project</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.dots{background-image:radial-gradient(rgba(46,58,135,.22) 1px,transparent 1.3px);background-size:22px 22px}
+.tape{background-color:#E8B523;background-image:repeating-linear-gradient(90deg,rgba(23,24,31,.5) 0 1px,transparent 1px 10px),repeating-linear-gradient(90deg,rgba(23,24,31,.8) 0 1px,transparent 1px 50px);background-size:100% 40%,100% 70%;background-repeat:no-repeat;background-position:top,top}
+.panel{background:#F7F7F4;border:1px solid #C9CBC3}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="workbench" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; padding: 24px 32px; display: flex; flex-direction: column; gap: 18px; min-width: 0">
+    <div style="display: flex; align-items: flex-end; gap: 16px">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+        <a href="Studio.dc.html" style="font-size: 14px; color: #4A4D57">Workbench</a>
+        <h1 class="serif" style="margin: 0; font-size: 48px; line-height: 1">Monsoon, reworked in khadi</h1>
+      </div>
+      <a href="Portfolio.dc.html" style="height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border: 1px solid #17181F; border-radius: 999px; font-weight: 600; font-size: 14px; color: #17181F">Preview portfolio page</a>
+      <a href="Portfolio.dc.html" style="height: 44px; display: inline-flex; align-items: center; padding: 0 20px; background: #8E3328; border-radius: 999px; font-weight: 600; font-size: 14px; color: #FFFFFF">Publish to portfolio</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="height: 30px; display: flex; border: 1px solid #17181F">
+        <div class="tape" style="width: {{pct}}; height: 100%"></div>
+        <div style="flex: 1; background: #E6E8E1"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+        <sc-for list="{{stages}}" as="s" hint-placeholder-count="7">
+          <button type="button" onClick="{{s.pick}}" style="{{s.style}}">
+            <span class="mono" style="font-size: 11px; color: #62656F">{{s.no}}</span>
+            <span style="font-size: 14px">{{s.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="flex: 1; display: flex; gap: 20px; min-height: 0">
+      <section class="panel" style="flex: 1; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 class="serif" style="margin: 0; font-size: 34px; line-height: 1">{{current.label}}</h2>
+          <span style="font-size: 14px; color: #4A4D57">{{current.status}}</span>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D57; max-width: 620px">{{current.hint}}</p>
+        <div style="display: flex; gap: 16px; flex: 1; min-height: 0">
+          <div class="dots" style="flex: 1; border: 1px solid #C9CBC3; background-color: #EEF0EA; position: relative; display: flex; align-items: center; justify-content: center">
+            <svg viewBox="0 0 100 140" width="200" height="280" fill="none" stroke="#17181F" stroke-width=".8" aria-hidden="true"><path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z"></path><path d="M30 58 Q50 64 70 58 M50 12 L50 132" stroke-dasharray="2 2"></path></svg>
+            <span class="mono" style="position: absolute; left: 14px; top: 14px; font-size: 11px; color: #2E3A87">Look 3, front flat</span>
+            <a href="TechPack.dc.html" style="position: absolute; right: 14px; bottom: 14px; height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; background: #17181F; color: #EFF0EB; font-size: 13px; font-weight: 600">Open in tech pack builder</a>
+          </div>
+          <div style="width: 260px; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 13px; color: #4A4D57">Still needed</span>
+            <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: #8E3328"> Front and back flats</label>
+            <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: #8E3328"> Measurement chart</label>
+            <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #8E3328"> Bill of materials</label>
+            <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #8E3328"> Print placement guide</label>
+          </div>
+        </div>
+        <div style="border: 1px dashed #62656F; padding: 12px; display: flex; align-items: center; gap: 10px">
+          <span style="font-size: 13px; color: #4A4D57; width: 150px">References in this project</span>
+          <span style="width: 56px; height: 56px; background: #8E3328"></span>
+          <span style="width: 56px; height: 56px; background: #B7793F"></span>
+          <span style="width: 56px; height: 56px; background: #6F7479"></span>
+          <span style="width: 56px; height: 56px; background: #E6DCC8"></span>
+          <span style="width: 56px; height: 56px; background: #3B3F43"></span>
+          <span style="font-size: 13px; color: #62656F; margin-left: auto">Drop from Swatchbook to add</span>
+        </div>
+      </section>
+
+      <aside style="width: 320px; display: flex; flex-direction: column; gap: 16px">
+        <section class="panel" style="padding: 18px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 600">Made from this project</h3>
+          <a href="MotionAd.dc.html" style="display: flex; justify-content: space-between; font-size: 14px; color: #17181F; padding: 8px 0; border-top: 1px solid #C9CBC3"><span>3D motion ad, look 3</span><span style="color: #2E3A87">Ready</span></a>
+          <a href="MotionAd.dc.html" style="display: flex; justify-content: space-between; font-size: 14px; color: #17181F; padding: 8px 0; border-top: 1px solid #C9CBC3"><span>Lookbook Reel</span><span style="color: #62656F">Rendering</span></a>
+          <a href="Generator.dc.html" style="display: flex; justify-content: space-between; font-size: 14px; color: #17181F; padding: 8px 0; border-top: 1px solid #C9CBC3"><span>Portfolio PDF</span><span style="color: #62656F">After publish</span></a>
+        </section>
+        <section class="panel" style="padding: 18px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 600">Materials</h3>
+          <div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="width: 32px; height: 32px; background: #E6DCC8; border: 1px solid #C9CBC3"></span>Khadi, 60s count. Supplier in Tiruppur</div>
+          <div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="width: 32px; height: 32px; background: #8E3328"></span>Madder dye bath, Bagru</div>
+        </section>
+        <section class="panel" style="padding: 18px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 600">Collaborators</h3>
+          <div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #3D4F6B"></span>Vikram S., photographer, fashion communication</div>
+          <a href="Studio.dc.html" style="font-size: 14px; font-weight: 600">Find a stylist or model</a>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 5 }; }
+  renderVals() {
+    const done = 5;
+    const defs = [
+      ['Brief', 'Written and approved by your mentor.'],
+      ['Research', '42 references across climate, craft and architecture.'],
+      ['Mood board', 'Palette locked: madder, laterite, monsoon grey, raw khadi.'],
+      ['Sketches', '31 sketches, 6 selected looks.'],
+      ['Fabric', 'Khadi sampled, four natural dye tests finished.'],
+      ['Tech pack', 'Flats and measurements are in. Add the bill of materials and print placement, then this stage is complete.'],
+      ['Final looks', 'Add photos from your shoot. Publishing turns all seven stages into your portfolio page.']
+    ];
+    const sel = this.state.sel;
+    const stages = defs.map(([label, hint], i) => ({
+      no: '0' + (i + 1), label,
+      pick: () => this.setState({ sel: i }),
+      style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 6px; min-height: 44px; border: none; font-family: inherit; cursor: pointer; text-align: left; background: ' + (i === sel ? '#17181F' : 'transparent') + '; color: ' + (i === sel ? '#EFF0EB' : (i < done ? '#17181F' : '#62656F')) + '; font-weight: ' + (i === sel ? '600' : '400')
+    }));
+    const d = defs[sel];
+    return {
+      stages,
+      pct: '78%',
+      current: { label: d[0], hint: d[1], status: sel < done ? 'Done' : (sel === done ? 'In progress' : 'Not started') }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swatchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.dots{background-image:radial-gradient(rgba(46,58,135,.22) 1px,transparent 1.3px);background-size:22px 22px}
+.sw{position:absolute;background:#F7F7F4;border:1px solid #C9CBC3;padding:8px 8px 10px;box-shadow:0 2px 6px rgba(23,24,31,.08);display:flex;flex-direction:column;gap:8px}
+.tb{height:40px;padding:0 14px;border-radius:999px;border:1px solid #C9CBC3;background:#F7F7F4;font-family:inherit;font-size:14px;color:#17181F;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.tag{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:#E6E8E1;font-size:13px;color:#17181F}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="swatchbook" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 24px 28px 16px">
+      <h1 class="serif" style="margin: 0; font-size: 44px; line-height: 1; flex: 1">Swatchbook</h1>
+      <div style="display: flex; border: 1px solid #17181F; border-radius: 999px; overflow: hidden" role="group" aria-label="View">
+        <button type="button" style="height: 40px; padding: 0 16px; border: none; background: transparent; font-family: inherit; font-size: 14px">Grid</button>
+        <button type="button" aria-pressed="true" style="height: 40px; padding: 0 16px; border: none; background: #17181F; color: #EFF0EB; font-family: inherit; font-size: 14px; font-weight: 600">Cutting table</button>
+      </div>
+      <button type="button" class="tb">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17181F" stroke-width="1.8" aria-hidden="true"><path d="M12 4 L12 16 M7 11 L12 16 L17 11 M5 20 L19 20"></path></svg>
+        Import Pinterest boards
+      </button>
+      <button type="button" class="tb">Get the browser extension</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px; padding: 0 28px 14px; border-bottom: 1px solid #C9CBC3">
+      <span style="font-size: 13px; color: #4A4D57">Color</span>
+      <div style="display: flex; gap: 6px">
+        <button type="button" aria-label="Madder red" style="width: 26px; height: 26px; border-radius: 50%; border: 2px solid #17181F; background: #8E3328; box-shadow: 0 0 0 2px #EFF0EB inset"></button>
+        <button type="button" aria-label="Laterite" style="width: 26px; height: 26px; border-radius: 50%; border: 1px solid #C9CBC3; background: #B7793F"></button>
+        <button type="button" aria-label="Grey" style="width: 26px; height: 26px; border-radius: 50%; border: 1px solid #C9CBC3; background: #6F7479"></button>
+        <button type="button" aria-label="Indigo" style="width: 26px; height: 26px; border-radius: 50%; border: 1px solid #C9CBC3; background: #2E3A87"></button>
+        <button type="button" aria-label="Moss" style="width: 26px; height: 26px; border-radius: 50%; border: 1px solid #C9CBC3; background: #2F3B2C"></button>
+        <button type="button" aria-label="Turmeric" style="width: 26px; height: 26px; border-radius: 50%; border: 1px solid #C9CBC3; background: #C9A227"></button>
+        <button type="button" aria-label="Off-white" style="width: 26px; height: 26px; border-radius: 50%; border: 1px solid #C9CBC3; background: #E6DCC8"></button>
+      </div>
+      <span style="width: 1px; height: 24px; background: #C9CBC3"></span>
+      <span class="tag" style="background: #17181F; color: #EFF0EB">Hand-block print</span>
+      <span class="tag">A-line</span>
+      <span class="tag">Khadi</span>
+      <span class="tag">1970s</span>
+      <span class="tag">Rain</span>
+      <span style="margin-left: auto; font-size: 13px; color: #62656F">214 saved  |  38 match</span>
+    </div>
+
+    <div style="flex: 1; display: flex; min-height: 0">
+      <div class="dots" style="flex: 1; position: relative; overflow: hidden; background-color: #EEF0EA">
+        <div class="sw" style="left: 40px; top: 36px; width: 180px; transform: rotate(-2deg)"><div style="height: 220px; background: #8E3328"></div><span class="mono" style="font-size: 11px; color: #4A4D57">Pinterest, Ajrakh board</span></div>
+        <div class="sw" style="left: 250px; top: 60px; width: 150px; outline: 2px solid #2E3A87; outline-offset: 3px"><div style="height: 150px; background: #B7793F"></div><span class="mono" style="font-size: 11px; color: #4A4D57">Camera, Fort Kochi</span></div>
+        <div class="sw" style="left: 430px; top: 30px; width: 200px; transform: rotate(1.5deg)"><div style="height: 140px; background: #6F7479"></div><span class="mono" style="font-size: 11px; color: #4A4D57">Website, monsoon sky</span></div>
+        <div class="sw" style="left: 250px; top: 270px; width: 170px; transform: rotate(2deg)"><div style="height: 200px; background: #E6DCC8; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 100 140" width="80" height="112" fill="none" stroke="#17181F" stroke-width="1.2" aria-hidden="true"><path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z"></path></svg></div><span class="mono" style="font-size: 11px; color: #4A4D57">Sketchbook scan</span></div>
+        <div class="sw" style="left: 40px; top: 310px; width: 170px; transform: rotate(-1deg)"><div style="height: 130px; background: #3B3F43"></div><span class="mono" style="font-size: 11px; color: #4A4D57">Instagram, share sheet</span></div>
+        <div class="sw" style="left: 460px; top: 230px; width: 190px; transform: rotate(-2.5deg)"><div style="height: 240px; background: #D2B48C"></div><span class="mono" style="font-size: 11px; color: #4A4D57">Material library, kora</span></div>
+        <div style="position: absolute; left: 60px; top: 520px; width: 190px; padding: 14px; background: #FFF6CC; border: 1px solid #E8B523; transform: rotate(-1deg); font-size: 14px; line-height: 1.45">Printers in Bagru say madder fades on khadi after 3 washes. Test first.</div>
+        <div class="sw" style="left: 300px; top: 530px; width: 230px"><div style="height: 120px; display: flex"><div style="flex: 1; background: #8E3328"></div><div style="flex: 1; background: #B7793F"></div><div style="flex: 1; background: #6F7479"></div><div style="flex: 1; background: #E6DCC8"></div></div><span class="mono" style="font-size: 11px; color: #4A4D57">Palette, auto-extracted</span></div>
+        <div style="position: absolute; left: 20px; bottom: 20px; display: flex; gap: 8px">
+          <button type="button" class="tb" aria-label="Zoom out">-</button>
+          <span class="tb" style="cursor: default">86%</span>
+          <button type="button" class="tb" aria-label="Zoom in">+</button>
+        </div>
+        <span style="position: absolute; right: 20px; bottom: 26px; font-size: 13px; color: #4A4D57">Drag any swatch onto a project in the sidebar</span>
+      </div>
+
+      <aside style="width: 340px; border-left: 1px solid #C9CBC3; background: #F7F7F4; padding: 22px; display: flex; flex-direction: column; gap: 16px; overflow: hidden" aria-label="Selected item">
+        <div style="height: 200px; background: #B7793F"></div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 600">Laterite wall after rain</h2>
+          <span style="font-size: 14px; color: #4A4D57">Saved from your camera, Fort Kochi</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; color: #4A4D57">Tagged automatically</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <span class="tag">Texture</span><span class="tag">Weathered</span><span class="tag">Earth tones</span><span class="tag">Architecture</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; color: #4A4D57">Palette</span>
+          <div style="display: flex; gap: 8px">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 36px; background: #B7793F"></span><span class="mono" style="font-size: 10.5px">Laterite</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 36px; background: #8E4A2A"></span><span class="mono" style="font-size: 10.5px">Rust</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 36px; background: #5A5046"></span><span class="mono" style="font-size: 10.5px">Wet stone</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 36px; background: #D9C3A0"></span><span class="mono" style="font-size: 10.5px">Sand</span></div>
+          </div>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #4A4D57">Add to project
+          <select style="height: 44px; border: 1px solid #17181F; background: #EFF0EB; font-family: inherit; font-size: 15px; padding: 0 10px; color: #17181F">
+            <option>Monsoon, reworked in khadi</option>
+            <option>Kolam, knitted</option>
+            <option>Someday</option>
+          </select>
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; color: #4A4D57">Looks similar</span>
+          <div style="display: flex; gap: 8px"><span style="flex: 1; height: 64px; background: #A8693A"></span><span style="flex: 1; height: 64px; background: #7C5A3E"></span><span style="flex: 1; height: 64px; background: #C58B52"></span><span style="flex: 1; height: 64px; background: #93552F"></span></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

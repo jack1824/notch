@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tech pack builder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.dots{background-image:radial-gradient(rgba(46,58,135,.22) 1px,transparent 1.3px);background-size:22px 22px}
+.c{padding:8px 10px;border-bottom:1px solid #DADBD5;text-align:right}
+.cl{padding:8px 10px;border-bottom:1px solid #DADBD5;text-align:left}
+.h{padding:8px 10px;border-bottom:1px solid #17181F;text-align:right;font-weight:600;font-family:'Hanken Grotesk',sans-serif;font-size:13px}
+.hl{padding:8px 10px;border-bottom:1px solid #17181F;text-align:left;font-weight:600;font-family:'Hanken Grotesk',sans-serif;font-size:13px}
+.tab{height:40px;padding:0 14px;border:none;border-bottom:2px solid transparent;background:transparent;font-family:inherit;font-size:14px;color:#4A4D57;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="techpack" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px 0">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 14px; color: #4A4D57">Monsoon, reworked in khadi</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Look 3, the rain dress</h1>
+      </div>
+      <button type="button" style="height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #17181F; background: transparent; font-family: inherit; font-weight: 600; font-size: 14px">Share with a factory</button>
+      <button type="button" style="height: 44px; padding: 0 20px; border-radius: 999px; border: none; background: #2E3A87; color: #FFFFFF; font-family: inherit; font-weight: 600; font-size: 14px">Export tech pack PDF</button>
+    </div>
+    <nav style="display: flex; gap: 4px; padding: 14px 28px 0; border-bottom: 1px solid #C9CBC3" aria-label="Tech pack sections">
+      <button type="button" class="tab" style="color: #17181F; font-weight: 600; border-bottom-color: #17181F">Flats and measurements</button>
+      <button type="button" class="tab">Bill of materials</button>
+      <button type="button" class="tab">Construction</button>
+      <button type="button" class="tab">Print placement</button>
+      <button type="button" class="tab">Colorways</button>
+    </nav>
+    <div style="flex: 1; display: flex; gap: 24px; padding: 24px 28px; min-height: 0">
+      <div class="dots" style="width: 520px; background-color: #F4F5F0; border: 1px solid #C9CBC3; position: relative; display: flex; justify-content: space-around; align-items: center">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+          <svg viewBox="0 0 100 140" width="190" height="266" fill="none" stroke="#17181F" stroke-width=".8" aria-hidden="true"><path d="M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z"></path><path d="M30 58 Q50 64 70 58" stroke-dasharray="2 1.5"></path><path d="M31 40 L69 40" stroke="#2E3A87" stroke-width=".7"></path><path d="M30 60 L70 60" stroke="#2E3A87" stroke-width=".7"></path><path d="M92 12 L92 132" stroke="#2E3A87" stroke-width=".7"></path></svg>
+          <span style="font-size: 13px; color: #4A4D57">Front</span>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+          <svg viewBox="0 0 100 140" width="190" height="266" fill="none" stroke="#17181F" stroke-width=".8" aria-hidden="true"><path d="M38 8 Q50 12 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z"></path><path d="M50 10 L50 58" stroke-dasharray="2 1.5"></path><path d="M30 58 Q50 64 70 58" stroke-dasharray="2 1.5"></path></svg>
+          <span style="font-size: 13px; color: #4A4D57">Back, invisible zip at CB</span>
+        </div>
+        <span class="mono" style="position: absolute; left: 76px; top: 138px; font-size: 12px; color: #2E3A87; background: #F4F5F0; padding: 0 4px">A</span>
+        <span class="mono" style="position: absolute; left: 76px; top: 196px; font-size: 12px; color: #2E3A87; background: #F4F5F0; padding: 0 4px">B</span>
+        <span class="mono" style="position: absolute; left: 238px; top: 250px; font-size: 12px; color: #2E3A87; background: #F4F5F0; padding: 0 4px">C</span>
+        <div style="position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px">
+          <button type="button" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #17181F; background: #F7F7F4; font-family: inherit; font-size: 13px">Add a callout</button>
+          <button type="button" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #C9CBC3; background: #F7F7F4; font-family: inherit; font-size: 13px">Replace flat</button>
+        </div>
+      </div>
+
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 22px; min-width: 0">
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600">Measurements, cm</h2>
+            <span style="font-size: 13px; color: #4A4D57">Grading +5 per size on girth</span>
+          </div>
+          <table class="mono" style="border-collapse: collapse; width: 100%; font-size: 13px; background: #F7F7F4; border: 1px solid #C9CBC3">
+            <thead><tr><th class="hl">Point of measure</th><th class="h">XS</th><th class="h">S</th><th class="h">M</th><th class="h">L</th><th class="h">Tol. +/-</th></tr></thead>
+            <tbody>
+              <tr><td class="cl">A  Bust, 2.5 below armhole</td><td class="c">83</td><td class="c">88</td><td class="c" style="background: #DCDFEE">93</td><td class="c">98</td><td class="c">1</td></tr>
+              <tr><td class="cl">B  Waist</td><td class="c">67</td><td class="c">72</td><td class="c" style="background: #DCDFEE">77</td><td class="c">82</td><td class="c">1</td></tr>
+              <tr><td class="cl">C  CB length, neck to hem</td><td class="c">103</td><td class="c">104</td><td class="c" style="background: #DCDFEE">105</td><td class="c">106</td><td class="c">1.5</td></tr>
+              <tr><td class="cl">D  Sleeve length</td><td class="c">23.5</td><td class="c">24</td><td class="c" style="background: #DCDFEE">25</td><td class="c">25.5</td><td class="c">0.5</td></tr>
+              <tr><td class="cl" style="border-bottom: none">E  Hem sweep</td><td class="c" style="border-bottom: none">210</td><td class="c" style="border-bottom: none">215</td><td class="c" style="background: #DCDFEE; border-bottom: none">220</td><td class="c" style="border-bottom: none">225</td><td class="c" style="border-bottom: none">2</td></tr>
+            </tbody>
+          </table>
+          <span style="font-size: 13px; color: #4A4D57">Sample size M highlighted</span>
+        </section>
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600">Bill of materials</h2>
+          <table style="border-collapse: collapse; width: 100%; font-size: 14px; background: #F7F7F4; border: 1px solid #C9CBC3">
+            <thead><tr><th class="hl">Item</th><th class="hl">Details</th><th class="h">Qty per garment</th></tr></thead>
+            <tbody>
+              <tr><td class="cl">Shell fabric</td><td class="cl">Khadi, 60s count, 44 in width</td><td class="c mono">2.8 m</td></tr>
+              <tr><td class="cl">Print</td><td class="cl">Bagru hand-block, madder and iron</td><td class="c mono">1 panel</td></tr>
+              <tr><td class="cl">Zip</td><td class="cl">Invisible, 55 cm, raw khadi shade</td><td class="c mono">1</td></tr>
+              <tr><td class="cl" style="border-bottom: none">Thread</td><td class="cl" style="border-bottom: none">Cotton, tex 40</td><td class="c mono" style="border-bottom: none">[qty]</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
