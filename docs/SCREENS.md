@@ -49,20 +49,21 @@ placeholders or come from real data; never invent facts.
 - **Active item:** ink fill, paper text, 600, inset 3px left bar in `--accent`.
 - **Not-yet-built items** (Someday, Calendar, Opportunities, Material library, Collaborators, Reel generator) open a simple "coming soon" panel explaining what it will do.
 - **Command bar:** `Ctrl K` / `Cmd K` opens a `cmdk` dialog. v1 commands: go to any Studio page, "New project", "Search Swatchbook", open any project by name.
-- **Capture button:** floating bottom-right on every Studio page. Opens a sheet: take photo, upload image, paste link, add note. Saves to the Swatchbook.
-- **Mobile:** sidebar becomes a bottom tab bar (Today, Swatchbook, Workbench, Front Row, More). Capture button sits above the tab bar.
+- **Capture button:** floating bottom-right on every Studio page. Opens a sheet: take photo, upload image, paste link, add note. Saves to the Swatchbook. Not on the tool pages (`/studio/tools/*`, decided at M3): their right panels end with the tool's own action ("Render video"), which it would cover, and the command bar offers "Capture a reference" there.
+- **Mobile:** sidebar becomes a bottom tab bar (Today, Swatchbook, Workbench, Front Row, More). Capture button sits above the tab bar. A 56px top bar holds the logo, a search button for the command bar and the avatar.
+- **Links between screens** (M3): `/studio/swatchbook?color=8E3328` (filter by the color cluster that holds it), `?q=` (search, from the command bar), `?item=` (select a card); `/studio/workbench?new=1` (open New project); `?project=` on the generator and motion ad tools. `?empty=1` on Today, the Swatchbook and Front Row shows the empty state until real accounts exist.
 - **Auth:** all `/studio` routes require login; redirect to `/login`.
 
 ## 4. Studio, Today
 
 - **Route:** `/studio` · **Mockup:** `Studio.dc.html`
 - Title "Good evening, {firstName}" (time-aware: morning, afternoon, evening) + command bar.
-- **On the workbench** panel: up to 3 active projects. Row = color tile, name, stage text ("Stage 6 of 7, tech pack"), Tape progress ((completed stages + share of the current stage's checklist done) / 7, see `src/lib/progress.ts`), mono meta (reference count, look count, due date). Clicking a row makes it the active project: the Studio `--accent` switches to that project's color and the palette strip below shows its palette. Double-click or "Open" goes to the Workbench.
+- **On the workbench** panel: up to 3 active projects. Row = color tile, name, stage text ("Stage 6 of 7, tech pack"), Tape progress ((completed stages + share of the current stage's checklist done) / 7, see `src/lib/progress.ts`), mono meta (reference count, look count from `projects.look_count`, the student's planned number of looks, due date). Clicking a row makes it the active project: the Studio `--accent` switches to that project's color and the palette strip below shows its palette. Double-click or "Open" goes to the Workbench.
 - **Palette strip:** color dots of the active project; clicking one opens the Swatchbook filtered by that color.
 - **Front Row** dark panel: one insight sentence (serif) with one action button, plus up to two "this week" lines. Insight rules are in DATA_MODEL (insights).
 - **Just saved to your Swatchbook:** last 6 items with source caption ("From camera", "From Instagram").
 - **Someday** and **Opportunities** mini-lists: mock content until those features exist.
-- **Coming up:** personal deadlines from projects' due dates plus manual entries; mono dates in indigo; placeholder industry dates show `[date]`.
+- **Coming up:** personal deadlines from projects' due dates plus manual entries; mono dates in indigo; placeholder industry dates show `[date]`. A due date on the same day as an entry is left out (the entry names it: Monsoon is due on its jury day).
 - **Empty state (new user):** replace the panels with a 3-step start: "Save your first reference", "Create a project", "Publish it". Each is a button.
 
 ## 5. Swatchbook
@@ -89,6 +90,7 @@ placeholders or come from real data; never invent facts.
 - **Stage content types:** Brief (rich text), Research (images + notes), Mood board (images + palette), Sketches (images), Fabric (images + notes), Tech pack (link to tech pack), Final looks (images, first one becomes the hero).
 - **Mark stage done:** a button in the stage panel; completion drives the Tape.
 - **Publish:** validates that Brief and Final looks have content; creates or updates the public project page; shows a toast "Published" with "View page". Unpublish is available from the same menu.
+- **New project** (M3, before the tables exist in M6): the sheet opens the new project at `/studio/workbench/draft?title=&color=` with seven empty stages, so the flow can be tried end to end.
 
 ## 7. Front Row
 

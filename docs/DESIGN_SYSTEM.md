@@ -108,6 +108,11 @@ Load with `next/font/google`:
 
 Fallbacks: `Georgia, serif` / `system-ui, sans-serif` / `ui-monospace, monospace`.
 
+Portfolio templates are the student's page style, not Notch UI, so two of them use faces
+outside these three (Generator.dc.html:11): Bodoni Moda (500) for Runway and Craft, Space
+Grotesk (500, 700) for Zine and Swiss. They load only where a template is drawn (the
+portfolio generator's preview and picker, later the public page), never in the UI.
+
 Sizes are Tailwind tokens named by their pixel size, exactly as the mockups write them:
 `font-size: 13px` is `text-13`. The scale is 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 25,
 28, 30, 34, 40, 44, 48, 56, 60, 64, 72, 88, 112 (defined in `src/app/globals.css`, each with
@@ -178,6 +183,10 @@ Body text line length under about 70 characters.
 | `CaptureButton` | Floating, bottom-right, 56px tall pill in `--accent`, plus icon + "Capture" |
 | `Avatar` | Circle, 32–36px, a color fill with the student's initials (no avatar images yet) |
 | `Badge` | 24px pill, `indigo-soft` fill, indigo text, 12px 600 ("Recruiter", "Brand") |
+| `Field` | Native controls, square: text field 44px with a 1px ink border on `card` (MotionAd.dc.html:73), 48px with a `line` border (MobileCapture.dc.html:46); select 44px, ink border, `paper` fill, chevron (Swatchbook.dc.html:98); 18px checkbox in `--accent` (Workbench checklist) or indigo; range in indigo. Label 13px ink-2 over the control, or 14px 600 for tool settings. Added at M3 |
+| `OptionGroup` | Separate 44px pills where one is chosen (camera move, length, format; MotionAd.dc.html:108-109): off `card` with a `line` border, on ink with `on-ink` text at 600. Radio behavior on Radix ToggleGroup, like SegmentedControl. The larger choice pill M1 left open, added at M3 |
+| `Sheet` | A modal panel: a bottom sheet on phones (paper, 20px top corners, grab handle; MobileCapture.dc.html:24-25), a centered square panel with a `line` border from md. Capture, "More", "New project". Added at M3 |
+| `Toast` | A night bar with light text and at most one link ("Published", "View page"), square, no shadow; bottom center on desktop, top on phones, clear of the capture button and tab bar. Radix Toast. Added at M3 |
 
 Touch targets: a component whose mockup size is under 44px keeps that visual size and gets
 a 44px hit area on touch screens with the `touch-target` utility (or `min-h-11` when it can
@@ -189,7 +198,10 @@ simply grow).
 - Allowed moments: homepage hero load (headline rises line by line, annotation lines
   draw in), ruler ticks drawing in once, image reveals on portfolio scroll, parallax
   layers in the motion ad preview.
-- Interaction feedback (opening, selecting, dragging) can be quick, 150–200ms.
+- Interaction feedback (opening, selecting, dragging) can be quick, 150–200ms. Dialogs,
+  sheets, menus and toasts use the `animate-fade-in`, `fade-out`, `rise-in`, `sink-out`,
+  `sheet-up` and `sheet-down` utilities (globals.css): opacity and a short move only.
+  Tailwind's own spin, ping, pulse and bounce are removed.
 - Everything checks `prefers-reduced-motion` and falls back to instant.
 - Draw-in animations mark the animated parts `data-draw-in`. They start hidden before first
   paint (only when scripts run and motion is allowed), and the GSAP code shows them once
