@@ -1,0 +1,100 @@
+/*
+ * Notch color tokens. Source of truth: docs/DESIGN_SYSTEM.md.
+ *
+ * Raw values live here as plain CSS variables. globals.css maps them into Tailwind with
+ * `@theme inline`, so a utility like `bg-paper` reads `var(--paper)` where it is used.
+ * That is what lets `[data-theme="dark"]` and `[data-surface="dark"]` re-color a subtree.
+ *
+ * Custom properties inherit their computed value, so any token defined as var(--other)
+ * must be declared again in each scope that changes --other (see --accent and --focus).
+ */
+
+:root {
+  /* Surfaces */
+  --paper: #eff0eb; /* app background, cool pattern-paper white */
+  --paper-2: #e6e8e1; /* sidebar, secondary bands, empty tape */
+  --card: #f7f7f4; /* panels, inputs, cards */
+  --canvas: #eef0ea; /* dotted work areas: cutting table, flats */
+  --portfolio: #fafaf8; /* public portfolio background */
+  --night: #17181f; /* fixed dark surface for DarkPanel and the brand band; never flips */
+
+  /* Text and lines */
+  --ink: #17181f;
+  --ink-2: #4a4d57;
+  --chalk: #62656f; /* 5.08:1 on paper, 4.71:1 on paper-2 */
+  --line: #c9cbc3;
+  --line-soft: #dadbd5;
+
+  /* The one accent */
+  --indigo: #2e3a87;
+  --indigo-hover: #1e2766;
+  --indigo-soft: #dcdfee;
+  --on-indigo: #ffffff; /* text on primary buttons */
+
+  /* Progress and measurement ONLY */
+  --tape: #e8b523;
+  --note: #fff6cc; /* sticky notes on the cutting table */
+
+  /* Studio accent: follows the active project inside the Studio. Applied only to the
+     capture button, notch mark, active nav inset bar and Workbench publish button. */
+  --accent: var(--indigo);
+  --on-accent: #ffffff;
+
+  --focus: var(--indigo);
+
+  /* Pattern-paper dots */
+  --dot: rgb(46 58 135 / 0.2);
+
+  /* Motion durations (the ease is --ease-notch in globals.css). Feedback uses quick;
+     orchestrated moments use base to slow. Mirrored in src/lib/gsap.ts. */
+  --duration-quick: 180ms;
+  --duration-base: 500ms;
+  --duration-slow: 700ms;
+
+  color-scheme: light;
+}
+
+/* Portfolio dark mode (profiles.portfolio_theme = "dark") and, later, app dark mode.
+   Set with data-theme on a wrapper, never from the OS setting. */
+[data-theme="dark"] {
+  --paper: #15161c;
+  --paper-2: #1c1d25;
+  --card: #1b1c23;
+  --canvas: #1a1b21;
+  --portfolio: #15161c;
+
+  --ink: #ecede7;
+  --ink-2: #bfc1c8;
+  --chalk: #9a9da8;
+  --line: #34363f;
+  --line-soft: #2a2c33;
+
+  --indigo: #9aa6f2;
+  --indigo-hover: #bac2f6;
+  --indigo-soft: #262b4d;
+  --on-indigo: #15161c; /* white on #9aa6f2 is 2.3:1; this is 7.8:1 */
+
+  --tape: #e8b523;
+  --note: #3a3420;
+
+  --accent: #9aa6f2;
+  --focus: #9aa6f2;
+
+  --dot: rgb(154 166 242 / 0.16);
+
+  color-scheme: dark;
+}
+
+/* A dark surface inside a light page: DarkPanel, the homepage brand band, the motion-ad
+   stage. Text, lines, links and focus switch to values that pass contrast on --night.
+   Surfaces (paper, card) stay light so light buttons on dark still work. */
+[data-surface="dark"] {
+  --ink: #ecede7;
+  --ink-2: #bfc1c8; /* 9.8:1 on night */
+  --chalk: #9a9da8; /* 6.1:1 on night */
+  --line: #34363f;
+  --indigo: #9aa6f2; /* 7.7:1 on night */
+  --indigo-hover: #bac2f6;
+  --on-indigo: #15161c;
+  --focus: #9aa6f2;
+}
