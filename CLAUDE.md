@@ -203,10 +203,13 @@ Two skill sets live in `.agents/skills/` (linked into `.claude/skills/`, tracked
 - **GSAP** (`gsap-core`, `gsap-react`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`,
   `gsap-performance`, `gsap-utils`, `gsap-frameworks`). Import GSAP only from `src/lib/gsap/`
   (the core from `index.ts`, each plugin from its own file such as `scroll-trigger.ts`, so a
-  page loads only what it uses), in `"use client"` components, with `useGSAP` and a scope. GSAP is for the
-  one orchestrated moment per page: the homepage hero (lines rise, annotation leader lines
-  draw), ruler ticks, portfolio image reveals and chapter tracking, the Swatchbook
-  grid/cutting-table switch, and the motion-ad preview camera paths. Use the `notch` ease
+  page loads only what it uses), in `"use client"` components, with `useGSAP` and a scope. GSAP is for
+  scroll and runtime-controlled motion: ruler ticks, portfolio image reveals and chapter
+  tracking, the Swatchbook grid/cutting-table switch, and the motion-ad preview camera paths.
+  The homepage hero's load sequence (headline rises, garment draws, annotation leader lines
+  extend) is CSS keyframes instead: it must start at first paint, before any JavaScript
+  arrives on a phone on 4G, and needs no runtime control. It is still the page's one
+  orchestrated moment, on the same ease and timings. Use the `notch` ease
   (`cubic-bezier(.2,.7,.2,1)`), 400–700ms, never bounce, back or elastic eases. Every
   animation has a reduced-motion path via `gsap.matchMedia()`, and animated parts carry
   `data-draw-in` so they never flash finished before the animation starts. Quick feedback (hover,
