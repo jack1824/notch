@@ -22,7 +22,7 @@ export type Garment = "dress" | "jacket" | "kurta" | "trouser";
  */
 export type GarmentTone = "light" | "dark" | "ink";
 
-interface Flat {
+export interface GarmentPath {
   outline: string;
   /** Construction lines drawn over the outline. */
   detail: string;
@@ -30,7 +30,11 @@ interface Flat {
   seam: boolean;
 }
 
-const FLATS: Record<Garment, Flat> = {
+/**
+ * The path data, for drawings GarmentFlat does not cover (an animated or filled flat, such
+ * as the homepage hero). Reuse it; never paste the paths again.
+ */
+export const GARMENT_PATHS: Record<Garment, GarmentPath> = {
   // Main.dc.html:57 and :127, waist seam from :59
   dress: {
     outline:
@@ -86,6 +90,12 @@ export interface GarmentFlatProps
    * colored tiles (Main.dc.html:127). Defaults to dashed for the `ink` tone.
    */
   seams?: "solid" | "dashed";
+  /**
+   * Draw the construction line (waist seam, center front, placket, waistband). Default
+   * true. The sketch-like outline-only dress on the Swatchbook card, mobile portfolio,
+   * motion ad and generator mockups (Swatchbook.dc.html:63) is `detail={false}`.
+   */
+  detail?: boolean;
 }
 
 /**
@@ -99,12 +109,13 @@ export function GarmentFlat({
   tone = "ink",
   strokeWidth = 1,
   seams = tone === "ink" ? "dashed" : "solid",
+  detail = true,
   className,
   style,
   children,
   ...props
 }: GarmentFlatProps) {
-  const flat = FLATS[garment];
+  const flat = GARMENT_PATHS[garment];
   const stroke = TONES[tone];
   const labelled = props["aria-label"] !== undefined || props["aria-labelledby"] !== undefined;
 
@@ -120,11 +131,14 @@ export function GarmentFlat({
       className={cx(stroke.className, className)}
       style={stroke.stroke ? { stroke: stroke.stroke, ...style } : style}
     >
-      <path d={flat.outline} />
-      <path
-        d={flat.detail}
-        strokeDasharray={flat.seam && seams === "dashed" ? SEAM_DASH : undefined}
-      />
+      <path data-garment-outline="" d={flat.outline} />
+      {detail && (
+        <path
+          data-garment-detail=""
+          d={flat.detail}
+          strokeDasharray={flat.seam && seams === "dashed" ? SEAM_DASH : undefined}
+        />
+      )}
       {children}
     </svg>
   );
@@ -145,6 +159,8 @@ export interface GarmentPlaceholderProps extends Omit<ComponentProps<"div">, "co
   strokeWidth?: number;
   /** See GarmentFlatProps. Solid unless the tone is `ink`. */
   seams?: "solid" | "dashed";
+  /** See GarmentFlatProps. Default true. */
+  detail?: boolean;
 }
 
 /**
@@ -167,6 +183,7 @@ export function GarmentPlaceholder({
   tone,
   strokeWidth,
   seams,
+  detail,
   className,
   style,
   children,
@@ -183,6 +200,7 @@ export function GarmentPlaceholder({
         tone={tone ?? strokeOn(color)}
         strokeWidth={strokeWidth}
         seams={seams}
+        detail={detail}
         aria-label={label}
         className="absolute inset-0 m-auto size-2/3"
       />

@@ -22,6 +22,7 @@
   --canvas: #eef0ea; /* dotted work areas: cutting table, flats */
   --portfolio: #fafaf8; /* public portfolio background */
   --night: #17181f; /* fixed dark surface for DarkPanel and the brand band; never flips */
+  --chalk-fixed: #62656f; /* chalk that never flips: the outlined button border on night */
 
   /* Text and lines */
   --ink: #17181f;

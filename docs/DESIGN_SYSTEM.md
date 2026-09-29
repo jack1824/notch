@@ -68,12 +68,19 @@ Extra tokens used by the code (not colors a designer picks, but needed for contr
 | `accent-hover` | accent mixed with 16% night | same | Hover fill for accent buttons; only darkens, so on-accent text keeps its contrast |
 | `focus` | = `indigo` | = dark `indigo` | Focus ring. Inside dark surfaces it switches to `#9AA6F2` (7.7:1 on ink) |
 | `night` | `#17181F` | `#17181F` | Fixed dark surface for DarkPanel and the brand band; does not flip |
+| `chalk-fixed` | `#62656F` | `#62656F` | Chalk that does not flip: the border of outlined buttons on night (Main.dc.html:225) |
 
 Inside a dark area on a light page (`bg-night` with `data-surface="dark"`: DarkPanel, the
 homepage brand band, the motion-ad stage), `ink`, `ink-2`, `chalk`, `line`, `line-soft`,
 `indigo`, `indigo-soft` and `focus` switch to their dark values so text and focus rings pass
-contrast on night. A light element inside a dark area (the brand band's search card, a light
-button on a dark panel) sets `data-surface="light"` to get the light values back.
+contrast on night. Surfaces (paper, card, paper-2) keep their light values there, so the
+light-surface components (Chip, Tag, SegmentedControl, Button `outline` and `quiet`,
+SpecLabel, SwatchCard, NoteCard, Tape) only read inside a `data-surface="light"` island,
+such as the brand band's search card. On night itself use Button `onDark` and
+`onDarkOutline`, text and links.
+
+A project's Studio accent is set only with `accentStyle(color)` from `src/lib/color.ts`,
+which sets `--accent` (contrast-checked) and its white `--on-accent` together.
 
 ### Studio accent that follows the project
 
@@ -119,7 +126,7 @@ its usual line height). The mockups' 10.5 and 11.5 round to 11 and 12. Tailwind'
 | Insight | Serif | `text-30` (1.12) in DarkPanel, `text-25` (1.15) in cards | Front Row insights |
 | Wordmark | Serif | `text-34` marketing header, `text-28` sidebar and footer | Logo |
 | Card title | Sans 600 | `text-22`, `text-20` | Homepage step and tool cards |
-| Panel title | Sans 600 | `text-18`, `text-17` | Panel headings |
+| Panel title | Sans 600 | `text-18`, `text-17`, `text-16` (Workbench side panels) | Panel headings |
 | Body L | Sans 400 | `text-21`, `text-18` (1.5) | Marketing lede |
 | Body | Sans 400 | `text-16`, `text-15` (1.55) | Default |
 | Small | Sans 400 | `text-14`, `text-13` | Meta, buttons, controls |
@@ -154,24 +161,25 @@ Body text line length under about 70 characters.
 | Component | Spec |
 |---|---|
 | `Logo` | Notch mark (`M1 2 L17 2 L9 16 Z`; `--accent` fill in the Studio, indigo elsewhere) + serif wordmark, `text-34` on marketing, `text-28` in the sidebar and footer. Links home |
-| `Button` | Variants: `primary` (indigo fill, `on-indigo` text), `accent` (project `--accent` fill, `on-accent` text; Workbench publish), `outline` (1px ink border), `quiet` (card fill, 1px `line` border; toolbar actions like "Import Pinterest boards"), `dark` (ink fill, `on-ink` text; "Get in touch"), `onDark` (the same ink fill and `on-ink` text: inside a dark area ink is light and on-ink is night, which gives the mockups' light button; paper would turn dark on a dark-theme page), `onDarkOutline` (1px chalk border, light text, on dark surfaces). The `sm` size uses 13px text, as five of the seven 40px mockup buttons do. Sizes: `sm` 40 (13–14px, 44 hit area), `md` 44 (14px), `lg` 48 (15px, marketing), `xl` 52 (mobile save). Pill, 600, 8px gap for icons, labels never wrap. A `<button>`, or a link with `asChild` |
+| `Button` | Variants: `primary` (indigo fill, `on-indigo` text), `accent` (project `--accent` fill, `on-accent` text; Workbench publish), `outline` (1px ink border), `quiet` (card fill, 1px `line` border; toolbar actions like "Import Pinterest boards"), `dark` (ink fill, `on-ink` text; "Get in touch"), `onDark` (the same ink fill and `on-ink` text: inside a dark area ink is light and on-ink is night, which gives the mockups' light button; paper would turn dark on a dark-theme page), `onDarkOutline` (1px `chalk-fixed` #62656F border, light text, on dark surfaces). Sizes: `sm` 40 (13px, as five of the seven 40px mockup buttons; 44 hit area on touch), `md` 44 (14px), `header` 44 (15px: marketing and portfolio headers), `lg` 48 (15px, marketing), `xl` 52 (mobile save). Pill, 600 (`quiet` 400, as the mockup toolbars), 8px gap for icons, labels never wrap. `aria-disabled` also blocks activation. An icon-only button must have an accessible name. A `<button>`, or a link with `asChild` |
 | `Chip` / `Tag` | Height 30 (44 hit area), pill, 13px, padding 0 12. Default `paper-2` fill; selected ink fill + `on-ink` text. A toggle is a `<button aria-pressed>`; a plain tag is a `<span>` |
 | `SegmentedControl` | Pill group with 1px ink border, 40px segments (44 hit area), 14px; active segment ink fill, `on-ink` text, 600 (Grid / Cutting table, 7 days / 30 days / Season). One choice at a time, keyboard arrows move it |
-| `Panel` | `card` fill, 1px `line` border, padding 18–22, square |
+| `Panel` | `card` fill, 1px `line` border, padding 18–22, square. Optional header: title (18, 17 or 16) and an action link on its baseline, plus a footer under a divider |
 | `DarkPanel` | `night` fill (`bg-night`) with `data-surface="dark"`, so `text-ink` reads light; used for the single most important insight on a screen |
 | `Tape` | Props: `value` (0–1), `size`. `sm`: 10px track, 1px `line` border, ink ticks every 8px (Today rows). `lg`: 30px track, 1px ink border, minor ticks every 10px at 40% height and major every 50px at 70% (Workbench stage track). Track `paper-2`, tape fill; ticks in `night` so they stay dark on the yellow in any scope; the fill moves with transforms only; a labelled `progressbar` |
 | `Ruler` | Section divider described above |
 | `SpecLabel` | Mono `text-12`, indigo, on a chip matching its surface (paper, canvas or card), padding 2px 6px, optional 1px indigo leader line and 7px dot on either side: `[label][line][dot]` or `[dot][line][label]` |
 | `SwatchCard` | Image (or the item's first palette color) + mono provenance caption (`sourceCaption` in `src/lib/captions.ts`). `selected` gives a 2px ink outline at offset 0 plus a small check badge (agreed at M1); the indigo ring stays reserved for keyboard focus. `shadow-card` and rotation only on the cutting table, never in the grid. Sticky notes (`NoteCard`, `bg-note`) use a `line` border, not the mockup's tape-yellow one, because tape is for progress and measurement only |
-| `ColorDot` | Swatch button named by its color. Circle (26px) when it filters, square (28px) when it is a palette chip. The name also shows visibly on hover and focus, so color never carries meaning alone. Unselected filter circles always have a 1px `line` border, so light colors keep an edge in both themes. Selected = 2px ink border with a 2px inner paper ring. 44 hit area; keep at least 10px between dots on touch screens so hit areas do not overlap |
-| `GarmentPlaceholder` | Colored tile with a garment flat (dress, jacket, kurta, trouser SVG paths are in `docs/mockups/Main.dc.html`). Stroke is light (white at 85%) on dark tiles and dark (ink at 80%) on light ones, via `strokeOn` in `src/lib/color.ts`. Used everywhere until real images exist |
+| `ColorDot` | Swatch button named by its color. Circle (26px) when it filters, square (28px) when it is a palette chip. The name shows in a small label above the dot on hover, on keyboard focus and after a tap, and a filter row also names the active colors in text, so color never carries meaning alone. Unselected filter circles always have a 1px `line` border, so light colors keep an edge in both themes. Selected = 2px ink border with a 2px inner paper ring. 44 hit area on touch screens; there, keep 18px between 26px dots and 16px between 28px squares so the areas do not overlap |
+| `GarmentPlaceholder` | Colored tile with a garment flat (`detail={false}` draws the outline only, the sketch flat of Swatchbook.dc.html:63) (dress, jacket, kurta, trouser SVG paths are in `docs/mockups/Main.dc.html`). Stroke is light (white at 85%) on dark tiles and dark (ink at 80%) on light ones, via `strokeOn` in `src/lib/color.ts`. Used everywhere until real images exist |
 | `CommandBar` | 46px, `card` fill, search icon, placeholder text, `Ctrl K` hint in mono. Opens a `cmdk` dialog |
 | `CaptureButton` | Floating, bottom-right, 56px tall pill in `--accent`, plus icon + "Capture" |
 | `Avatar` | Circle, 32–36px, a color fill with the student's initials (no avatar images yet) |
 | `Badge` | 24px pill, `indigo-soft` fill, indigo text, 12px 600 ("Recruiter", "Brand") |
 
 Touch targets: a component whose mockup size is under 44px keeps that visual size and gets
-a 44px hit area with the `touch-target` utility (or `min-h-11` when it can simply grow).
+a 44px hit area on touch screens with the `touch-target` utility (or `min-h-11` when it can
+simply grow).
 
 ## Motion
 
@@ -181,6 +189,10 @@ a 44px hit area with the `touch-target` utility (or `min-h-11` when it can simpl
   layers in the motion ad preview.
 - Interaction feedback (opening, selecting, dragging) can be quick, 150–200ms.
 - Everything checks `prefers-reduced-motion` and falls back to instant.
+- Draw-in animations mark the animated parts `data-draw-in`. They start hidden before first
+  paint (only when scripts run and motion is allowed), and the GSAP code shows them once
+  its start states are set, so nothing flashes finished and then vanishes. Something
+  already on screen when the page loads just shows.
 
 ## Accessibility floor
 

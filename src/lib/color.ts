@@ -39,6 +39,9 @@ export function contrastRatio(a: string, b: string): number {
 
 export const WHITE: Hex = "#FFFFFF";
 
+/** The fixed dark ink (--night in tokens.css), which never flips with the theme. */
+export const NIGHT: Hex = "#17181F";
+
 /** Text contrast floor (CLAUDE.md, design rules). */
 export const MIN_TEXT_CONTRAST = 4.5;
 
@@ -62,5 +65,25 @@ export function accentFor(projectColor: string): Hex {
  * light (white at 85%) on dark tiles, dark (ink at 80%) on light ones such as Turmeric.
  */
 export function strokeOn(tileColor: string): "light" | "dark" {
-  return contrastRatio(tileColor, WHITE) >= contrastRatio(tileColor, "#17181F") ? "light" : "dark";
+  return contrastRatio(tileColor, WHITE) >= contrastRatio(tileColor, NIGHT) ? "light" : "dark";
+}
+
+/**
+ * Text color for small text on a student color (Avatar initials): white if it reaches
+ * 4.5:1, else night if that does, else black. Mid tones such as Faded denim fail with both
+ * white (4.0:1) and night (4.4:1); black always passes where white fails.
+ */
+export function textOn(fill: string): Hex {
+  if (contrastRatio(fill, WHITE) >= MIN_TEXT_CONTRAST) return WHITE;
+  if (contrastRatio(fill, NIGHT) >= MIN_TEXT_CONTRAST) return NIGHT;
+  return "#000000";
+}
+
+/**
+ * Inline style that sets a project's Studio accent: the contrast-checked accent and its
+ * white text together, so the pair stays readable in every theme scope (a dark scope would
+ * otherwise pair it with dark on-accent text). The only way to set --accent inline.
+ */
+export function accentStyle(projectColor: string): Record<"--accent" | "--on-accent", string> {
+  return { "--accent": accentFor(projectColor), "--on-accent": WHITE };
 }

@@ -17,6 +17,7 @@
   --color-canvas: var(--canvas);
   --color-portfolio: var(--portfolio);
   --color-night: var(--night);
+  --color-chalk-fixed: var(--chalk-fixed);
 
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -34,7 +35,9 @@
   --color-note: var(--note);
 
   --color-accent: var(--accent);
-  /* Mixing in night only darkens, so on-accent text keeps its contrast on hover. */
+  /* Mixing in night only darkens, so white on-accent text keeps its contrast on hover.
+     Set a project accent only with accentStyle() from src/lib/color.ts, which sets
+     --accent and its white --on-accent together. */
   --color-accent-hover: color-mix(in oklab, var(--accent), var(--night) 16%);
   --color-on-accent: var(--on-accent);
   --color-focus: var(--focus);
@@ -133,18 +136,23 @@
 }
 
 /* A 44px hit area around a smaller visual (40px nav items, 26px color dots, 30px chips):
-   CLAUDE.md, touch targets. The element keeps its mockup size; the tap area grows. */
+   CLAUDE.md, touch targets. The element keeps its mockup size; the tap area grows, on touch
+   screens only, so a mouse click just outside a small control never lands on its
+   neighbor. Rows of small controls need enough gap on touch for the areas not to overlap
+   (18px between 26px dots, 16px between 28px squares). */
 @utility touch-target {
   position: relative;
 
-  &::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: max(100%, 44px);
-    height: max(100%, 44px);
-    transform: translate(-50%, -50%);
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
   }
 }
 
@@ -181,6 +189,24 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
+  }
+
+  /* Windows high contrast: use the system highlight so the ring shows on any color. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+
+  /* Draw-in animations (docs/DESIGN_SYSTEM.md, Motion): parts marked data-draw-in start
+     hidden before first paint, so they never show finished and then vanish when the
+     animation takes over. Only when scripts run and motion is allowed; the GSAP code makes
+     them visible again once its start states are set. Without JavaScript, or with reduced
+     motion, they simply show. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    [data-draw-in] {
+      visibility: hidden;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

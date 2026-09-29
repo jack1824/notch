@@ -167,9 +167,13 @@ docs/
 - Type sizes are tokens named by pixel size (`text-13` is 13px, as the mockup writes it);
   Tailwind's rem sizes are removed.
 - Mockup pixel sizes under 44px (nav items, color dots, chips) keep their visual size,
-  and get a 44px hit area with the `touch-target` utility.
+  and get a 44px hit area on touch screens with the `touch-target` utility.
+- On night (`data-surface="dark"`) use Button `onDark` / `onDarkOutline`, text and links;
+  light-surface components (chips, tags, segmented controls, spec labels, swatch cards,
+  tapes) need a `data-surface="light"` island there.
 - Student colors come from data (inline `style`), never tokens. `src/lib/color.ts` gives
-  contrast, the Studio accent (`accentFor`) and garment-flat strokes (`strokeOn`).
+  contrast, the Studio accent (set it only with `accentStyle`), text on a color (`textOn`)
+  and garment-flat strokes (`strokeOn`).
 
 ## Component conventions
 
@@ -202,7 +206,8 @@ Two skill sets live in `.agents/skills/` (linked into `.claude/skills/`, tracked
   draw), ruler ticks, portfolio image reveals and chapter tracking, the Swatchbook
   grid/cutting-table switch, and the motion-ad preview camera paths. Use the `notch` ease
   (`cubic-bezier(.2,.7,.2,1)`), 400–700ms, never bounce, back or elastic eases. Every
-  animation has a reduced-motion path via `gsap.matchMedia()`. Quick feedback (hover,
+  animation has a reduced-motion path via `gsap.matchMedia()`, and animated parts carry
+  `data-draw-in` so they never flash finished before the animation starts. Quick feedback (hover,
   open, select, 150–200ms) is plain CSS with `var(--ease-notch)`.
 - **design-taste-frontend** (anti-slop checks). The approved mockups and
   `docs/DESIGN_SYSTEM.md` win every conflict with this skill. In particular these are
