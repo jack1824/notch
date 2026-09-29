@@ -5,7 +5,7 @@ import { Rotate3d } from "lucide-react";
 import { MotionPreviewDialog } from "@/components/motion/MotionPreviewDialog";
 import { Button } from "@/components/ui/Button";
 import { GARMENT_PATHS } from "@/components/ui/GarmentPlaceholder";
-import { SpecLabel, type SpecLabelLeader } from "@/components/ui/SpecLabel";
+import { SpecLabel } from "@/components/ui/SpecLabel";
 import { cx } from "@/lib/cx";
 import type { ShowcaseEntryView } from "@/lib/data/public";
 import styles from "./Hero.module.css";
@@ -22,12 +22,16 @@ import styles from "./Hero.module.css";
 //
 // Layout: at 1440 exactly the mockup (72px 64px 56px padding, 64px gap, a 642px panel,
 // 640 inside its border). From lg the two columns sit side by side and the panel shrinks
-// with the viewport under 1440 (44.6vw), from xl the headline is 112px. Under lg the columns
-// stack, the panel below the text: 640 wide from md, the full width on phones. The drawing is
-// on a 640 x 640 stage that scales with the panel (see .stage), so the composition holds at
-// every size. The caption row sits inside the panel's bottom edge when the panel is 560px or
-// wider, and under it when narrower, where a 40px button and 14px caption would crowd the
-// drawing.
+// with the viewport under 1440 (44.6vw); the headline steps 72, 88, 112px with the column
+// left beside it, so it always breaks in two lines. Under lg the columns stack, the panel
+// below the text: 640 wide from md, the full width on phones. The drawing is on a 640 x 640
+// stage that scales with the panel (see .stage), so the composition holds at every size.
+//
+// The panel is a <figure>: the drawing, its specs and the caption row (the figcaption). Under
+// 568px across (phones, and lg up to 1273px) the spec labels would shrink past reading size
+// or run over the garment, so the drawing keeps its dots and leaders with a letter key (A, B,
+// C) and the specs are listed under the panel. At 568px and wider the labels sit on the
+// drawing, never under 11px, and the caption row moves inside the panel's bottom edge.
 
 const HEADLINE = "Your process is the portfolio";
 const WORDS = HEADLINE.split(" ");
@@ -44,39 +48,73 @@ const PRINT_COLOR = "#E9C9A8";
 /** A length in stage pixels (the mockup's 640 x 640 panel), at the panel's current size. */
 const u = (px: number) => `calc(${px} * var(--u))`;
 
+const STAGE = 640;
+/** The leader dot's diameter on the stage. */
+const DOT = 7;
+/** Half the mockup label's height (12px text at line height 1.3, 2px padding above and below). */
+const HALF_LABEL = 9.8;
+
 interface Note {
+  /** Its letter on the drawing and in the key, when the panel is too narrow for the text. */
+  code: string;
   text: string;
-  leader: SpecLabelLeader;
-  /** Position on the stage, in mockup pixels. */
-  place: { left?: number; right?: number; top: number };
+  /** "end": the label left of the garment, [label][line][dot]. "start": right of it. */
+  side: "end" | "start";
+  /** The label's outer edge, inset from the panel side it faces, in stage pixels. */
+  edge: number;
+  /** The dot's left edge, in stage pixels: its point on the garment. */
+  dot: number;
+  /** The label's top in the mockup, in stage pixels. */
+  top: number;
   /** When its leader starts to grow. */
   delay: number;
 }
 
 // Main.dc.html:61-75. Each dot lands on the garment: the neckline, the bodice print, the
-// khadi skirt. "Bagru hand-block print" sits 20px further left than the mockup's right: 28,
-// with its leader 20px shorter so the dot stays on the same point: at right 28 the label ran
-// 10px over the CB measure line (Main.dc.html:76).
+// khadi skirt. The dots and the label edges are pinned to their mockup points and the leader
+// takes the room between them, so a label that grows past its 12px stage size (its 11px
+// floor on a smaller panel) shortens its leader instead of pushing its dot off the garment.
+// "Bagru hand-block print" ends 20px further in than the mockup's right: 28, where it ran
+// 10px over the CB measure line (Main.dc.html:76); its dot is on the mockup's point.
 const NOTES: Note[] = [
   {
+    code: "A",
     text: "Neckline, hand-rolled edge",
-    leader: { side: "end", length: u(170) },
-    place: { left: 32, top: 96 },
+    side: "end",
+    edge: 32,
+    dot: 417.2,
+    top: 96,
     delay: 1000,
   },
   {
+    code: "B",
     text: "Bagru hand-block print",
-    leader: { side: "start", length: u(100) },
-    place: { right: 48, top: 238 },
+    side: "start",
+    edge: 48,
+    dot: 298.6,
+    top: 238,
     delay: 1120,
   },
   {
+    code: "C",
     text: "Khadi, 60s count",
-    leader: { side: "end", length: u(150) },
-    place: { left: 32, top: 372 },
+    side: "end",
+    edge: 32,
+    dot: 325.2,
+    top: 372,
     delay: 1240,
   },
 ];
+
+/** The note's box on the stage: from the label's edge to the dot's far side. */
+function notePlace({ side, edge, dot, top }: Note): CSSProperties {
+  const [left, right] = side === "end" ? [edge, STAGE - dot - DOT] : [dot, edge];
+  // The note is centered on the mockup label's middle (see .note), so the dot stays on its
+  // point when the label is taller than the stage size.
+  return { left: u(left), right: u(right), top: u(top + HALF_LABEL) };
+}
+
+const CAPTION_ID = "hero-caption";
 
 export interface HeroProps extends Omit<ComponentProps<"section">, "children"> {
   /** The featured graduate-show entry: Monsoon by Aditi Rao, the first showcase entry. */
@@ -99,7 +137,9 @@ export function Hero({ feature, className, ...props }: HeroProps) {
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-6 md:gap-7">
-        <h1 className="font-serif text-56 leading-[0.92] tracking-[-1px] text-balance md:text-88 xl:text-112">
+        {/* The steps are 1120px and 1344px, written in rem like the theme breakpoints: Tailwind
+            orders px breakpoints before rem ones, so min-[1344px] would lose to lg:. */}
+        <h1 className="font-serif text-56 leading-[0.92] tracking-[-1px] text-balance md:text-88 lg:text-72 min-[70rem]:text-88 min-[84rem]:text-112">
           <span className="sr-only">{HEADLINE}</span>
           <span aria-hidden="true">
             {WORDS.map((word, index) => (
@@ -129,16 +169,20 @@ export function Hero({ feature, className, ...props }: HeroProps) {
         <p className="text-14 text-chalk">Free for students. Brands pay to search and hire.</p>
       </div>
 
-      <div className="@container/figure relative w-full shrink-0 md:max-w-[642px] lg:w-[min(642px,44.6vw)]">
+      <figure
+        aria-labelledby={CAPTION_ID}
+        className="@container/figure relative w-full shrink-0 md:max-w-[642px] lg:w-[min(642px,44.6vw)]"
+      >
         <div
           className={cx(
-            "relative aspect-square w-full overflow-hidden border border-line bg-canvas pattern-dots",
+            "relative aspect-square w-full overflow-hidden border border-line bg-board pattern-dots",
             styles.stage,
           )}
         >
           <svg
             viewBox="0 0 100 140"
-            aria-hidden="true"
+            role="img"
+            aria-label={`Technical flat of the ${shortTitle} dress, annotated with its specs`}
             className="absolute"
             style={{ left: u(155), top: u(70), width: u(330), height: u(462) }}
           >
@@ -179,33 +223,45 @@ export function Hero({ feature, className, ...props }: HeroProps) {
               "absolute font-mono leading-[1.3] whitespace-nowrap text-ink [writing-mode:vertical-rl]",
               styles.measureLabel,
             )}
-            style={{ right: u(46), top: u(300), fontSize: u(12) }}
+            style={{ right: u(46), top: u(300) }}
           >
             CB length 104 cm
           </span>
 
-          {NOTES.map(({ text, leader, place, delay }) => (
+          {NOTES.map((note) => (
             <SpecLabel
-              key={text}
-              leader={leader}
+              key={note.code}
+              // The leader is sized by .note: it fills the room between the label and the dot.
+              leader={{ side: note.side, length: "auto" }}
               surface="paper"
               className={cx("absolute whitespace-nowrap", styles.note)}
-              style={
-                {
-                  left: place.left === undefined ? undefined : u(place.left),
-                  right: place.right === undefined ? undefined : u(place.right),
-                  top: u(place.top),
-                  "--delay": `${delay}ms`,
-                } as CSSProperties
-              }
+              style={{ ...notePlace(note), "--delay": `${note.delay}ms` } as CSSProperties}
             >
-              {text}
+              <span aria-hidden="true" className="hidden @max-[568px]/figure:inline">
+                {note.code}
+              </span>
+              <span className="@max-[568px]/figure:hidden">{note.text}</span>
             </SpecLabel>
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-4 @min-[560px]/figure:absolute @min-[560px]/figure:inset-x-[25px] @min-[560px]/figure:bottom-[21px] @min-[560px]/figure:mt-0">
-          <p className="min-w-0 text-14 leading-[normal] text-balance text-ink-2">{caption}</p>
+        {/* The key, under 568px across (the figure's width, its border included): the same
+            threshold as the letters on the drawing and the caption row's move. */}
+        <ol className="mt-4 hidden gap-1.5 border-t border-line pt-3 font-mono text-12 @max-[568px]/figure:grid">
+          {NOTES.map(({ code, text }) => (
+            <li key={code} className="flex gap-2.5">
+              <span aria-hidden="true" className="text-indigo">
+                {code}
+              </span>
+              <span className="text-ink-2">{text}</span>
+            </li>
+          ))}
+        </ol>
+
+        <figcaption className="mt-4 flex items-center justify-between gap-4 @min-[568px]/figure:absolute @min-[568px]/figure:inset-x-[25px] @min-[568px]/figure:bottom-[21px] @min-[568px]/figure:mt-0">
+          <p id={CAPTION_ID} className="min-w-0 text-14 leading-[normal] text-balance text-ink-2">
+            {caption}
+          </p>
           <MotionPreviewDialog
             garment={card.hero.garment ?? "dress"}
             color={card.hero.color}
@@ -216,8 +272,8 @@ export function Hero({ feature, className, ...props }: HeroProps) {
               Turn in 3D
             </Button>
           </MotionPreviewDialog>
-        </div>
-      </div>
+        </figcaption>
+      </figure>
     </section>
   );
 }

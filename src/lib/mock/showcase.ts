@@ -13,7 +13,10 @@ import { mockId } from "./ids";
 //   alike, and the homepage credits them as the mockup does.
 // Titles, colors, one-line descriptions and disciplines come from the mockups; bios, years
 // and cities are left empty where no mockup gives them. Every project has a hero item (the
-// final look, a colored tile until real photos exist) and a brief.
+// final look, a colored tile until real photos exist) and a brief, since publishing needs
+// both (SCREENS.md, Workbench). The briefs and the final looks' titles are ours, kept short:
+// a brief says what the project set out to do, never the description again, which already
+// sits under the title.
 
 export const SHOWCASE_ID = {
   kabir: mockId(102),
@@ -86,6 +89,10 @@ interface ShowcaseSpec {
   title: string;
   slug: string;
   description: string;
+  /** The Brief chapter: what the project set out to do. */
+  brief: string;
+  /** The final look's title, which names its picture for screen readers. */
+  finalLook: string;
   palette: PaletteColor[];
   sortOrder: number;
   status: Project["status"];
@@ -103,6 +110,8 @@ const SPECS: ShowcaseSpec[] = [
     title: "Chettinad tiles, a print study",
     slug: "chettinad-tiles-a-print-study",
     description: "Surface design, third year",
+    brief: "Repeat prints drawn from the Athangudi floor tiles of Chettinad houses, cut down to four colors for block printing on cotton.",
+    finalLook: "Tile repeat, printed on cotton",
     palette: [C.denim, C.riceWhite, C.madderRed, C.turmeric],
     sortOrder: 2,
     status: "archived",
@@ -117,6 +126,8 @@ const SPECS: ShowcaseSpec[] = [
     title: "Kora cotton, woven",
     slug: "kora-cotton-woven",
     description: "Craft cluster, Kanchipuram",
+    brief: "Plain kora cotton woven with a handloom cluster in Kanchipuram, left undyed so the weave carries the cloth.",
+    finalLook: "Kora cotton yardage, off the loom",
     palette: [C.kora, C.unbleached, C.rawKhadi, C.sand],
     sortOrder: 3,
     status: "archived",
@@ -131,6 +142,8 @@ const SPECS: ShowcaseSpec[] = [
     title: "Leaf, a natural dye archive",
     slug: "leaf-a-natural-dye-archive",
     description: "Research project",
+    brief: "An archive of dyes from leaves gathered on campus, each one tested on cotton and khadi and logged with its mordant.",
+    finalLook: "Leaf dye swatches on cotton and khadi",
     palette: [C.moss, C.turmeric, C.rust, C.rawKhadi],
     sortOrder: 4,
     status: "archived",
@@ -145,6 +158,8 @@ const SPECS: ShowcaseSpec[] = [
     title: "Indigo workwear, zero waste",
     slug: "indigo-workwear-zero-waste",
     description: "Zero-waste workwear cut from indigo-dyed cotton.",
+    brief: "Workwear for the people who dye the cloth, cut to use the full width of the fabric and leave no offcuts.",
+    finalLook: "The indigo work jacket",
     palette: [C.indigo, C.fadedDenim, C.unbleached, C.rustThread],
     sortOrder: 1,
     status: "active",
@@ -159,6 +174,8 @@ const SPECS: ShowcaseSpec[] = [
     title: "Kolam, knitted",
     slug: "kolam-knitted",
     description: "Knitwear built on the geometry of kolam.",
+    brief: "The dot grids of morning kolam, knitted both as pattern and as structure, in yarns dyed with turmeric.",
+    finalLook: "The kolam kurta, knitted",
     palette: [C.turmeric, C.riceWhite, C.templeOchre, C.kumkum],
     sortOrder: 1,
     status: "active",
@@ -173,6 +190,8 @@ const SPECS: ShowcaseSpec[] = [
     title: "Moss, a tailoring study",
     slug: "moss-a-tailoring-study",
     description: "A tailoring study in moss wool.",
+    brief: "One tailored trouser, worked through in a single moss wool from the waistband to the hem.",
+    finalLook: "The moss wool trouser",
     palette: [C.moss, C.charcoal, C.sand, C.rust],
     sortOrder: 1,
     status: "active",
@@ -202,7 +221,7 @@ export const showcaseProjects: Project[] = SPECS.map((spec) => ({
   updated_at: spec.publishedAt,
 }));
 
-/** Seven rows each; every stage is done and the brief carries the one-line description. */
+/** Seven rows each; every stage is done and only the brief has text. */
 export const showcaseStages: ProjectStage[] = SPECS.flatMap((spec) =>
   STAGES.map(({ key, position }) => ({
     id: mockId(spec.stageBase + position - 1),
@@ -210,7 +229,7 @@ export const showcaseStages: ProjectStage[] = SPECS.flatMap((spec) =>
     stage: key,
     position,
     title: null,
-    body: key === "brief" ? spec.description : null,
+    body: key === "brief" ? spec.brief : null,
     completed_at: spec.publishedAt,
     checklist: [],
   })),
@@ -221,7 +240,7 @@ export const showcaseItems: Item[] = SPECS.map((spec) => ({
   id: mockId(spec.heroItem),
   owner_id: spec.owner,
   kind: "image",
-  title: "Final garment",
+  title: spec.finalLook,
   note: null,
   storage_path: null,
   url: null,

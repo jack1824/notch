@@ -6,6 +6,8 @@ import { relativeLuminance } from "@/lib/color";
 import { cx } from "@/lib/cx";
 import { MOTION_QUERIES, NOTCH_EASE, gsap, useGSAP } from "@/lib/gsap";
 import type { CameraMove, Hex } from "@/lib/types";
+import { FRAME_BOX, FRAME_CAPTION, FRAME_SIZES, FRAME_STACK, type MotionPreviewSize } from "./frame";
+import { CAMERA_MOVES } from "./moves";
 
 // The 9:16 motion ad preview (docs/SCREENS.md §9, MotionAd.dc.html:41-57): three layers, a
 // background with a floor band, the garment and the text, each moved by a camera move so
@@ -15,15 +17,9 @@ import type { CameraMove, Hex } from "@/lib/types";
 //
 // The composition is drawn once at the mockup's 300 x 533 and scaled as a whole for the
 // smaller sizes, as a video would be, so every offset, type size and camera move keeps its
-// proportions.
-
-/** The camera moves in the order of the mockup's settings panel (MotionAd.dc.html:101-106). */
-export const CAMERA_MOVES: readonly { value: CameraMove; label: string }[] = [
-  { value: "orbit", label: "Orbit" },
-  { value: "push_in", label: "Push in" },
-  { value: "float", label: "Float" },
-  { value: "drift", label: "Drift" },
-];
+// proportions. The camera moves (CAMERA_MOVES) and the frame sizes live in plain modules,
+// ./moves and ./frame, so server components and MotionPreviewDialog can use them without
+// loading this one.
 
 /** Ad lengths in seconds (SCREENS.md §9). */
 export type MotionLength = 6 | 10 | 15;
@@ -116,31 +112,6 @@ const GARMENT_SHADOW = "drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45))";
 const TITLE_COLOR = "#F4EDE4";
 const SUBTITLE_COLOR = "#E9D9C8";
 const CREDIT_COLOR = "rgba(255, 255, 255, 0.75)";
-
-// --motion-scale sizes the frame; the 300 x 533 composition inside is scaled by it.
-const SIZES = {
-  md: "[--motion-scale:1]",
-  sm: "[--motion-scale:0.72]",
-  // Steps down with the viewport so the preview fits in MotionPreviewDialog with its header
-  // and camera moves, which take about 270px around the frame from 640px wide and 360px
-  // below (the title and text wrap and the label stacks). By height the frame goes to 252,
-  // 216, 180 or 150px wide; by width it also narrows on phones under 382px. Within each set
-  // the ranges do not overlap, so no two steps compete, and the smaller of the two wins.
-  fit: cx(
-    "[--motion-scale:min(var(--fit-h),var(--fit-w))] [--fit-h:1] [--fit-w:1]",
-    "[@media(min-width:640px)_and_(min-height:760px)_and_(max-height:839px)]:[--fit-h:0.84]",
-    "[@media(min-width:640px)_and_(min-height:690px)_and_(max-height:759px)]:[--fit-h:0.72]",
-    "[@media(min-width:640px)_and_(max-height:689px)]:[--fit-h:0.6]",
-    "[@media(max-width:639px)_and_(min-height:845px)_and_(max-height:929px)]:[--fit-h:0.84]",
-    "[@media(max-width:639px)_and_(min-height:780px)_and_(max-height:844px)]:[--fit-h:0.72]",
-    "[@media(max-width:639px)_and_(min-height:715px)_and_(max-height:779px)]:[--fit-h:0.6]",
-    "[@media(max-width:639px)_and_(max-height:714px)]:[--fit-h:0.5]",
-    "[@media(min-width:340px)_and_(max-width:381px)]:[--fit-w:0.84]",
-    "[@media(max-width:339px)]:[--fit-w:0.72]",
-  ),
-} as const;
-
-export type MotionPreviewSize = keyof typeof SIZES;
 
 export interface MotionPreviewProps
   extends Omit<ComponentProps<"div">, "children" | "color" | "title"> {
@@ -279,12 +250,12 @@ export function MotionPreview({
     ({ "--pose": poseTransform(endPose(move, layer)) }) as CSSProperties;
 
   return (
-    <div {...props} className={cx("flex flex-col items-center gap-4", SIZES[size], className)}>
+    <div {...props} className={cx(FRAME_STACK, FRAME_SIZES[size], className)}>
       <div
         ref={frameRef}
         role="img"
         aria-label={`Preview of a 9:16 motion ad of ${title}, ${moveLabel.toLowerCase()} camera move, ${lengthSeconds} seconds`}
-        className="relative h-[calc(533px*var(--motion-scale))] w-[calc(300px*var(--motion-scale))] shrink-0 overflow-hidden"
+        className={cx(FRAME_BOX, "overflow-hidden")}
         style={{ backgroundColor: frame }}
       >
         <div className="absolute top-0 left-0 h-[533px] w-[300px] origin-top-left transform-[scale(var(--motion-scale))]">
@@ -344,7 +315,7 @@ export function MotionPreview({
       </div>
 
       {/* The frame's label already says all of this, so screen readers skip the caption. */}
-      <p aria-hidden="true" className="font-mono text-12 leading-[normal] text-ink-2">
+      <p aria-hidden="true" className={cx(FRAME_CAPTION, "text-ink-2")}>
         Preview | 9:16 | {lengthSeconds} s
       </p>
     </div>

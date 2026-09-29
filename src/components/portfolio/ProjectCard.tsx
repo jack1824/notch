@@ -21,6 +21,13 @@ export interface ProjectCardProps extends ComponentProps<"article"> {
 
 // The card text keeps the mockup's `normal` line height (about 1.3 in Hanken Grotesk), which
 // sets the spacing under the picture (Portfolio.dc.html:114-116).
+//
+// Picture shapes follow the mockup's, not its heights, so they hold at every column width:
+// the tile is 411 x 320 (Portfolio.dc.html:114), landscape from 768px up (a fixed 320px
+// turned the three tablet columns into portrait slivers); phones keep one 260px column. The
+// lead is 720px tall on screen; in print it takes the desktop frame, 1280 x 720, so the
+// student's name, the picture and its title fit on the first sheet. Neither card is split
+// across two sheets.
 
 /**
  * A published project on a public page, linking to its project page.
@@ -42,16 +49,23 @@ export function ProjectCard({
 
   if (variant === "lead") {
     return (
-      <article {...props} className={cx("group flex flex-col gap-3.5 md:gap-5", className)}>
+      <article
+        {...props}
+        className={cx("group flex flex-col gap-3.5 md:gap-5 print:break-inside-avoid", className)}
+      >
         <Link href={card.href} tabIndex={-1} aria-hidden="true" className="block">
-          <Picture picture={card.hero} strokeWidth={0.7} className="h-[380px] md:h-[720px]" />
+          <Picture
+            picture={card.hero}
+            strokeWidth={0.7}
+            className="h-[380px] md:h-[720px] print:h-auto print:aspect-[1280/720]"
+          />
         </Link>
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10 md:pt-3">
           <div className="flex min-w-0 flex-col gap-1 md:gap-2">
             <Heading className="font-serif text-30 leading-[1.05] md:text-60 md:leading-none">
               <Link
                 href={card.href}
-                className="transition-colors group-has-[a:hover]:text-indigo"
+                className="touch-target transition-colors group-has-[a:hover]:text-indigo"
               >
                 {card.title}
               </Link>
@@ -72,9 +86,12 @@ export function ProjectCard({
   }
 
   return (
-    <article {...props} className={className}>
+    <article {...props} className={cx("print:break-inside-avoid", className)}>
       <Link href={card.href} className="group flex flex-col gap-2.5 text-ink">
-        <Picture picture={{ ...card.hero, alt: null }} className="h-[260px] md:h-[320px]" />
+        <Picture
+          picture={{ ...card.hero, alt: null }}
+          className="h-[260px] md:h-auto md:aspect-[411/320]"
+        />
         <Heading className="text-16 leading-[1.3] font-semibold transition-colors group-hover:text-indigo">
           {card.title}
         </Heading>

@@ -19,6 +19,22 @@ const canvas: Record<PortfolioTheme, string> = {
   dark: "[:root:has(&)]:bg-night [:root:has(&)]:scheme-dark",
 };
 
+// Printing ("Download PDF" until M7). The sheet has no margins (@page below) and the canvas
+// is the only fill: the shell and the body go transparent and the root prints its
+// background exactly, even with the browser's background graphics off. So the portfolio's
+// own color covers every whole sheet, with no white frame and no seam where the shell ends
+// on the last page. The root's exact is inherited by every picture and swatch, whose
+// colors are the content. The shell's 12mm top and bottom padding repeats on each sheet
+// (box-decoration-break: clone), so no page starts or ends at the paper's edge.
+const print =
+  "print:bg-transparent print:py-[12mm] print:[box-decoration-break:clone] print:[:root:has(&)]:[print-color-adjust:exact] print:[body:has(&)]:bg-transparent";
+
+// With no side margins, Letter (816px) and A4 (794px) lay out at the md breakpoint (768),
+// the tablet layout, rather than the phone one, and the shell's 80px side padding is the
+// margin. A plain <style>, not a hoisted one, so the rule leaves with the shell when a
+// visitor moves on to another page.
+const PAGE_RULE = "@page { margin: 0; }";
+
 /**
  * The public portfolio surface (docs/SCREENS.md, 2): the quietest one. Portfolio white
  * (#FAFAF8), or its dark value when the student chose dark, and no Notch chrome at all:
@@ -36,9 +52,11 @@ export function PortfolioShell({ theme, className, children, ...props }: Portfol
       className={cx(
         "flex min-h-dvh flex-col bg-portfolio text-ink [print-color-adjust:exact]",
         canvas[theme],
+        print,
         className,
       )}
     >
+      <style>{PAGE_RULE}</style>
       {children}
     </div>
   );

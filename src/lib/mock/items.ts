@@ -7,7 +7,8 @@ import { ID } from "./ids";
 // 6x the mockup card (notes render at a fixed 190px width). The mockup's "Palette,
 // auto-extracted" card is a view of palettes, not an item. 408 and 409 are the extra "Just
 // saved" tiles in Studio.dc.html. 410–412 give Kolam and Indigo workwear their own
-// references, and 413 is Monsoon's final garment photo (the portfolio hero).
+// references, and 413 is Monsoon's final garment photo (the portfolio hero): look 3, the
+// madder-red rain dress of the tech pack and the motion ad (FrontRow.dc.html:93).
 //
 // Captions: source + source_label reproduce every Swatchbook caption with one rule per
 // source: pinterest "Pinterest, {label}", camera "Camera, {label}", web "Website, {label}",
@@ -208,7 +209,7 @@ export const items: Item[] = [
   }),
   image({
     id: ID.item.monsoonFinal,
-    title: "Final garment",
+    title: "Look 3, the rain dress",
     source: "upload",
     source_label: null,
     palette: [C.madderRed, C.rawKhadi, C.laterite, C.monsoonGrey],

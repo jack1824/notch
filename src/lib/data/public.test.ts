@@ -67,6 +67,24 @@ describe("getProjectPage", () => {
     ]);
   });
 
+  it("keeps the brief apart from the description and names the hero only once", async () => {
+    for (const [username, slug] of [
+      ["aditirao", "monsoon-reworked-in-khadi"],
+      ["aditirao", "kora-cotton-woven"],
+      ["rheadsouza", "moss-a-tailoring-study"],
+    ]) {
+      const page = await getProjectPage(username, slug);
+      const brief = page?.chapters.find((chapter) => chapter.stage === "brief");
+      expect(brief?.body).toBeTruthy();
+      expect(brief?.body).not.toBe(page?.project.description);
+      // The title sits beside the hero, so the hero is decorative; the final look names it.
+      expect(page?.project.hero.alt).toBeNull();
+      const final = page?.chapters.find((chapter) => chapter.stage === "final");
+      expect(final?.pictures[0]?.alt).toBeTruthy();
+      expect(final?.pictures[0]?.alt).not.toBe("Final garment");
+    }
+  });
+
   it("shows only chapters with content", async () => {
     const page = await getProjectPage("aditirao", "kora-cotton-woven");
     expect(page?.chapters.map((chapter) => chapter.stage)).toEqual(["brief", "final"]);

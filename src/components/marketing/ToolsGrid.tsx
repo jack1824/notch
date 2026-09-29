@@ -191,7 +191,7 @@ export function ToolsGrid({ className, ...props }: ToolsGridProps) {
           </p>
         </div>
 
-        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {TOOLS.map((tool) => (
             <li key={tool.title} className="flex flex-col gap-3 border border-line bg-card p-6">
               <div aria-hidden="true">{tool.visual}</div>

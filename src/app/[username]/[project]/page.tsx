@@ -59,7 +59,10 @@ export default async function ProjectPage({ params }: PageProps<"/[username]/[pr
           // The chapter nav sticks only while the chapters scroll by; "More work" is not a
           // chapter, so the nav leaves with the last one.
           <div>
-            <ChapterNav chapters={chapters} />
+            {/* A client component: pass only what it shows, not every chapter's content. */}
+            <ChapterNav
+              chapters={chapters.map(({ anchor, number, label }) => ({ anchor, number, label }))}
+            />
             {chapters.map((chapter) => (
               <Chapter key={chapter.stage} chapter={chapter} />
             ))}
@@ -71,7 +74,7 @@ export default async function ProjectPage({ params }: PageProps<"/[username]/[pr
             aria-labelledby="more-work-heading"
             className="mt-16 flex flex-col gap-6 px-5 md:mt-22 md:px-20"
           >
-            <h2 id="more-work-heading" className="font-serif text-44">
+            <h2 id="more-work-heading" className="font-serif text-28 leading-[1.32] md:text-44">
               More work
             </h2>
             <ul className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-3 md:gap-y-12">

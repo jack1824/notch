@@ -23,6 +23,7 @@ Put these in `src/styles/tokens.css` and expose them to Tailwind v4 via `@theme`
 | `paper-2` | `#E6E8E1` | Sidebar, secondary bands, empty tape |
 | `card` | `#F7F7F4` | Panels, inputs, cards |
 | `canvas` | `#EEF0EA` | Dotted work areas (cutting table, flats) |
+| `board` | `#F4F5F0` | Hero visual and tool preview boards (Main.dc.html:54, TechPack.dc.html:44) |
 | `portfolio` | `#FAFAF8` | Public portfolio background |
 | `ink` | `#17181F` | Text, dark bands, active nav |
 | `ink-2` | `#4A4D57` | Secondary text |
@@ -49,14 +50,15 @@ Dark theme (portfolio dark mode and later app dark mode):
 | `indigo` | `#9AA6F2` |
 | `portfolio` | `#15161C` |
 | `canvas` | `#1A1B21` |
+| `board` | `#1B1C23` |
 | `line-soft` | `#2A2C33` |
 | `indigo-hover` | `#BAC2F6` |
 | `indigo-soft` | `#262B4D` |
 | `note` | `#3A3420` |
 | `tape` | `#E8B523` (unchanged) |
 
-The last seven dark values were added at M0 (approved 2026-09-29); the original table
-defined only the first eight.
+The original table defined only the first eight dark values. The rest were added at M0
+(approved 2026-09-29), except `board`, added in M2 with the light `board` token.
 
 Extra tokens used by the code (not colors a designer picks, but needed for contrast):
 

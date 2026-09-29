@@ -10,9 +10,11 @@ import { ID, mockId } from "./ids";
 // those lines are ours, kept short.
 //
 // Monsoon is published, so every chapter has content (SCREENS.md shows only stages with
-// content): the brief, research, sketches and fabric bodies are the Workbench stage
-// sentences, the tech pack chapter is the look 3 tech pack, and Final looks holds the hero
-// photo. Final looks is not marked done, so the project stays at stage 6.
+// content): the research, sketches and fabric bodies are the Workbench stage sentences, the
+// tech pack chapter is the look 3 tech pack, and Final looks holds the hero photo. The
+// brief is ours: its Workbench sentence is a status, and the description already sits under
+// the title, so the chapter says what the collection set out to do. Final looks is not
+// marked done, so the project stays at stage 6.
 //
 // Reference counts on Today come from project_items (5, 2 and 2), not the mockups' 42, 28
 // and 11: only real numbers are shown. Progress (src/lib/progress.ts) is 78.6%, 50% and
@@ -101,7 +103,7 @@ export const projectStages: ProjectStage[] = [
   ...stagesFor(ID.project.monsoon, ID.stageBase.monsoon, {
     brief: {
       completed_at: "2026-06-10T17:00:00+05:30",
-      body: "Graduation collection, six looks. Hand-block printed in Bagru with natural dyes.",
+      body: "Everyday clothes for the monsoon, made without synthetics. Khadi breathes in the damp and dries overnight, and every print has to last a season of washing. Written with my mentor in June.",
     },
     research: {
       completed_at: "2026-07-05T17:00:00+05:30",

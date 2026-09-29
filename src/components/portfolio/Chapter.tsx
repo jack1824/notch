@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import { GARMENT_PATHS, GarmentFlat, type Garment } from "@/components/ui/GarmentPlaceholder";
 import { cx } from "@/lib/cx";
 import type { ChapterView, PictureView, TechPackExcerptView } from "@/lib/data/public";
+import type { Hex } from "@/lib/types";
 
 import { MeasurementTable } from "./MeasurementTable";
 import { PaletteList } from "./PaletteList";
@@ -59,11 +60,25 @@ const STANDARD_GRID =
 const FINAL_GRID =
   "grid grid-cols-2 gap-1.5 auto-rows-[calc((100cqw_-_6px)*5/8)] md:gap-3 md:auto-rows-[calc((100cqw_-_12px)*5/8)]";
 
-function PictureGrid({ pictures, final }: { pictures: PictureView[]; final: boolean }) {
-  const spans = final ? finalSpans(pictures.length) : standardSpans(pictures.length);
+/** The chapter's pictures, grouped for screen readers under the chapter's label and count. */
+function PictureGrid({
+  pictures,
+  final,
+  label,
+}: {
+  pictures: PictureView[];
+  final: boolean;
+  label: string;
+}) {
+  const count = pictures.length;
+  const spans = final ? finalSpans(count) : standardSpans(count);
   return (
     <div className="@container min-w-0 flex-1">
-      <RevealGroup className={final ? FINAL_GRID : STANDARD_GRID}>
+      <RevealGroup
+        role="group"
+        aria-label={`${label}, ${count} ${count === 1 ? "picture" : "pictures"}`}
+        className={final ? FINAL_GRID : STANDARD_GRID}
+      >
         {pictures.map((picture, index) => (
           <div key={`${picture.id}-${index}`} data-draw-in="" className={cx("min-w-0", spans[index])}>
             <Picture picture={picture} className="size-full" />
@@ -85,6 +100,11 @@ function HeadingText({ chapter, text }: { chapter: ChapterView; text: string }) 
     </>
   );
 }
+
+// The panel behind the tech pack flat (Portfolio.dc.html:83). It stands in for the student's
+// photo of the look, which the 3D viewer will show, so it is set inline like any student
+// color, never as a token. Light lines come from its data-surface="dark".
+const LOOK_TILE: Hex = "#1E1F26";
 
 // The center-front line drawn on the tech pack flat (Portfolio.dc.html:84), where the mockups
 // give one. Other garments show their own construction line.
@@ -113,11 +133,13 @@ function TechPack({
 }) {
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
-      {/* The flat on night (Portfolio.dc.html:83-84), light lines via the dark surface's ink.
+      {/* The flat on the look tile (Portfolio.dc.html:83-84), light lines via the dark
+          surface's ink. On a dark portfolio (#15161C) the tile still reads as a raised panel.
           "View in 3D" and "View in your room (AR)" wait for the 3D viewer (SCREENS.md, 2). */}
       <div
         data-surface="dark"
-        className="flex h-[300px] items-center justify-center bg-night md:h-[440px] lg:min-w-0 lg:flex-1 dark:bg-paper-2"
+        className="flex h-[300px] items-center justify-center md:h-[440px] lg:min-w-0 lg:flex-1"
+        style={{ backgroundColor: LOOK_TILE }}
       >
         <GarmentFlat
           garment={techPack.garment}
@@ -159,7 +181,7 @@ function TechPack({
  *   three columns of 110px tiles with 6px gaps.
  * - Final looks: the same column beside a 2-column grid of taller 4:5 tiles, with the
  *   garment flat on the look.
- * - Tech pack (Portfolio.dc.html:82-109): the flat on a night tile beside the look name and
+ * - Tech pack (Portfolio.dc.html:82-109): the flat on a dark tile beside the look name and
  *   the measurement excerpt. Stacked on phones, the tile 300px tall.
  *
  * Pictures reveal as they scroll into view (RevealGroup). The section takes focus when
@@ -181,7 +203,7 @@ export function Chapter({ chapter, className, ...props }: ChapterProps) {
         <TechPack chapter={chapter} techPack={techPack} headingId={headingId} />
         {pictures.length > 0 && (
           <div className="mt-6 flex md:mt-10">
-            <PictureGrid pictures={pictures} final={false} />
+            <PictureGrid pictures={pictures} final={false} label={chapter.label} />
           </div>
         )}
       </section>
@@ -208,7 +230,13 @@ export function Chapter({ chapter, className, ...props }: ChapterProps) {
           )}
           {palette && palette.length > 0 && <PaletteList palette={palette} className="pt-2" />}
         </div>
-        {pictures.length > 0 && <PictureGrid pictures={pictures} final={chapter.stage === "final"} />}
+        {pictures.length > 0 && (
+          <PictureGrid
+            pictures={pictures}
+            final={chapter.stage === "final"}
+            label={chapter.label}
+          />
+        )}
       </div>
     </section>
   );

@@ -100,11 +100,17 @@ function pictureOf(item: Item, garment: Garment | null, alt: string | null): Pic
   };
 }
 
+/**
+ * The project's lead picture. Decorative (alt null): wherever it appears, the project title
+ * sits right beside it (the project page's h2, the portfolio's lead card and tiles, the
+ * graduate show caption), so naming it too would read the title twice. The same photo is
+ * named once, by its own title, in the Final looks chapter.
+ */
 function heroOf(project: Project): PictureView {
   const garment = PLACEHOLDER_GARMENT[project.id] ?? null;
   const item = itemById(project.hero_item_id);
-  if (item) return pictureOf(item, garment, project.title);
-  return { id: project.id, color: project.color, garment, alt: project.title, width: 1600, height: 2000 };
+  if (item) return pictureOf(item, garment, null);
+  return { id: project.id, color: project.color, garment, alt: null, width: 1600, height: 2000 };
 }
 
 function cardOf(project: Project, owner: Profile): ProjectCardView {
@@ -161,6 +167,8 @@ function chaptersOf(project: Project): ChapterView[] {
       .filter((item): item is Item => item !== null && item.kind === "image")
       .map((item) =>
         // The final look is the hero: it keeps the garment flat that stands in for the photo.
+        // A picture is named by its item's title; an untitled one stays decorative until
+        // items get their own alt text (docs/BUILD_PLAN.md, M5).
         pictureOf(item, key === "final" ? heroGarment : null, item.title),
       );
     const techPack = key === "techpack" ? techPackExcerptOf(project) : null;

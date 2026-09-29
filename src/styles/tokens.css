@@ -20,6 +20,7 @@
   --paper-2: #e6e8e1; /* sidebar, secondary bands, empty tape */
   --card: #f7f7f4; /* panels, inputs, cards */
   --canvas: #eef0ea; /* dotted work areas: cutting table, flats */
+  --board: #f4f5f0; /* hero and tool preview boards; lighter than paper, so paper label chips read */
   --portfolio: #fafaf8; /* public portfolio background */
   --night: #17181f; /* fixed dark surface for DarkPanel and the brand band; never flips */
   --chalk-fixed: #62656f; /* chalk that never flips: the outlined button border on night */
@@ -68,6 +69,7 @@
   --paper-2: #1c1d25;
   --card: #1b1c23;
   --canvas: #1a1b21;
+  --board: #1b1c23;
   --portfolio: #15161c;
 
   --ink: #ecede7;

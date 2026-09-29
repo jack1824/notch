@@ -1,14 +1,13 @@
 import type { ComponentProps } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/Button";
 import { cx } from "@/lib/cx";
 
 // The "For brands" band (Main.dc.html:219-256; docs/SCREENS.md, Homepage 7): night, full
-// bleed, the band headline and one button on the left, and on the right a picture of brand
-// search. The brand side is not built, so the search card is a static illustration: one
-// role="img" with a description, its look reproduced with plain elements (a styled div, not
-// an input; spans, not chips). The mockup's "See pricing" button is left out: there is no
-// pricing page yet.
+// bleed, the band headline and text on the left, and on the right a picture of brand search.
+// The brand side is not built, so the search card is a static illustration: one role="img"
+// with a description, its look reproduced with plain elements (a styled div, not an input;
+// spans, not chips). The mockup's two buttons are left out until they have somewhere to go:
+// "Start hiring" (no brand sign-up; /login is the student Studio) and "See pricing" (no
+// pricing page). The hero's "I'm hiring designers" brings brands here.
 //
 // The card is 620px of content plus 24px padding, 668px across, as the mockup renders it
 // (the mockup has no border-box reset).
@@ -116,11 +115,6 @@ export function BrandBand({ className, ...props }: BrandBandProps) {
             Search design students by what they can actually do, from draping to CLO3D to craft
             cluster work, and see every project from brief to final garment.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="onDark" size="lg">
-              <Link href="/login">Start hiring</Link>
-            </Button>
-          </div>
         </div>
 
         <SearchIllustration />

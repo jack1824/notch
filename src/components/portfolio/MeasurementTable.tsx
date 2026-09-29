@@ -26,7 +26,7 @@ function format(value: number | undefined): string {
 /**
  * The tech pack excerpt on a project page: a real table of points of measure, one column
  * per size and the tolerance, all in centimetres. The first cell of each row is its row
- * header ("A  Bust", the code and name two spaces apart as in the mockup). Values are mono,
+ * header ("A Bust", the code and name one space apart, as the mockup renders). Values are mono,
  * as measurements are on the mono allow-list; the header row is sans.
  *
  * The wrapper scrolls sideways if a narrow screen cannot fit every size column.
@@ -56,8 +56,8 @@ export function MeasurementTable({ sizes, rows, caption, className, ...props }: 
         <tbody className="font-mono text-13 leading-[normal]">
           {rows.map((row) => (
             <tr key={row.code} className="border-b border-line-soft last:border-b-0">
-              <th scope="row" className={cx(cell, "text-left font-normal whitespace-pre")}>
-                {`${row.code}  ${row.name}`}
+              <th scope="row" className={cx(cell, "text-left font-normal")}>
+                {`${row.code} ${row.name}`}
               </th>
               {sizes.map((size, index) => (
                 <td key={size} className={valueCell}>

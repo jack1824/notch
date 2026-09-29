@@ -24,20 +24,45 @@
 }
 
 /* The spec labels drawn at stage scale: 12px mono, padding 2px 6px, gap 8px, a 7px dot. The
-   mockup sets them at line-height normal, 1.3 for IBM Plex Mono. */
+   mockup sets them at line height normal, 1.3 for IBM Plex Mono. Text never goes under 11px
+   and the dot never under 5px, whatever the panel's size.
+
+   Each note is pinned at both ends (Hero.tsx sets left and right): the label's outer edge and
+   the dot's point on the garment. The leader takes the room between, so a label above its
+   stage size shortens its leader and the dot stays put. The note is centered on the mockup
+   label's middle, so a taller label grows evenly around its dot. */
 .note {
   gap: calc(8 * var(--u));
+  translate: 0 -50%;
 }
 
 .note [data-spec-label] {
-  font-size: calc(12 * var(--u));
+  flex-shrink: 0;
+  font-size: max(11px, calc(12 * var(--u)));
   line-height: 1.3;
   padding: calc(2 * var(--u)) calc(6 * var(--u));
 }
 
+.note [data-leader-line] {
+  flex: 1 1 0;
+  min-width: calc(16 * var(--u));
+}
+
 .note [data-leader-dot] {
-  width: calc(7 * var(--u));
-  height: calc(7 * var(--u));
+  width: max(5px, calc(7 * var(--u)));
+  height: max(5px, calc(7 * var(--u)));
+}
+
+.measureLabel {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+/* Under 568px across the figure, the chips carry only their key letter (Hero.tsx). The stage
+   is the figure less its 1px border on each side, so 566px here is the same threshold. */
+@container (width < 566px) {
+  .note [data-spec-label] {
+    padding: 2px 4px;
+  }
 }
 
 /* One headline word in a mask that clips only vertically. The padding leaves room for

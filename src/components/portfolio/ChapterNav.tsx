@@ -23,7 +23,8 @@ const ACTIVE_LINE = 40;
  *   chapter a seventh of the width, a mono number over its label. The active one has a 3px
  *   indigo bar inside its top edge, an indigo number and a 600 label.
  * - On phones (MobilePortfolio.dc.html:31-36): a row of 36px chips that scrolls sideways,
- *   the active chip filled with ink. The row keeps the active chip in view.
+ *   the active chip filled with ink. The row keeps the active chip in view. While the row is
+ *   stuck at the top, a line-soft rule under it divides it from the text scrolling beneath.
  *
  * The active chapter follows the scroll (ScrollTrigger): the last chapter whose top has passed
  * 40% of the window; the chapter a link just brought up under the bar, even a short one; and
@@ -35,6 +36,7 @@ const ACTIVE_LINE = 40;
  */
 export function ChapterNav({ chapters, className, ...props }: ChapterNavProps) {
   const [active, setActive] = useState(0);
+  const [stuck, setStuck] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const rowRef = useRef<HTMLOListElement>(null);
   const anchors = chapters.map((chapter) => chapter.anchor).join(" ");
@@ -71,6 +73,9 @@ export function ChapterNav({ chapters, className, ...props }: ChapterNavProps) {
         const max = ScrollTrigger.maxScroll(window);
         if (max > 0 && scroll >= max - 2) index = lines.length - 1;
         setActive(index);
+        // Stuck: held at the top of the window (top-0) rather than in its place in the page.
+        const nav = navRef.current;
+        if (nav) setStuck(nav.getBoundingClientRect().top < 1);
       };
 
       // Created last, so it refreshes after the chapter lines and reads their new positions.
@@ -116,8 +121,14 @@ export function ChapterNav({ chapters, className, ...props }: ChapterNavProps) {
       {...props}
       ref={navRef}
       aria-label="Project chapters"
+      data-stuck={stuck ? "" : undefined}
       className={cx(
         "sticky top-0 z-10 bg-portfolio print:hidden",
+        // Phones: the rule shows only while stuck. It is drawn inside the 16px padding under
+        // the chips, so the bar keeps its height and nothing below it moves when it sticks.
+        // A border, not a fill, so it stays visible in forced colors.
+        "max-md:after:absolute max-md:after:inset-x-0 max-md:after:bottom-0",
+        "max-md:data-stuck:after:border-t max-md:data-stuck:after:border-line-soft",
         "md:mx-20 md:mt-10 md:border-t md:border-b md:border-t-ink md:border-b-line-soft",
         className,
       )}
