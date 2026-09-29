@@ -1,36 +1,92 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { PlaceholderPage } from "@/components/dev/PlaceholderPage";
-import { aditi, projects } from "@/lib/mock";
 
-function findPublishedProject(username: string, slug: string) {
-  if (username !== aditi.username) return null;
-  return (
-    projects.find(
-      (project) =>
-        project.owner_id === aditi.id && project.slug === slug && project.published_at !== null,
-    ) ?? null
-  );
-}
+import { Chapter } from "@/components/portfolio/Chapter";
+import { ChapterNav } from "@/components/portfolio/ChapterNav";
+import { MobileActionBar } from "@/components/portfolio/MobileActionBar";
+import { PortfolioFooter } from "@/components/portfolio/PortfolioFooter";
+import { PortfolioHeader } from "@/components/portfolio/PortfolioHeader";
+import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
+import { ProjectCard } from "@/components/portfolio/ProjectCard";
+import { ProjectHero } from "@/components/portfolio/ProjectHero";
+import { getProjectPage } from "@/lib/data/public";
+
+// A published project, chapter by chapter (docs/SCREENS.md, 2; Portfolio.dc.html,
+// MobilePortfolio.dc.html): the student's header, the final garment with the title, the
+// sticky chapter nav, the chapters that have content (brief to final looks), and the
+// student's other published work. Published projects only; works signed out.
+
+/** One lookup per request, shared by the metadata, the viewport and the page. */
+const loadProjectPage = cache(getProjectPage);
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[username]/[project]">): Promise<Metadata> {
   const { username, project } = await params;
-  return { title: findPublishedProject(username, project)?.title ?? "Project" };
+  const page = await loadProjectPage(username, project);
+  if (!page) return {};
+  return {
+    title: `${page.project.title}, ${page.profile.full_name}`,
+    description: page.project.description,
+  };
+}
+
+// The browser bar takes the portfolio background: #FAFAF8 light, #15161C dark (tokens.css).
+export async function generateViewport({
+  params,
+}: PageProps<"/[username]/[project]">): Promise<Viewport> {
+  const { username, project } = await params;
+  const page = await loadProjectPage(username, project);
+  return { themeColor: page?.profile.portfolio_theme === "dark" ? "#15161c" : "#fafaf8" };
 }
 
 export default async function ProjectPage({ params }: PageProps<"/[username]/[project]">) {
   const { username, project: slug } = await params;
-  const project = findPublishedProject(username, slug);
-  if (!project) notFound();
+  const page = await loadProjectPage(username, slug);
+  if (!page) notFound();
+
+  const { profile, project, chapters, moreWork } = page;
 
   return (
-    <PlaceholderPage
-      title={project.title}
-      summary="The published project, chapter by chapter, from brief to final looks."
-      milestone="M2"
-      mockup="Portfolio.dc.html"
-    />
+    <PortfolioShell theme={profile.portfolio_theme}>
+      <PortfolioHeader profile={profile} linkName />
+
+      <main id="main" className="mx-auto w-full max-w-[1440px]">
+        <ProjectHero project={project} />
+
+        {chapters.length > 0 && (
+          // The chapter nav sticks only while the chapters scroll by; "More work" is not a
+          // chapter, so the nav leaves with the last one.
+          <div>
+            <ChapterNav chapters={chapters} />
+            {chapters.map((chapter) => (
+              <Chapter key={chapter.stage} chapter={chapter} />
+            ))}
+          </div>
+        )}
+
+        {moreWork.length > 0 && (
+          <section
+            aria-labelledby="more-work-heading"
+            className="mt-16 flex flex-col gap-6 px-5 md:mt-22 md:px-20"
+          >
+            <h2 id="more-work-heading" className="font-serif text-44">
+              More work
+            </h2>
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-3 md:gap-y-12">
+              {moreWork.map((card) => (
+                <li key={card.id} className="min-w-0">
+                  <ProjectCard card={card} variant="tile" headingLevel="h3" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+
+      <PortfolioFooter profile={profile} />
+      <MobileActionBar profile={profile} />
+    </PortfolioShell>
   );
 }
