@@ -60,6 +60,7 @@ before starting work, and tick off tasks there when they are done.
 | `docs/SCREENS.md` | Every screen: route, layout, components, interactions, states. |
 | `docs/DATA_MODEL.md` | Supabase tables, storage buckets, RLS rules. |
 | `docs/mockups/` | The approved mockups as HTML. Source of truth for how screens look. |
+| `docs/mockups/README-v2.md` | The v2 mockups for docs/BRANCH_AI_PLAN.md (branch toolkits, AI assistant, Print Studio, branch-aware sidebar and onboarding): each file, its plan section, and the decisions they made. Build them the same way as the originals. |
 | `docs/project-brief.html` | Full product brief: strategy, all tools, roadmap. Context only. |
 | `docs/BRANCH_AI_PLAN.md` | Approved extension: branch-aware stages (B0, between M3 and M4), the textile and fashion toolkits, Print Studio and the AI studio assistant (N1–N6, after M8). |
 
@@ -148,7 +149,10 @@ docs/
 1. **Match the mockups.** Before building a screen, open its file in `docs/mockups/`.
    Inline styles there hold the exact sizes, colors and spacing. Translate them into
    Tailwind classes and shared components; never copy the mockup runtime syntax
-   (`{{holes}}`, `<sc-for>`, `<dc-import>`, `DCLogic`) into the app.
+   (`{{holes}}`, `<sc-for>`, `<dc-import>`, `DCLogic`) into the app. The same goes for the
+   v2 mockups (B0, N1–N6): exact sizes, colors and spacing from the inline styles, and the
+   logic in each file's script block (repeat layouts, drawdowns, floats, colorway mapping,
+   print checks, the sidebar's tool lists) ported into normal React and `src/lib`.
 2. **UI first, with mock data.** Each screen is built against `src/lib/mock/` first,
    then wired to Supabase in a later milestone. Keep mock data shaped exactly like the
    real types in `src/lib/types.ts` so the swap is trivial.

@@ -8,7 +8,7 @@ for layout, sizes, colors and copy. They are NOT app code.
 | Main.dc.html | Homepage | 1440 x 3480 |
 | Portfolio.dc.html | Public portfolio, project page | 1440 x 2480 |
 | MobilePortfolio.dc.html | Portfolio on mobile | 390 x 844 |
-| StudioNav.dc.html | Studio sidebar | 248 x 1000 |
+| StudioNav.dc.html | Studio sidebar, branch-aware (v2; the first version is StudioNav-v1.dc.html) | 248 x 1000 |
 | Studio.dc.html | Studio, Today | 1440 x 1000 |
 | Swatchbook.dc.html | Swatchbook, cutting table view | 1440 x 1000 |
 | Workbench.dc.html | Workbench project | 1440 x 1000 |
@@ -20,9 +20,9 @@ for layout, sizes, colors and copy. They are NOT app code.
 
 The v2 set for docs/BRANCH_AI_PLAN.md (branch toolkits, the AI assistant, Print Studio) is
 listed in `README-v2.md`: Assistant, Colorways, CraftDoc, FitLog, MockJury, Onboarding,
-PrintStudio, RangePlanner, RepeatMaker, SampleLog, WeaveStudio. Its branch-aware sidebar is
-`StudioNav-v2.dc.html` for now: it replaces `StudioNav.dc.html` in B0, when the sidebar
-becomes branch-aware (M3 is built on the first one).
+PrintStudio, RangePlanner, RepeatMaker, SampleLog, WeaveStudio. Its branch-aware sidebar
+replaced `StudioNav.dc.html`; the app moves to it in B0. The first sidebar, which M3 was
+built on, is kept as `StudioNav-v1.dc.html` until then.
 
 ## How to read them
 

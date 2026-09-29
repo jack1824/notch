@@ -72,15 +72,23 @@ Extra tokens used by the code (not colors a designer picks, but needed for contr
 | `night` | `#17181F` | `#17181F` | Fixed dark surface for DarkPanel and the brand band; does not flip |
 | `chalk-fixed` | `#62656F` | `#62656F` | Chalk that does not flip: the border of outlined buttons on night (Main.dc.html:225) |
 
-Status colors (v2 mockups, docs/mockups/README-v2.md), used **only** for check results
-(print preflight, the edge check, float warnings), never for decoration or UI chrome. Added to
-`tokens.css` when the first check screen is built (N2):
+Status colors (v2 mockups, docs/mockups/README-v2.md), used **only** for check results:
+print preflight, the Repeat Maker's edge and fit checks, weave float warnings and the Range
+Planner's summary flags. Never for decoration, UI chrome or anything that is not a check
+(an artisan's consent status is ink-2 text with an icon, not green or amber). Added to
+`tokens.css` when the first check screen is built (N2), with dark values then.
 
 | Token | Hex | Use |
 |---|---|---|
-| `success` | `#2F6B3A` | A check that passed |
-| `warning` | `#B57A00` (text `#8A5A00`) | A check that needs attention but does not block |
-| `error` | `#A12A2A` | A check that blocks the export |
+| `success` | `#2F6B3A` | A check that passed ("ok") |
+| `warning` | `#B57A00`, text `#8A5A00` | Needs attention, does not block. `#B57A00` is 3.4:1 on card, so it is for dots and icons only; warning text uses `#8A5A00` |
+| `error` | `#A12A2A` | Blocks the export |
+| `info` | = `chalk` | A note (color mode, "mills may ask for CMYK") |
+
+A check never relies on color alone: each result shows its level as an icon (lucide Check,
+TriangleAlert, CircleX, Info) and in words ("2 things to fix: 1 error, 1 warning"). The
+summary line takes the color of the worst level present. `#A12A2A` is also the Kumkum
+student color; that is data and unrelated.
 
 Inside a dark area on a light page (`bg-night` with `data-surface="dark"`: DarkPanel, the
 homepage brand band, the motion-ad stage), `ink`, `ink-2`, `chalk`, `line`, `line-soft`,
@@ -217,6 +225,33 @@ simply grow).
   paint (only when scripts run and motion is allowed), and the GSAP code shows them once
   its start states are set, so nothing flashes finished and then vanishes. Something
   already on screen when the page loads just shows.
+
+## AI output: the "Assistant" label (v2 mockups)
+
+Everything the AI studio assistant produces is marked so it is never mistaken for the
+student's own work (docs/BRANCH_AI_PLAN.md §7.5):
+
+- **The mark:** the notch mark at 14px (12px in buttons), always `indigo`, never `--accent`,
+  so AI output reads apart from the student's project color (Assistant.dc.html:84).
+- **Drawer header:** mark, 8px gap, "Assistant" as an h2 17px 600 ink, and the monthly
+  allowance on the right in mono 11px ink-2 ("62 of 100 left this month"; the number comes
+  from `AI_MONTHLY_FREE_ACTIONS`, never hardcoded).
+- **A capability's own panel** (the Range Critic, RangePlanner.dc.html:63): mark, the
+  capability name 16px 600, and "Assistant" 13px ink-2 on the right.
+- **Every result** ends with "Logged in this project's AI log" in 12px chalk, sans (the
+  mockup sets it in mono, which the allow-list keeps for data), and changes nothing until
+  the student confirms: "Nothing is added until you confirm" (13px ink-2). Each card has an
+  accept action ("Add to stage notes", "Add milestones and checklists") and "Dismiss".
+  Writing help is marked "Draft" until the student edits it.
+- **AI actions** ("Suggest palettes from my references", "Ask the Range Critic") are one
+  Button variant, `assistant`: 40px pill, 1px dashed indigo border, card fill, indigo 13px
+  600 text, the 12px mark before the label (Colorways.dc.html:42-44). Never a primary
+  button: the primary action on a screen stays the student's.
+- **AI log rows** (Assistant.dc.html:69-77): date mono 12 ink-2, capability 13px 600
+  indigo, summary 14px ink, stage 13px ink-2, 1px line rules. The capability names come
+  from one label registry, in sentence case ("Brief decoder", "Mock jury").
+- AI output never takes the serif insight style, tape yellow or the status colors; it is
+  the calm Studio type.
 
 ## Accessibility floor
 

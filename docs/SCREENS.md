@@ -44,8 +44,8 @@ placeholders or come from real data; never invent facts.
 
 ## 3. Studio shell (shared by all Studio screens)
 
-- **Route:** `app/studio/layout.tsx` · **Mockup:** `StudioNav.dc.html`
-- **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio". From B0 the sidebar follows the v2 mockup (`StudioNav.dc.html` v2, which replaces the first one): the discipline and year under the logo ("Textile Design, final year"); Studio items Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities; a branch group ("Textile tools": Repeat Maker, Colorway Studio, Weave Draft Studio, Sample Log, Craft studies; or "Fashion Design tools": Range Planner, Fit Log, Tech pack builder); and "Shared tools" (Portfolio generator, 3D motion ads, Tech pack builder for Textile Design, Print Studio). Items are 38px with 4px gaps. Tools not built yet open their coming-soon page. Material library, Collaborators and the reel generator leave the sidebar and stay reachable from the command bar.
+- **Route:** `app/studio/layout.tsx` · **Mockup:** `StudioNav.dc.html` (v2, from B0; M3 was built on `StudioNav-v1.dc.html`)
+- **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio". From B0 the sidebar follows the v2 mockup (`StudioNav.dc.html`, which replaced the first one): the discipline and year under the logo ("Textile Design, final year"); Studio items Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities; a branch group ("Textile tools": Repeat Maker, Colorway Studio, Weave Draft Studio, Sample Log, Craft studies; or "Fashion Design tools": Range Planner, Fit Log, Tech pack builder); and "Shared tools" (Portfolio generator, 3D motion ads, Tech pack builder for Textile Design, Print Studio). Items are 38px with 4px gaps. Tools not built yet open their coming-soon page. Material library, Collaborators and the reel generator leave the sidebar and stay reachable from the command bar.
 - **Active item:** ink fill, paper text, 600, inset 3px left bar in `--accent`.
 - **Not-yet-built items** (Someday, Calendar, Opportunities, Material library, Collaborators, Reel generator) open a simple "coming soon" panel explaining what it will do.
 - **Command bar:** `Ctrl K` / `Cmd K` opens a `cmdk` dialog. v1 commands: go to any Studio page, "New project", "Search Swatchbook", open any project by name.
@@ -169,6 +169,40 @@ column on phones with settings in a Sheet. Measurements, sizes, DPI, counts and 
 are mono; everything else follows the type roles. Every export shows its preflight
 results (§26) before the file is made. AI results are labeled "Assistant" with the notch
 mark, always editable, and logged (§14).
+
+### Rules for building from the v2 mockups (from the audit of 2026-09-30)
+
+- **The plan decides behavior and data.** Stage labels are the template's, one string per
+  stage everywhere (Workbench, chapter nav, AI log): "Repeats, colorways and weaves",
+  "Application" (with "garment or product" as its hint). Tools get the controls the plan
+  lists even where a mockup draws fewer: the Repeat Maker's custom drop and step, rotation,
+  spacing, tile width and height, DPI and fabric width; all eight weaves, warp and weft
+  sequences, shaft and treadle steppers and "Save draft" in the Weave Draft Studio; N colors
+  (2 to 16), working locks and single-file export in Colorway Studio; all seven print presets
+  and seven fabric checks. The Brief decoder returns requirements too, dates its milestones
+  back from the jury date, and every result can be dismissed. Colorway suggestions are the
+  "chore" capability, logged as "Palette suggestions".
+- **Checks follow the plan's rules:** bleed is a warning, not an error; a partial tile over
+  2% of the fabric width warns; resolution is the source's effective DPI at print size; the
+  colorway sheet (A3 paper) runs the paper checks; every check has an "ok" level. Counts are
+  computed, never typed ("N things to fix", range summaries, float lengths, suggested tile
+  sizes).
+- **The design rules win over the mockups:** no "NIFT" in copy ("Near the NIFT Chennai
+  campus" becomes a plain area); tape yellow only for progress and measurement (the craft
+  note border, the mock-jury hint border and the fit-log pins use ink or indigo); type sizes
+  from the scale; mono only for data; UI colors from tokens (no white surfaces, no
+  `#9FA29A`); selected is the ink ring, the indigo ring is focus; Chip 30px, fields 44px,
+  Tape at its two sizes; 44px touch targets; "color" and "°C"; active voice; capability
+  names in sentence case from one registry. AI output follows "AI output: the Assistant
+  label" in DESIGN_SYSTEM.md, including where a mockup leaves the label out (Mock Jury
+  feedback, drawer results).
+- **One tool registry** (plan id, label, route, disciplines, stages) drives the sidebar, the
+  stage panels and the command bar. Tools not in the sidebar (Motif Tracer, Croqui Library,
+  line-up, Fabric and Trims Tracker) are reached from their stage and the command bar.
+- **What the mockups do not draw** follows the M3 patterns: phones (the set is 1440 wide
+  except Onboarding) put settings and detail panes in a Sheet and grids to two columns; the
+  Assistant drawer is a bottom sheet on phones; every screen gets an empty state in the
+  Swatchbook's pattern (the dotted canvas, one sentence, one action).
 
 ## 13. Assistant drawer
 

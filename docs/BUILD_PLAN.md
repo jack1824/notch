@@ -90,13 +90,13 @@ two database items land in the M4 and M6 migrations and are ticked there.
 - [ ] Workbench stage track and stage panel render any number of stages
 - [ ] Portfolio chapter nav and chapters use the project's stage labels, numbered 01 to N,
   skipped stages hidden
-- [ ] Sidebar from the v2 `StudioNav.dc.html` (discipline line, branch tools, shared tools;
-  unbuilt tools open coming-soon pages), which replaces the first StudioNav mockup
-- [ ] Mock data to the v2 personas (docs/mockups/README-v2.md): Aditi Rao is Textile Design
-  and Monsoon moves to the Textile template (8 stages, as Assistant.dc.html); Kabir Menon is
-  Fashion Design with Indigo workwear on the Fashion template (9 stages); other branches'
-  projects (Meera's knitwear) stay on `general`. The public Monsoon page then shows the
-  Textile chapters
+- [ ] Sidebar split into branch tools and shared tools, as the v2 `StudioNav.dc.html`
+  (the discipline and year under the logo, "Textile tools" or "Fashion Design tools", then
+  "Shared tools"; unbuilt tools open coming-soon pages)
+- [ ] Swap personas: Aditi is Textile, Kabir is Fashion Design (docs/mockups/README-v2.md).
+  Monsoon moves to the Textile template (8 stages, as Assistant.dc.html); Kabir's Indigo
+  workwear uses the Fashion Design template (9 stages); other branches' projects (Meera's
+  knitwear) stay on `general`. The public Monsoon page then shows the Textile chapters
 - [ ] Onboarding discipline step (UI on mock data; saved from M4)
 - [ ] `profiles.discipline` designed as a key with a label registry (migrated in M4)
 - [ ] `project_stages` designed flexible: free-text key, `label`, `is_custom`, `skipped_at`
