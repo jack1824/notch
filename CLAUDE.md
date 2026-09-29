@@ -86,7 +86,8 @@ src/
     supabase/    client.ts, server.ts, proxy.ts (session refresh helper for src/proxy.ts)
     mock/        mock data used until each screen is wired to Supabase
     types.ts     app types, 1:1 with docs/DATA_MODEL.md
-    constants.ts username rules, reserved usernames
+    constants.ts the 7 stages, username rules, reserved usernames
+    progress.ts  project progress for the Tape
     gsap.ts      GSAP plugin registration, Notch ease and motion defaults
     palette.ts   color extraction and naming
     depth.ts     depth estimation for the motion ad

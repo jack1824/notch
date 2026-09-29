@@ -57,7 +57,7 @@ placeholders or come from real data; never invent facts.
 
 - **Route:** `/studio` · **Mockup:** `Studio.dc.html`
 - Title "Good evening, {firstName}" (time-aware: morning, afternoon, evening) + command bar.
-- **On the workbench** panel: up to 3 active projects. Row = color tile, name, stage text ("Stage 6 of 7, tech pack"), Tape progress (completed stages / 7), mono meta (reference count, look count, due date). Clicking a row makes it the active project: the Studio `--accent` switches to that project's color and the palette strip below shows its palette. Double-click or "Open" goes to the Workbench.
+- **On the workbench** panel: up to 3 active projects. Row = color tile, name, stage text ("Stage 6 of 7, tech pack"), Tape progress ((completed stages + share of the current stage's checklist done) / 7, see `src/lib/progress.ts`), mono meta (reference count, look count, due date). Clicking a row makes it the active project: the Studio `--accent` switches to that project's color and the palette strip below shows its palette. Double-click or "Open" goes to the Workbench.
 - **Palette strip:** color dots of the active project; clicking one opens the Swatchbook filtered by that color.
 - **Front Row** dark panel: one insight sentence (serif) with one action button, plus up to two "this week" lines. Insight rules are in DATA_MODEL (insights).
 - **Just saved to your Swatchbook:** last 6 items with source caption ("From camera", "From Instagram").

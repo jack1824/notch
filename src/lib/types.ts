@@ -1,0 +1,310 @@
+// App types, 1:1 with docs/DATA_MODEL.md. Keys stay snake_case, exactly as the Postgres
+// columns, so mock data (src/lib/mock) and Supabase rows share one shape and the swap is a
+// change of data source only. From M4, the generated src/lib/database.types.ts sits under
+// these and they narrow its plain `string` and `Json` columns to the unions below.
+//
+// Where the data model leaves something open, the choice is noted inline.
+
+/** uuid */
+export type UUID = string;
+/** timestamptz as ISO 8601, e.g. "2026-09-29T18:30:00+05:30" */
+export type Timestamp = string;
+/** date as ISO, e.g. "2026-10-14" */
+export type DateString = string;
+/** "#8E3328" */
+export type Hex = string;
+
+/** One named color. Palettes are 4–5 of these. */
+export interface PaletteColor {
+  name: string;
+  hex: Hex;
+}
+
+// ---------------------------------------------------------------------------------------
+// profiles
+// ---------------------------------------------------------------------------------------
+
+export type PortfolioTheme = "light" | "dark";
+
+export interface Profile {
+  /** = auth.users.id */
+  id: UUID;
+  /** lowercase, USERNAME_PATTERN, not in RESERVED_USERNAMES (src/lib/constants.ts). Used in /[username]. */
+  username: string;
+  full_name: string;
+  bio: string;
+  /** e.g. "Textile design" */
+  discipline: string;
+  /** e.g. "Final year" */
+  year: string;
+  city: string;
+  /** "Open to internships from January" */
+  available_from: DateString | null;
+  portfolio_theme: PortfolioTheme;
+  contact_email: string | null;
+  instagram: string | null;
+  linkedin: string | null;
+  created_at: Timestamp;
+}
+
+// ---------------------------------------------------------------------------------------
+// projects
+// ---------------------------------------------------------------------------------------
+
+export type ProjectStatus = "active" | "archived";
+
+/** Portfolio generator templates (docs/SCREENS.md §8). Default "editorial". */
+export type TemplateId =
+  | "editorial"
+  | "atelier"
+  | "monochrome"
+  | "zine"
+  | "runway"
+  | "archive"
+  | "swiss"
+  | "craft";
+
+export interface Project {
+  id: UUID;
+  owner_id: UUID;
+  title: string;
+  /** unique per owner, used in /[username]/[project] */
+  slug: string;
+  /** one line */
+  description: string;
+  /** main hex, used as the Studio accent and for bars */
+  color: Hex;
+  palette: PaletteColor[];
+  template: TemplateId;
+  due_date: DateString | null;
+  /** order on the portfolio */
+  sort_order: number;
+  status: ProjectStatus;
+  /** null = not published */
+  published_at: Timestamp | null;
+  /** faculty verification, later */
+  verified_at: Timestamp | null;
+  hero_item_id: UUID | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+// ---------------------------------------------------------------------------------------
+// project_stages: one row per project per stage, created with the project (7 rows)
+// ---------------------------------------------------------------------------------------
+
+export type StageKey =
+  | "brief"
+  | "research"
+  | "moodboard"
+  | "sketches"
+  | "fabric"
+  | "techpack"
+  | "final";
+
+export interface ChecklistItem {
+  label: string;
+  done: boolean;
+}
+
+export interface ProjectStage {
+  id: UUID;
+  project_id: UUID;
+  stage: StageKey;
+  /** 1–7, see STAGES in src/lib/constants.ts */
+  position: number;
+  /** custom chapter title, e.g. "Wet earth, rust and the first grey sky" */
+  title: string | null;
+  /** rich text as markdown */
+  body: string | null;
+  /** drives the Tape */
+  completed_at: Timestamp | null;
+  checklist: ChecklistItem[];
+}
+
+// ---------------------------------------------------------------------------------------
+// items: everything a student saves
+// ---------------------------------------------------------------------------------------
+
+/** Later: "swatch", "voice", "sketch". */
+export type ItemKind = "image" | "link" | "note";
+
+export type ItemSource = "upload" | "camera" | "share_sheet" | "instagram" | "pinterest" | "web";
+
+export interface Item {
+  id: UUID;
+  owner_id: UUID;
+  kind: ItemKind;
+  title: string | null;
+  note: string | null;
+  /** for images: {owner_id}/{item_id}.{ext} in the private `items` bucket. Mock items have none. */
+  storage_path: string | null;
+  /** for links, and the original source URL */
+  url: string | null;
+  source: ItemSource;
+  /** e.g. "Fort Kochi", "Ajrakh board" */
+  source_label: string | null;
+  /** 4–5 colors for images; empty for notes */
+  palette: PaletteColor[];
+  /** palette names for now; AI tags later */
+  tags: string[];
+  width: number;
+  height: number;
+  /** Cutting table position; null = not placed yet */
+  canvas_x: number | null;
+  canvas_y: number | null;
+  /** degrees */
+  canvas_rotation: number | null;
+  created_at: Timestamp;
+}
+
+// ---------------------------------------------------------------------------------------
+// project_items: projects reference items, never copy them
+// ---------------------------------------------------------------------------------------
+
+export interface ProjectItem {
+  project_id: UUID;
+  item_id: UUID;
+  /**
+   * null = the project's references strip; otherwise the stage it is shown in.
+   * DATA_MODEL puts this nullable column in the primary key, which Postgres rejects; the
+   * M6 migration needs a surrogate key plus UNIQUE NULLS NOT DISTINCT. The app shape stays.
+   */
+  stage: StageKey | null;
+  /** order within the stage */
+  position: number;
+}
+
+// ---------------------------------------------------------------------------------------
+// tech_packs
+// ---------------------------------------------------------------------------------------
+
+export interface Measurement {
+  /** point of measure letter, e.g. "A" */
+  code: string;
+  /** e.g. "Bust, 2.5 below armhole" */
+  name: string;
+  /** size → cm, e.g. { XS: 83, S: 88, M: 93, L: 98 } */
+  values: Record<string, number>;
+  /** ± cm */
+  tolerance: number;
+}
+
+export interface BomLine {
+  item: string;
+  details: string;
+  /** free text with unit, e.g. "2.8 m" */
+  qty: string;
+}
+
+export interface FlatCallout {
+  x: number;
+  y: number;
+  label: string;
+}
+
+export interface TechPackFlats {
+  /**
+   * Item ids of the flat images. null until the student uploads a flat; the builder then
+   * shows an SVG garment flat. (DATA_MODEL shows these as always present.)
+   */
+  front: UUID | null;
+  back: UUID | null;
+  callouts: FlatCallout[];
+}
+
+export interface TechPack {
+  id: UUID;
+  project_id: UUID;
+  /** e.g. "Look 3, the rain dress" */
+  look_name: string;
+  /** default ["XS", "S", "M", "L"] */
+  sizes: string[];
+  /** default "M" */
+  sample_size: string;
+  measurements: Measurement[];
+  bom: BomLine[];
+  flats: TechPackFlats;
+  updated_at: Timestamp;
+}
+
+// ---------------------------------------------------------------------------------------
+// generated_assets
+// ---------------------------------------------------------------------------------------
+
+export type AssetKind = "motion_ad" | "reel" | "pdf";
+
+export type AssetStatus = "rendering" | "ready" | "failed";
+
+export type CameraMove = "orbit" | "push_in" | "float" | "drift";
+
+export type AdFormat = "reel" | "story" | "square";
+
+/** DATA_MODEL: "camera move, length, format, credit on/off". */
+export interface AssetSettings {
+  camera?: CameraMove;
+  /** seconds: 6, 10 or 15 */
+  length_s?: number;
+  format?: AdFormat;
+  credit?: boolean;
+}
+
+export interface GeneratedAsset {
+  id: UUID;
+  owner_id: UUID;
+  project_id: UUID;
+  kind: AssetKind;
+  status: AssetStatus;
+  storage_path: string | null;
+  settings: AssetSettings;
+  created_at: Timestamp;
+}
+
+// ---------------------------------------------------------------------------------------
+// events: portfolio analytics, inserted only from a server route
+// ---------------------------------------------------------------------------------------
+
+export type EventType = "view" | "pdf_download" | "contact_click" | "asset_save";
+
+/** From ?ref= or the referrer. */
+export type EventSource = "instagram" | "qr" | "linkedin" | "search" | "direct";
+
+export type ViewerKind = "anonymous" | "student" | "brand";
+
+/** For brand viewers, later. */
+export interface ViewerMeta {
+  role?: string;
+  org_type?: string;
+  city?: string;
+}
+
+/** Named AppEvent because Event is a DOM global. */
+export interface AppEvent {
+  /** bigint identity */
+  id: number;
+  /** whose portfolio */
+  owner_id: UUID;
+  project_id: UUID | null;
+  type: EventType;
+  source: EventSource;
+  viewer_kind: ViewerKind;
+  viewer_meta: ViewerMeta | null;
+  /** time on page */
+  duration_ms: number | null;
+  created_at: Timestamp;
+}
+
+// ---------------------------------------------------------------------------------------
+// calendar_entries: small, for "Coming up"
+// ---------------------------------------------------------------------------------------
+
+export type CalendarEntryKind = "personal" | "industry";
+
+export interface CalendarEntry {
+  id: UUID;
+  owner_id: UUID;
+  /** null shows as "[date]" for industry dates that are not confirmed */
+  date: DateString | null;
+  title: string;
+  kind: CalendarEntryKind;
+}
