@@ -15,17 +15,17 @@ export default function NotFound() {
         <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
           <path d="M1 2 L17 2 L9 16 Z" className="fill-indigo" />
         </svg>
-        <span className="font-serif text-[28px] leading-none">Notch</span>
+        <span className="font-serif text-28 leading-none">Notch</span>
       </Link>
-      <h1 className="mt-10 font-serif text-[56px] leading-[0.95] sm:text-[88px]">
+      <h1 className="mt-10 font-serif text-56 leading-[0.95] sm:text-88">
         This page is not here
       </h1>
-      <p className="mt-5 max-w-[520px] text-[17px] leading-[1.55] text-ink-2">
+      <p className="mt-5 max-w-[520px] text-17 leading-[1.55] text-ink-2">
         The address may be mistyped, or the portfolio or project has not been published.
       </p>
       <Link
         href="/"
-        className="mt-8 inline-flex h-12 items-center self-start rounded-full bg-indigo px-6 text-[15px] font-semibold whitespace-nowrap text-on-indigo transition-colors hover:bg-indigo-hover"
+        className="mt-8 inline-flex h-12 items-center self-start rounded-full bg-indigo px-6 text-15 font-semibold whitespace-nowrap text-on-indigo transition-colors hover:bg-indigo-hover"
       >
         Go to the homepage
       </Link>

@@ -29,16 +29,16 @@ export function PlaceholderPage({ title, summary, milestone, mockup }: Placehold
             <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
               <path d="M1 2 L17 2 L9 16 Z" className="fill-indigo" />
             </svg>
-            <span className="font-serif text-[28px] leading-none">Notch</span>
+            <span className="font-serif text-28 leading-none">Notch</span>
           </Link>
         </div>
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 pt-12 pb-20 sm:px-9 sm:pt-16">
         <div className="max-w-[640px]">
-          <h1 className="font-serif text-[44px] leading-none">{title}</h1>
-          <p className="mt-4 text-[17px] leading-[1.55] text-ink-2">{summary}</p>
-          <p className="mt-3 text-[14px] leading-[1.5] text-chalk">
+          <h1 className="font-serif text-44 leading-none">{title}</h1>
+          <p className="mt-4 text-17 leading-[1.55] text-ink-2">{summary}</p>
+          <p className="mt-3 text-14 leading-[1.5] text-chalk">
             Built in {milestone}
             {mockup ? `, from docs/mockups/${mockup}` : ""}.
           </p>

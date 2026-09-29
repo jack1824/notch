@@ -12,7 +12,7 @@ export function RouteIndex({ headingLevel: Heading }: RouteIndexProps) {
     <nav aria-label="All pages" className="grid gap-10 sm:grid-cols-3 sm:gap-8">
       {ROUTE_GROUPS.map((group) => (
         <div key={group.title}>
-          <Heading className="border-b border-ink pb-3 text-[15px] font-semibold">
+          <Heading className="border-b border-ink pb-3 text-15 font-semibold">
             {group.title}
           </Heading>
           <ul>
@@ -20,10 +20,10 @@ export function RouteIndex({ headingLevel: Heading }: RouteIndexProps) {
               <li key={route.href} className="border-b border-line">
                 <Link
                   href={route.href}
-                  className="flex min-h-11 items-center justify-between gap-4 py-2 text-[15px] text-ink transition-colors hover:text-indigo"
+                  className="flex min-h-11 items-center justify-between gap-4 py-2 text-15 text-ink transition-colors hover:text-indigo"
                 >
                   <span>{route.label}</span>
-                  <span className="shrink-0 text-[13px] text-chalk">{route.milestone}</span>
+                  <span className="shrink-0 text-13 text-chalk">{route.milestone}</span>
                 </Link>
               </li>
             ))}

@@ -32,7 +32,7 @@ const sampleValue = sampleMeasurement.values[monsoonLook3.sample_size];
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="grid gap-6 border-t border-line py-12 md:py-16 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
-      <h2 className="text-[17px] font-semibold">{title}</h2>
+      <h2 className="text-17 font-semibold">{title}</h2>
       <div className="min-w-0">{children}</div>
     </section>
   );
@@ -41,19 +41,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function PortfolioHeaderSample({ label }: { label: string }) {
   return (
     <div className="bg-portfolio p-6 text-ink sm:p-8">
-      <p className="text-[13px] text-chalk">{label}</p>
-      <p className="mt-5 font-serif text-[40px] leading-[0.95] sm:text-[48px]">{aditi.full_name}</p>
-      <p className="mt-3 text-[15px] leading-[1.55] text-ink-2">
+      <p className="text-13 text-chalk">{label}</p>
+      <p className="mt-5 font-serif text-40 leading-[0.95] sm:text-48">{aditi.full_name}</p>
+      <p className="mt-3 text-15 leading-[1.55] text-ink-2">
         {aditi.discipline}, {aditi.year.toLowerCase()}. {aditi.city}.
       </p>
       <div className="mt-6 flex flex-wrap gap-2.5" aria-hidden="true">
-        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-ink px-5 text-[14px] font-semibold">
+        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-ink px-5 text-14 font-semibold">
           Download PDF
         </span>
-        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-ink px-5 text-[14px] font-semibold text-paper">
+        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-ink px-5 text-14 font-semibold text-paper">
           Get in touch
         </span>
-        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-indigo px-5 text-[14px] font-semibold text-on-indigo">
+        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-indigo px-5 text-14 font-semibold text-on-indigo">
           Publish to portfolio
         </span>
       </div>
@@ -74,11 +74,11 @@ export default function HomePage() {
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
               <path d="M1 2 L17 2 L9 16 Z" className="fill-indigo" />
             </svg>
-            <span className="font-serif text-[30px] leading-none sm:text-[34px]">Notch</span>
+            <span className="font-serif text-30 leading-none sm:text-34">Notch</span>
           </Link>
           <Link
             href="/studio"
-            className="-mx-2 flex min-h-11 items-center px-2 text-[15px] font-medium text-ink transition-colors hover:text-indigo"
+            className="-mx-2 flex min-h-11 items-center px-2 text-15 font-medium text-ink transition-colors hover:text-indigo"
           >
             Open the Studio
           </Link>
@@ -87,14 +87,14 @@ export default function HomePage() {
 
       <main className="mx-auto max-w-[1440px] px-5 sm:px-16">
         <div className="pt-14 pb-16 sm:pt-20 sm:pb-24">
-          <h1 className="font-serif text-[76px] leading-[0.92] tracking-[-1px] sm:text-[112px]">
+          <h1 className="font-serif text-72 leading-[0.92] tracking-[-1px] sm:text-112">
             Notch
           </h1>
-          <p className="mt-7 max-w-[520px] text-[19px] leading-[1.5] text-ink-2 sm:text-[21px]">
+          <p className="mt-7 max-w-[520px] text-18 leading-[1.5] text-ink-2 sm:text-21">
             Collect inspiration, build your projects, publish a portfolio that reads like an
             editorial, and get found by the brands hiring designers.
           </p>
-          <p className="mt-5 max-w-[520px] text-[14px] leading-[1.55] text-chalk">
+          <p className="mt-5 max-w-[520px] text-14 leading-[1.55] text-chalk">
             This page checks the M0 setup: fonts, color tokens and mock data. The homepage
             from the approved mockup replaces it in M2.
           </p>
@@ -103,21 +103,21 @@ export default function HomePage() {
         <Section title="Type">
           <dl className="divide-y divide-line">
             <div className="grid gap-2 pb-7 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
-              <dt className="text-[13px] text-chalk">Instrument Serif, headlines</dt>
-              <dd className="font-serif text-[40px] leading-[1.05] sm:text-[56px] sm:leading-none">
+              <dt className="text-13 text-chalk">Instrument Serif, headlines</dt>
+              <dd className="font-serif text-40 leading-[1.05] sm:text-56 sm:leading-none">
                 Your process is the portfolio
               </dd>
             </div>
             <div className="grid gap-2 py-7 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
-              <dt className="text-[13px] text-chalk">Hanken Grotesk, interface and body</dt>
-              <dd className="max-w-[620px] text-[17px] leading-[1.55]">
+              <dt className="text-13 text-chalk">Hanken Grotesk, interface and body</dt>
+              <dd className="max-w-[620px] text-17 leading-[1.55]">
                 Everything you do in the Studio feeds your portfolio, so it builds itself while
                 you work.
               </dd>
             </div>
             <div className="grid gap-2 pt-7 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
-              <dt className="text-[13px] text-chalk">IBM Plex Mono, measurements</dt>
-              <dd className="font-mono text-[13px] text-indigo">
+              <dt className="text-13 text-chalk">IBM Plex Mono, measurements</dt>
+              <dd className="font-mono text-13 text-indigo">
                 {sampleMeasurement.code}&nbsp;&nbsp;{sampleMeasurement.name}
                 {sampleValue !== undefined && (
                   <>
@@ -134,15 +134,15 @@ export default function HomePage() {
             {COLOR_TOKENS.map((token) => (
               <li key={token.name}>
                 <div className={`aspect-square border border-line ${token.swatch}`} />
-                <p className="mt-2.5 text-[14px] font-medium">{token.name}</p>
-                <p className="mt-0.5 font-mono text-[12px] text-chalk">{token.hex}</p>
+                <p className="mt-2.5 text-14 font-medium">{token.name}</p>
+                <p className="mt-0.5 font-mono text-12 text-chalk">{token.hex}</p>
               </li>
             ))}
           </ul>
         </Section>
 
         <Section title="Progress">
-          <p className="max-w-[560px] text-[15px] leading-[1.55] text-ink-2">
+          <p className="max-w-[560px] text-15 leading-[1.55] text-ink-2">
             Tape yellow is for progress and measurement only. These are Aditi&apos;s three
             projects from the mock data.
           </p>
@@ -161,8 +161,8 @@ export default function HomePage() {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                      <span className="text-[16px] font-semibold">{project.title}</span>
-                      <span className="text-[13px] text-ink-2">
+                      <span className="text-16 font-semibold">{project.title}</span>
+                      <span className="text-13 text-ink-2">
                         {current
                           ? `Stage ${current.position} of ${STAGE_COUNT}, ${label?.toLowerCase()}`
                           : stages.length === STAGE_COUNT && "All stages done"}
@@ -182,7 +182,7 @@ export default function HomePage() {
                       />
                     </div>
                   </div>
-                  <span className="w-10 shrink-0 text-right font-mono text-[12px] text-chalk">
+                  <span className="w-10 shrink-0 text-right font-mono text-12 text-chalk">
                     {Math.round(progress * 100)}%
                   </span>
                 </li>
@@ -192,7 +192,7 @@ export default function HomePage() {
         </Section>
 
         <Section title="Themes">
-          <p className="max-w-[560px] text-[15px] leading-[1.55] text-ink-2">
+          <p className="max-w-[560px] text-15 leading-[1.55] text-ink-2">
             Public portfolios come in light or dark, set per student. The same tokens switch
             with data-theme, and button text stays readable in both.
           </p>
@@ -207,7 +207,7 @@ export default function HomePage() {
         </Section>
 
         <Section title="Pages">
-          <p className="mb-8 max-w-[560px] text-[15px] leading-[1.55] text-ink-2">
+          <p className="mb-8 max-w-[560px] text-15 leading-[1.55] text-ink-2">
             Every route exists as a placeholder until its milestone builds it.
           </p>
           <RouteIndex headingLevel="h3" />

@@ -60,6 +60,8 @@ before starting work, and tick off tasks there when they are done.
 - `@huggingface/transformers` (Depth Anything) + `three` (+ `@types/three`) + `@react-three/fiber` for the 3D ad
 - `@react-pdf/renderer` PDF export, `react-hook-form` + `zod` (+ `@hookform/resolvers`) forms,
   `@tanstack/react-query` data, `@serwist/next` + `serwist` PWA and share target
+- `vitest` (dev only) for unit tests of pure helpers in `src/lib`
+- Node 22+ (`engines` in package.json)
 - Deploy on Vercel
 
 ## Commands
@@ -68,6 +70,7 @@ before starting work, and tick off tasks there when they are done.
 npm run dev        # local dev server
 npm run build      # production build, must pass before a milestone is done
 npm run lint
+npm test           # vitest unit tests for src/lib
 npx supabase start # local Supabase (needs Docker)
 npx supabase migration new <name>
 npx supabase db reset
@@ -140,7 +143,8 @@ docs/
 - One signature color: indigo `#2E3A87`. Measuring-tape yellow `#E8B523` ONLY for progress and measurement.
 - Public portfolios are the quietest surface: near-white or black, almost no Notch branding.
 - Instrument Serif for headlines, Hanken Grotesk for UI and body, IBM Plex Mono ONLY for
-  real measurements, specs and data. Never mono as decoration.
+  real measurements, specs and data (the allow-list in `docs/DESIGN_SYSTEM.md`, Typography).
+  Never mono as decoration.
 - No all-caps labels. No single italic or colored word inside a headline. No `→` in button text.
 - No gradient washes, no emoji in UI, no identical-card grids with the same soft shadow.
 - Motion is slow and deliberate. One orchestrated moment per page. Respect `prefers-reduced-motion`.
@@ -160,8 +164,30 @@ docs/
   contrast on it. A light element inside a dark area sets `data-surface="light"`.
 - Primary buttons use `text-on-indigo`, not white, so they stay readable in dark mode.
   Bare `transition-*` utilities already use the Notch ease at 180ms.
+- Type sizes are tokens named by pixel size (`text-13` is 13px, as the mockup writes it);
+  Tailwind's rem sizes are removed.
 - Mockup pixel sizes under 44px (nav items, color dots, chips) keep their visual size,
-  but their hit area is 44px.
+  and get a 44px hit area with the `touch-target` utility.
+- Student colors come from data (inline `style`), never tokens. `src/lib/color.ts` gives
+  contrast, the Studio accent (`accentFor`) and garment-flat strokes (`strokeOn`).
+
+## Component conventions
+
+- One component per file in `src/components/<area>/`, PascalCase file and named export
+  (`Button.tsx` exports `Button`). No default exports outside `src/app`.
+- Server components by default. Add `"use client"` only for state, effects, event handlers,
+  Radix primitives or GSAP.
+- Props are a typed `<Name>Props` interface. Accept `className` (appended last with `cx`
+  from `src/lib/cx.ts`) and pass other native props to the root element. React 19: `ref`
+  is a plain prop, no `forwardRef`.
+- Style only with tokens (colors, `text-13` sizes, `rounded-full`, `shadow-card`).
+  Arbitrary values only for mockup dimensions (`w-[340px]`), never for colors.
+- Accessibility: real elements, the global focus ring, 44px hit areas, state in
+  `aria-pressed` / `aria-current` / `aria-selected`, decorative SVG `aria-hidden`.
+- Primitives from `radix-ui` (`Slot`, `ToggleGroup`, `Tooltip`, `VisuallyHidden`). Icons
+  from `lucide-react`, 16–18px, `strokeWidth={1.75}`, `aria-hidden`.
+- Every component gets a section on `/dev/components` showing each variant, size and state.
+- Pure logic lives in `src/lib` with a `*.test.ts` next to it (`npm test`, vitest).
 
 ## Frontend skills
 

@@ -88,24 +88,41 @@ Load with `next/font/google`:
 - **Instrument Serif** (400, regular and italic): headlines, portfolio names, pull quotes,
   insight sentences in Front Row
 - **Hanken Grotesk** (400, 500, 600, 700): all UI and body text
-- **IBM Plex Mono** (400, 500): measurements, specs, sizes, dates in the calendar,
-  numeric data. Never as decoration.
+- **IBM Plex Mono** (400, 500): the voice for data, and only for data. Allowed:
+  measurements, sizes and specs; numbers and counts; dates (calendar, chart markers);
+  sequence numbers (01–04 steps, 01–07 chapters and stages); keyboard hints (`Ctrl K`);
+  provenance captions on swatch cards ("Camera, Fort Kochi"); named-palette labels;
+  annotation and spec labels on garments; hex codes. Never for headings, body text,
+  buttons, navigation, section labels or marketing kickers. (Allow-list agreed at M1.)
 
 Fallbacks: `Georgia, serif` / `system-ui, sans-serif` / `ui-monospace, monospace`.
 
-| Role | Font | Size / line-height | Where |
+Sizes are Tailwind tokens named by their pixel size, exactly as the mockups write them:
+`font-size: 13px` is `text-13`. The scale is 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 25,
+28, 30, 34, 40, 44, 48, 56, 60, 64, 72, 88, 112 (defined in `src/app/globals.css`, each with
+its usual line height). The mockups' 10.5 and 11.5 round to 11 and 12. Tailwind's rem sizes
+(`text-sm`, `text-xl`) do not exist.
+
+| Role | Font | Token (line-height) | Where |
 |---|---|---|---|
-| Display XL | Serif | 112 / 0.92, tracking -1px | Homepage hero |
-| Display L | Serif | 88 / 0.95 | Portfolio name |
-| H1 | Serif | 64 / 1 | Marketing section titles |
-| H1 app | Serif | 44 / 1 | Studio page titles |
-| H2 | Serif | 34–40 / 1.05 | Stage titles, tool titles |
-| Insight | Serif | 25–30 / 1.12 | Front Row insight cards |
-| Panel title | Sans 600 | 17–18 | Panel headings |
-| Body L | Sans 400 | 18–21 / 1.5 | Marketing lede |
-| Body | Sans 400 | 15–16 / 1.55 | Default |
-| Small | Sans 400 | 13–14 | Captions, meta |
-| Spec | Mono 400 | 11–13 | Measurements, specs |
+| Display XL | Serif | `text-112` (0.92, tracking -1px) | Homepage hero |
+| Display L | Serif | `text-88` (0.95); mobile `text-48` | Portfolio name |
+| Band | Serif | `text-72` (0.98) | Homepage brand band headline |
+| H1 | Serif | `text-64` (1) | Marketing section titles |
+| Project title | Serif | `text-60` (1); mobile `text-30` | Public project page title |
+| Workbench title | Serif | `text-48` (1) | Workbench project title |
+| H1 app | Serif | `text-44` (1) | Studio page titles, "More work" |
+| Tool title | Serif | `text-40` (1.05) | Tool page titles |
+| H2 | Serif | `text-34` (1.05) | Stage titles, chapter headings |
+| Insight | Serif | `text-30` (1.12) in DarkPanel, `text-25` (1.15) in cards | Front Row insights |
+| Wordmark | Serif | `text-34` marketing header, `text-28` sidebar and footer | Logo |
+| Card title | Sans 600 | `text-22`, `text-20` | Homepage step and tool cards |
+| Panel title | Sans 600 | `text-18`, `text-17` | Panel headings |
+| Body L | Sans 400 | `text-21`, `text-18` (1.5) | Marketing lede |
+| Body | Sans 400 | `text-16`, `text-15` (1.55) | Default |
+| Small | Sans 400 | `text-14`, `text-13` | Meta, buttons, controls |
+| Caption | Sans 400 | `text-12` | Tile captions on Today, badges |
+| Spec | Mono 400 | `text-11` to `text-13` | Measurements, specs, provenance |
 
 Body text line length under about 70 characters.
 
@@ -134,21 +151,25 @@ Body text line length under about 70 characters.
 
 | Component | Spec |
 |---|---|
-| `Button` | Variants: `primary` (indigo fill, white text), `outline` (1px ink border), `dark` (ink fill, paper text), `onDark`. Pill, height 44 (48 on marketing), padding 0 18–24, 14–15px 600 |
-| `Chip` / `Tag` | Height 30–32, pill, 13px. Default `paper-2` fill; selected ink fill + paper text |
-| `SegmentedControl` | Pill group with 1px ink border, active segment ink fill (Grid / Cutting table, 7 days / 30 days) |
+| `Logo` | Notch mark (`M1 2 L17 2 L9 16 Z`; `--accent` fill in the Studio, indigo elsewhere) + serif wordmark, `text-34` on marketing, `text-28` in the sidebar and footer. Links home |
+| `Button` | Variants: `primary` (indigo fill, `on-indigo` text), `accent` (project `--accent` fill, `on-accent` text; Workbench publish), `outline` (1px ink border), `quiet` (card fill, 1px `line` border; toolbar actions like "Import Pinterest boards"), `dark` (ink fill, paper text; "Get in touch"), `onDark` (paper fill, night text, on dark surfaces), `onDarkOutline` (1px chalk border, light text, on dark surfaces). Sizes: `sm` 40 (13–14px, 44 hit area), `md` 44 (14px), `lg` 48 (15px, marketing), `xl` 52 (mobile save). Pill, 600, 8px gap for icons, labels never wrap. A `<button>`, or a link with `asChild` |
+| `Chip` / `Tag` | Height 30 (44 hit area), pill, 13px, padding 0 12. Default `paper-2` fill; selected ink fill + paper text. A toggle is a `<button aria-pressed>`; a plain tag is a `<span>` |
+| `SegmentedControl` | Pill group with 1px ink border, 40px segments (44 hit area), 14px; active segment ink fill, paper text, 600 (Grid / Cutting table, 7 days / 30 days / Season). One choice at a time, keyboard arrows move it |
 | `Panel` | `card` fill, 1px `line` border, padding 18–22, square |
 | `DarkPanel` | `night` fill (`bg-night`) with `data-surface="dark"`, so `text-ink` reads light; used for the single most important insight on a screen |
-| `Tape` | Props: `value` (0–1), `height`. Bordered track in `paper-2`, tape fill |
+| `Tape` | Props: `value` (0–1), `size`. `sm`: 10px track, 1px `line` border, ink ticks every 8px (Today rows). `lg`: 30px track, 1px ink border, minor ticks every 10px at 40% height and major every 50px at 70% (Workbench stage track). Track `paper-2`, tape fill; a labelled `progressbar` |
 | `Ruler` | Section divider described above |
 | `SpecLabel` | Mono, indigo, paper background, optional leader line and dot |
-| `SwatchCard` | Image + mono caption; `selected` gives a 2px indigo outline offset 3px |
-| `ColorDot` | 26–28px swatch button with `aria-label` of the color name; selected = 2px ink border |
-| `GarmentPlaceholder` | Colored tile with a white stroke garment flat (dress, jacket, kurta, trouser SVG paths are in `docs/mockups/Main.dc.html`). Used everywhere until real images exist |
+| `SwatchCard` | Image (or the item's first palette color) + mono provenance caption (`sourceCaption` in `src/lib/captions.ts`). `selected` gives a 2px ink outline at offset 0 plus a small check badge (agreed at M1); the indigo ring stays reserved for keyboard focus. `shadow-card` and rotation only on the cutting table, never in the grid |
+| `ColorDot` | Swatch button named by its color. Circle (26px) when it filters, square (28px) when it is a palette chip. The name also shows visibly on hover and focus, so color never carries meaning alone. Selected = 2px ink border with a 2px inner paper ring. 44 hit area |
+| `GarmentPlaceholder` | Colored tile with a garment flat (dress, jacket, kurta, trouser SVG paths are in `docs/mockups/Main.dc.html`). Stroke is light (white at 85%) on dark tiles and dark (ink at 80%) on light ones, via `strokeOn` in `src/lib/color.ts`. Used everywhere until real images exist |
 | `CommandBar` | 46px, `card` fill, search icon, placeholder text, `Ctrl K` hint in mono. Opens a `cmdk` dialog |
 | `CaptureButton` | Floating, bottom-right, 56px tall pill in `--accent`, plus icon + "Capture" |
-| `Avatar` | Circle, 32–36px |
+| `Avatar` | Circle, 32–36px, a color fill with the student's initials (no avatar images yet) |
 | `Badge` | 24px pill, `indigo-soft` fill, indigo text, 12px 600 ("Recruiter", "Brand") |
+
+Touch targets: a component whose mockup size is under 44px keeps that visual size and gets
+a 44px hit area with the `touch-target` utility (or `min-h-11` when it can simply grow).
 
 ## Motion
 
