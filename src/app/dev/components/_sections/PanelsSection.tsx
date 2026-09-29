@@ -7,15 +7,14 @@ import { Panel } from "@/components/ui/Panel";
 import { savedFromCaption } from "@/lib/captions";
 import { cx } from "@/lib/cx";
 import { STAGE_COUNT, STAGES } from "@/lib/constants";
-import { aditi, COLORS, items, projectItems, projects, projectStages } from "@/lib/mock";
+import { aditi, COLORS, items, projectItems, projectStages, studioProjects } from "@/lib/mock";
 import { currentStage } from "@/lib/progress";
 
 // Panel, DarkPanel and Avatar on /dev/components, with content from the Today and Front Row
 // mockups (Studio.dc.html:34-72 and 76-110, FrontRow.dc.html:33-80, StudioNav.dc.html:28-31)
 // and the Workbench side panels (Workbench.dc.html:82-98).
 
-const aditiProjects = projects
-  .filter((project) => project.owner_id === aditi.id)
+const aditiProjects = [...studioProjects]
   .sort((a, b) => a.sort_order - b.sort_order)
   .map((project) => {
     const current = currentStage(projectStages.filter((stage) => stage.project_id === project.id));
@@ -40,7 +39,7 @@ const aditiProjects = projects
 const referenceTotal = aditiProjects.reduce((sum, project) => sum + project.references, 0);
 
 const justSaved = [...items]
-  .filter((item) => item.palette.length > 0)
+  .filter((item) => item.owner_id === aditi.id && item.palette.length > 0)
   .sort((a, b) => b.created_at.localeCompare(a.created_at))
   .slice(0, 6);
 

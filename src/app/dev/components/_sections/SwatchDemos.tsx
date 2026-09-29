@@ -4,14 +4,14 @@ import { useId, useState } from "react";
 import { ColorDot } from "@/components/ui/ColorDot";
 import { NoteCard, SwatchCard } from "@/components/ui/SwatchCard";
 import { sourceCaption } from "@/lib/captions";
-import { COLORS, ID, items, projects } from "@/lib/mock";
+import { aditi, COLORS, ID, items, projects } from "@/lib/mock";
 import type { PaletteColor } from "@/lib/types";
 import { cardContent, MOCK_SCALE, PaletteStripes } from "./SwatchParts";
 
 // Interactive demos for SwatchSection: selection in the grid and on the cutting table, and
 // the color filter row. Card contents with no client code live in ./SwatchParts.
 
-const imageItems = items.filter((item) => item.kind === "image");
+const imageItems = items.filter((item) => item.owner_id === aditi.id && item.kind === "image");
 
 // Top to bottom, then left to right, so Tab and screen readers follow the table's reading
 // order rather than the order the items were saved in.

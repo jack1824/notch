@@ -3,7 +3,7 @@ import { Ruler } from "@/components/ui/Ruler";
 import { RulerDrawIn } from "@/components/ui/RulerDrawIn";
 import { SpecLabel } from "@/components/ui/SpecLabel";
 import { Tape } from "@/components/ui/Tape";
-import { projectStages, projects } from "@/lib/mock";
+import { projectStages, studioProjects } from "@/lib/mock";
 import { projectProgress } from "@/lib/progress";
 import { AnnotationDemo } from "./AnnotationDemo";
 
@@ -16,7 +16,7 @@ import { AnnotationDemo } from "./AnnotationDemo";
 // caption is the visible demo label; subject names the tape for screen readers.
 const TAPES = [
   { value: 0, caption: "a project just started", subject: "New project" },
-  ...[...projects]
+  ...[...studioProjects]
     .map((project) => ({
       value: projectProgress(projectStages.filter((stage) => stage.project_id === project.id)),
       caption: project.title,
