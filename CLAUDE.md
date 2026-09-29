@@ -60,6 +60,7 @@ before starting work, and tick off tasks there when they are done.
 | `docs/DATA_MODEL.md` | Supabase tables, storage buckets, RLS rules. |
 | `docs/mockups/` | The approved mockups as HTML. Source of truth for how screens look. |
 | `docs/project-brief.html` | Full product brief: strategy, all tools, roadmap. Context only. |
+| `docs/BRANCH_AI_PLAN.md` | Approved extension: branch-aware stages (B0, during M4–M6), the textile and fashion toolkits, Print Studio and the AI studio assistant (N1–N6, after M8). |
 
 ## Stack
 
@@ -245,7 +246,9 @@ Two skill sets live in `.agents/skills/` (linked into `.claude/skills/`, tracked
 - The Studio must never feel like homework. Saving takes one tap. Anything that needs
   maintenance gets automated or cut.
 - The Swatchbook is private by default.
-- AI does chores only (tagging, layout, background removal). It never generates design work.
+- AI helps students think and saves them time, but the design is always the student's, and
+  the process shows what AI helped with (docs/BRANCH_AI_PLAN.md §2, replacing "AI does chores
+  only"). It never generates design work; no image generation in v1.
 - Never use "NIFT" in branding or copy. Say "design students".
 
 ## Not in scope yet (do not build)
