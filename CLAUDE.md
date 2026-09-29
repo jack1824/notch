@@ -6,13 +6,32 @@
 
 Updated 2026-09-30.
 
-- **M0, project setup: done. M1, design system components: done.** `npm run build`,
-  `npm run lint` and `npm test` pass. Every component and state is on `/dev/components`
-  (development only).
-- **Now: M2, public pages** (homepage, portfolio, project page) on mock data.
+- **M0 and M1: done.** `npm run build`, `npm run lint` and `npm test` pass. Every component
+  and state is on `/dev/components` (development only).
+- **M2, public pages: in progress.** Done and committed: the mock data for all published
+  work (Aditi's four projects; Kabir, Meera and Rhea for the homepage; Rhea's portfolio is
+  dark), `src/lib/data/public.ts` (getPortfolio, getProjectPage, getShowcase, tested),
+  `src/components/portfolio/Picture.tsx`, `src/lib/contact.ts`. Built in parallel and NOT yet
+  checked or committed: the homepage (`src/components/marketing/*`, `src/app/(marketing)/page.tsx`,
+  `src/app/dev/page.tsx`), the motion preview (`src/components/motion/*`, `src/app/dev/motion`),
+  the portfolio (`src/components/portfolio/*`, `src/app/[username]/page.tsx`) and the project
+  page (`src/app/[username]/[project]/page.tsx`). The full spec each builder worked from is
+  in the workflow script `notch-m2-build-wf_2a6699d1-c47.js` under
+  `~/.claude/projects/-Users-arpitverma-Desktop-sideproject-toile/*/workflows/scripts/`.
+  Remaining for M2: finish anything missing from that spec, delete the scratch route
+  `src/app/dev/marketing-top`, check every page against `Main.dc.html`, `Portfolio.dc.html`
+  and `MobilePortfolio.dc.html` at 1440 and 390 (`scripts/cdp-shot.mjs`), run a review
+  (fidelity, accessibility, code, design rules, each finding re-verified), fix, commit in
+  logical steps, tick M2. Then M3.
+- **Browser checks:** `node scripts/cdp-shot.mjs <url> <width> <outPrefix> [#id | text=...]`
+  (screenshots, overflow check, console errors). Run `next dev` on a spare port if the
+  user's own dev server is not running; stop yours when done.
 - **Supabase:** the hosted project's keys are in `.env.local` (never print or commit them).
-  Used from M4. Docker and local Supabase are not needed. Cloudinary is not needed until M8.
+  Used from M4. `.mcp.json` (the user's Supabase MCP config) is deliberately untracked.
+  Docker and local Supabase are not needed. Cloudinary is not needed until M8.
 - **Open decisions:** where the Today "6 looks" count comes from (no column for it yet).
+  M2 left out links with nowhere to go: "See all work" (no graduate show index), "See
+  pricing" (no pricing page), footer "Privacy" (no privacy page).
 - **Known for later:** `@serwist/next` does not build with Turbopack (sort out in M5; it also
   pins a `browserslist` with a high npm audit advisory). `@imgly/background-removal` is AGPL:
   fine for the prototype, needs a license before brands pay. Validate student colors at the
