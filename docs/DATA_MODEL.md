@@ -37,6 +37,7 @@ app-level types in `src/lib/types.ts` on top of them.
 | `palette` | jsonb | `[{ "name": "Madder red", "hex": "#8E3328" }]` |
 | `template` | text | portfolio generator template, default `editorial` |
 | `due_date` | date null | |
+| `look_count` | int null | planned number of looks, shown on Today ("6 looks"); added at M3 |
 | `sort_order` | int | order on the portfolio |
 | `status` | text | `active`, `archived` |
 | `published_at` | timestamptz null | null = not published |

@@ -43,3 +43,29 @@ export function savedFromCaption({ source, source_label: label }: CaptionSource)
       return "Uploaded";
   }
 }
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/**
+ * The line under the title in the Swatchbook's detail panel: "Saved from your camera, Fort
+ * Kochi" (Swatchbook.dc.html:80). A sentence, so labels after "Uploaded" lose their capital.
+ */
+export function savedFromLine({ source, source_label: label }: CaptionSource): string {
+  const place = label ? `, ${label}` : "";
+  switch (source) {
+    case "pinterest":
+      return `Saved from Pinterest${place}`;
+    case "instagram":
+      return `Saved from Instagram${place}`;
+    case "camera":
+      return `Saved from your camera${place}`;
+    case "web":
+      return `Saved from a website${place}`;
+    case "share_sheet":
+      return label ? `Shared from ${label}` : "Saved from the share sheet";
+    case "upload":
+      return label ? `Uploaded, ${lowerFirst(label)}` : "Uploaded";
+  }
+}

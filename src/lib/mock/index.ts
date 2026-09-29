@@ -22,6 +22,7 @@ export { COLORS } from "./colors";
 export { SHOWCASE_ID } from "./showcase";
 export { PLACEHOLDER_GARMENT } from "./garments";
 export { monsoonLook3, techPacks } from "./tech-pack";
+export * as studioMock from "./studio";
 export { aditi };
 
 export const profiles: Profile[] = [aditi, ...showcaseProfiles];

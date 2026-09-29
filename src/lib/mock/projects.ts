@@ -17,8 +17,9 @@ import { ID, mockId } from "./ids";
 // marked done, so the project stays at stage 6.
 //
 // Reference counts on Today come from project_items (5, 2 and 2), not the mockups' 42, 28
-// and 11: only real numbers are shown. Progress (src/lib/progress.ts) is 78.6%, 50% and
-// 21.4%, within a point of the mockups' 78%, 50% and 22%.
+// and 11: only real numbers are shown. The look counts (6, 4, none) are the student's own
+// plan (look_count), as on Today in the mockup. Progress (src/lib/progress.ts) is 78.6%, 50%
+// and 21.4%, within a point of the mockups' 78%, 50% and 22%.
 
 export const projects: Project[] = [
   {
@@ -31,6 +32,7 @@ export const projects: Project[] = [
     palette: [C.madderRed, C.laterite, C.monsoonGrey, C.rawKhadi],
     template: "editorial",
     due_date: "2026-10-14",
+    look_count: 6,
     sort_order: 1,
     status: "active",
     published_at: "2026-09-12T11:00:00+05:30",
@@ -49,6 +51,7 @@ export const projects: Project[] = [
     palette: [C.turmeric, C.riceWhite, C.templeOchre, C.kumkum],
     template: "editorial",
     due_date: null,
+    look_count: 4,
     sort_order: 2,
     status: "active",
     published_at: null,
@@ -67,6 +70,7 @@ export const projects: Project[] = [
     palette: [C.indigo, C.fadedDenim, C.unbleached, C.rustThread],
     template: "editorial",
     due_date: null,
+    look_count: null,
     sort_order: 3,
     status: "active",
     published_at: null,

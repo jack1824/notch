@@ -71,6 +71,51 @@
   --shadow-card: 0 2px 6px rgb(23 24 31 / 0.08);
   --shadow-preview: 0 12px 32px rgb(23 24 31 / 0.18);
 
+  /* Enter and exit motion for dialogs, sheets, menus and toasts (M3): opacity and a short
+     move on the Notch ease, 150–240ms. Tailwind's own animations (spin, ping, pulse and
+     bounce) are removed: nothing bounces. The global reduced-motion rule makes these instant.
+     Use them with Radix data-state: data-[state=open]:animate-rise-in. */
+  --animate-*: initial;
+  --animate-fade-in: notch-fade-in 180ms var(--ease-notch);
+  --animate-fade-out: notch-fade-out 150ms var(--ease-notch) forwards;
+  --animate-rise-in: notch-rise-in 180ms var(--ease-notch);
+  --animate-sink-out: notch-sink-out 150ms var(--ease-notch) forwards;
+  --animate-sheet-up: notch-sheet-up 240ms var(--ease-notch);
+  --animate-sheet-down: notch-sheet-down 180ms var(--ease-notch) forwards;
+
+  @keyframes notch-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes notch-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes notch-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes notch-sink-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes notch-sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes notch-sheet-down {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
   /* Radius: pills use rounded-full (always available), panels and images are square. */
   --radius-command: 10px;
   --radius-nav: 8px;

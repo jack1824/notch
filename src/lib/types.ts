@@ -77,6 +77,11 @@ export interface Project {
   palette: PaletteColor[];
   template: TemplateId;
   due_date: DateString | null;
+  /**
+   * How many looks the collection plans, as the student sets it ("6 looks" on Today,
+   * Studio.dc.html:126). null leaves it out. Added at M3; DATA_MODEL had no column for it.
+   */
+  look_count: number | null;
   /** order on the portfolio */
   sort_order: number;
   status: ProjectStatus;

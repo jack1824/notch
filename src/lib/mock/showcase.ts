@@ -212,6 +212,7 @@ export const showcaseProjects: Project[] = SPECS.map((spec) => ({
   palette: spec.palette,
   template: "editorial",
   due_date: null,
+  look_count: null,
   sort_order: spec.sortOrder,
   status: spec.status,
   published_at: spec.publishedAt,
