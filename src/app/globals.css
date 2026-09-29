@@ -28,11 +28,14 @@
   --color-indigo-hover: var(--indigo-hover);
   --color-indigo-soft: var(--indigo-soft);
   --color-on-indigo: var(--on-indigo);
+  --color-on-ink: var(--on-ink);
 
   --color-tape: var(--tape);
   --color-note: var(--note);
 
   --color-accent: var(--accent);
+  /* Mixing in night only darkens, so on-accent text keeps its contrast on hover. */
+  --color-accent-hover: color-mix(in oklab, var(--accent), var(--night) 16%);
   --color-on-accent: var(--on-accent);
   --color-focus: var(--focus);
 

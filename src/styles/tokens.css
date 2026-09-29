@@ -35,6 +35,7 @@
   --indigo-hover: #1e2766;
   --indigo-soft: #dcdfee;
   --on-indigo: #ffffff; /* text on primary buttons */
+  --on-ink: #eff0eb; /* text on an ink fill: pressed chips, active segments, dark buttons */
 
   /* Progress and measurement ONLY */
   --tape: #e8b523;
@@ -78,6 +79,7 @@
   --indigo-hover: #bac2f6;
   --indigo-soft: #262b4d;
   --on-indigo: #15161c; /* white on #9aa6f2 is 2.3:1; this is 7.8:1 */
+  --on-ink: #15161c; /* ink is light here */
 
   --tape: #e8b523;
   --note: #3a3420;
@@ -106,6 +108,7 @@
   --indigo-hover: #bac2f6;
   --indigo-soft: #262b4d;
   --on-indigo: #15161c;
+  --on-ink: #17181f; /* ink is light here, so a pressed chip is a light pill with dark text */
   --focus: #9aa6f2;
 
   --dot: rgb(154 166 242 / 0.16);
