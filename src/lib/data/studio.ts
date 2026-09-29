@@ -692,6 +692,10 @@ export interface GeneratorView {
   hero: StudioPictureView | null;
   supporting: StudioPictureView[];
   owner: { fullName: string; discipline: string };
+  /** The public project page, where "Publish web portfolio" leads. */
+  publicHref: string;
+  /** What publishing still needs (a Brief and a Final look), as on the Workbench. */
+  missingToPublish: string[];
 }
 
 export async function getGenerator(projectId?: string | null): Promise<GeneratorView> {
@@ -718,6 +722,8 @@ export async function getGenerator(projectId?: string | null): Promise<Generator
     hero: files.find((file) => finalIds.includes(file.id)) ?? null,
     supporting: mood.slice(0, 2),
     owner: { fullName: OWNER.full_name, discipline: OWNER.discipline },
+    publicHref: `/${OWNER.username}/${project.slug}`,
+    missingToPublish: missingToPublish(stageViews(project.id, stagesOf(project.id))),
   };
 }
 
