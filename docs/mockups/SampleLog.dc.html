@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample Log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.chip{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;border:1px solid #C9CBC3;background:#F7F7F4;font-size:13px;color:#17181F}
+.chip-on{background:#17181F;color:#EFF0EB;border-color:#17181F}
+.card{background:#F7F7F4;border:1px solid #C9CBC3;display:flex;flex-direction:column}
+.card .img{height:150px}
+.card .b{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #DADBD5;font-size:14px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="samples" discipline="textile" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px 14px">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Every physical sample you've made, since first year</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Sample Log</h1>
+      </div>
+      <button type="button" class="btn-p">Log a sample</button>
+    </div>
+    <div style="display: flex; gap: 8px; padding: 0 28px 14px; border-bottom: 1px solid #C9CBC3; align-items: center">
+      <span class="chip chip-on">All techniques</span><span class="chip">Block print</span><span class="chip">Natural dye</span><span class="chip">Woven</span><span class="chip">Screen print</span><span class="chip">Embroidery</span>
+      <span style="width: 1px; height: 24px; background: #C9CBC3; margin: 0 6px"></span>
+      <span class="chip">Cotton</span><span class="chip">Silk</span><span class="chip">Khadi</span>
+      <span class="lbl" style="margin-left: auto">86 samples</span>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <div style="flex: 1; padding: 20px 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-content: start; min-width: 0">
+        <div class="card" style="outline: 2px solid #2E3A87; outline-offset: 2px"><div class="img" style="background: #8E3328"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Madder on khadi, test 4</span><span class="mono" style="font-size: 11px; color: #4A4D57">Block print  |  Natural dye</span></div></div>
+        <div class="card"><div class="img" style="background: #B7793F"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Laterite, kashish mordant</span><span class="mono" style="font-size: 11px; color: #4A4D57">Natural dye</span></div></div>
+        <div class="card"><div class="img" style="background: #2E3A87"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Indigo vat, 6 dips</span><span class="mono" style="font-size: 11px; color: #4A4D57">Natural dye  |  Resist</span></div></div>
+        <div class="card"><div class="img" style="background: repeating-linear-gradient(45deg, #D2B48C 0 6px, #C29E6E 6px 12px)"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Kora, 2/2 twill</span><span class="mono" style="font-size: 11px; color: #4A4D57">Woven  |  Handloom</span></div></div>
+        <div class="card"><div class="img" style="background: #6F7479"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Iron grey overprint</span><span class="mono" style="font-size: 11px; color: #4A4D57">Block print</span></div></div>
+        <div class="card"><div class="img" style="background: #C9A227"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Turmeric, alum mordant</span><span class="mono" style="font-size: 11px; color: #4A4D57">Natural dye</span></div></div>
+        <div class="card"><div class="img" style="background: repeating-linear-gradient(90deg, #2E3A87 0 10px, #E6DCC8 10px 14px)"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Warp stripe study</span><span class="mono" style="font-size: 11px; color: #4A4D57">Woven</span></div></div>
+        <div class="card"><div class="img" style="background: #E6DCC8"></div><div class="b"><span style="font-size: 14px; font-weight: 600">Kantha running stitch</span><span class="mono" style="font-size: 11px; color: #4A4D57">Embroidery</span></div></div>
+      </div>
+      <aside style="width: 340px; border-left: 1px solid #C9CBC3; background: #F7F7F4; padding: 20px; display: flex; flex-direction: column; gap: 10px; overflow: hidden" aria-label="Sample details">
+        <div style="height: 160px; background: #8E3328"></div>
+        <h2 class="serif" style="margin: 0; font-size: 28px; line-height: 1.05">Madder on khadi, test 4</h2>
+        <span class="lbl">Monsoon, reworked in khadi  |  Sampling stage</span>
+        <div style="display: flex; flex-direction: column" class="mono">
+          <div class="kv"><span style="color: #4A4D57">Fibre</span><span>Cotton khadi</span></div>
+          <div class="kv"><span style="color: #4A4D57">Yarn count</span><span>60s</span></div>
+          <div class="kv"><span style="color: #4A4D57">GSM</span><span>110</span></div>
+          <div class="kv"><span style="color: #4A4D57">Mordant</span><span>Alum, 10% WOF</span></div>
+          <div class="kv"><span style="color: #4A4D57">Dye</span><span>Madder root, 30% WOF</span></div>
+          <div class="kv"><span style="color: #4A4D57">Bath</span><span>60 min at 70 C</span></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 4px">
+          <span style="font-size: 14px; font-weight: 600">Wash test</span>
+          <div style="display: flex; gap: 6px"><span style="flex: 1; height: 28px; background: #8E3328"></span><span style="flex: 1; height: 28px; background: #9A4038"></span><span style="flex: 1; height: 28px; background: #A6524A"></span></div>
+          <span class="mono" style="font-size: 11px; color: #4A4D57">Before  |  after 3 washes  |  after 5 washes</span>
+          <span style="font-size: 13px; color: #4A4D57; line-height: 1.45">Noticeable fading after 3 washes. Next: try a tannin pre-mordant.</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

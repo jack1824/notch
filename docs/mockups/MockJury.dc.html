@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock Jury</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.btn-o{height:44px;padding:0 18px;border-radius:999px;border:1px solid #17181F;background:transparent;font-family:inherit;font-weight:600;font-size:14px;color:#17181F;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="workbench" discipline="textile" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px 16px; border-bottom: 1px solid #C9CBC3">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Monsoon, reworked in khadi  |  Assistant</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Mock Jury</h1>
+      </div>
+      <span class="mono" style="font-size: 12px; color: #4A4D57">Questions from your own project, easiest first</span>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <aside style="width: 300px; border-right: 1px solid #C9CBC3; padding: 16px; display: flex; flex-direction: column; gap: 4px" aria-label="Questions">
+        <sc-for list="{{qs}}" as="q" hint-placeholder-count="10">
+          <button type="button" onClick="{{q.pick}}" style="{{q.style}}">
+            <span class="mono" style="font-size: 11px; width: 22px; flex-shrink: 0">{{q.no}}</span>
+            <span style="font-size: 13px; line-height: 1.35; text-align: left">{{q.short}}</span>
+          </button>
+        </sc-for>
+      </aside>
+      <section style="flex: 1; padding: 36px 56px; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+        <span class="mono" style="font-size: 12px; color: #2E3A87">Question {{cur.no}} of 10  |  {{cur.level}}</span>
+        <h2 class="serif" style="margin: 0; font-size: 40px; line-height: 1.1; max-width: 760px">{{cur.text}}</h2>
+        <button type="button" onClick="{{toggleHint}}" style="align-self: flex-start; height: 36px; padding: 0; border: none; background: none; font-family: inherit; font-size: 14px; font-weight: 600; color: #2E3A87; cursor: pointer">{{hintLabel}}</button>
+        <sc-if value="{{hint}}" hint-placeholder-val="{{false}}">
+          <div style="padding: 12px 16px; border-left: 3px solid #E8B523; background: #F7F7F4; font-size: 14px; line-height: 1.55; color: #4A4D57; max-width: 760px">{{cur.covers}}</div>
+        </sc-if>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600; max-width: 760px">Your answer
+          <textarea rows="5" style="border: 1px solid #17181F; background: #F7F7F4; font-family: inherit; font-size: 15px; line-height: 1.55; padding: 12px; resize: none; color: #17181F">{{cur.answer}}</textarea>
+        </label>
+        <div style="display: flex; gap: 10px">
+          <button type="button" class="btn-p" onClick="{{getFeedback}}">Get feedback</button>
+          <button type="button" class="btn-o" onClick="{{next}}">Next question</button>
+        </div>
+        <sc-if value="{{fb}}" hint-placeholder-val="{{false}}">
+          <div style="background: #17181F; color: #EFF0EB; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+            <span style="font-size: 14px; font-weight: 600">Feedback</span>
+            <span style="font-size: 14px; line-height: 1.55; color: #D9DBE0">Strong: you named the artisans' role and a specific process change. Missing: you didn't say what you would do differently. Juries often follow up with that, so have one honest example ready.</span>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 3, hint: false, fb: false }; }
+  renderVals() {
+    const Q = [
+      ['Tell us about your collection in one minute.', 'Warm-up', 'Theme, inspiration, material and outcome in a few sentences.', ''],
+      ['Why khadi, and why this particular count?', 'Warm-up', 'The material choice tied to your concept, plus a practical reason.', ''],
+      ['Where did the palette come from?', 'Core', 'The laterite and monsoon references, and how you narrowed to four dyes.', ''],
+      ['How did working with the Bagru artisans change your designs?', 'Core', 'A concrete moment where their knowledge changed a decision; how you credited them; what you would do differently.', 'The printers showed me that my first motif was too fine for the dabu resist to hold, so I simplified the petals and increased spacing. I have credited each artisan in my sample book with their consent.'],
+      ['Your madder faded after three washes. How did you respond?', 'Core', 'The test results, what you tried next, and what you learned.', ''],
+      ['Who is this collection for, and where would it sell?', 'Core', 'A specific customer and price context.', ''],
+      ['How is this more than a surface print applied to a garment?', 'Hard', 'How the textile and the final product inform each other.', ''],
+      ['What makes this sustainable, honestly?', 'Hard', 'Real process choices, and where it still falls short.', ''],
+      ['Could this be produced at scale without losing the craft?', 'Hard', 'What would change at scale, and what must not.', ''],
+      ['If you started again, what would you change?', 'Hard', 'One honest decision you would revisit, and why.', '']
+    ];
+    const i = this.state.i;
+    const q = Q[i];
+    return {
+      cur: { no: i + 1, text: q[0], level: q[1], covers: q[2], answer: q[3] },
+      hint: this.state.hint, fb: this.state.fb && i === 3,
+      hintLabel: this.state.hint ? 'Hide what a good answer covers' : 'What does a good answer cover?',
+      toggleHint: () => this.setState({ hint: !this.state.hint }),
+      getFeedback: () => this.setState({ fb: true }),
+      next: () => this.setState({ i: (i + 1) % Q.length, hint: false, fb: false }),
+      qs: Q.map((x, k) => ({
+        no: String(k + 1).padStart(2, '0'), short: x[0],
+        pick: () => this.setState({ i: k, hint: false, fb: false }),
+        style: 'display: flex; gap: 8px; align-items: flex-start; padding: 10px; min-height: 44px; border: none; font-family: inherit; cursor: pointer; ' + (k === i ? 'background: #17181F; color: #EFF0EB' : (k < i ? 'background: transparent; color: #17181F' : 'background: transparent; color: #4A4D57'))
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

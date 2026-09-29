@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Range Planner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.btn-o{height:44px;padding:0 18px;border-radius:999px;border:1px solid #17181F;background:transparent;font-family:inherit;font-weight:600;font-size:14px;color:#17181F;cursor:pointer}
+.hd{font-size:13px;font-weight:600;color:#4A4D57;padding:0 0 6px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="range" discipline="fashion" accent="#2E3A87" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px 16px">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Indigo workwear, zero waste  |  Stage 5, Range plan</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Range Planner</h1>
+      </div>
+      <button type="button" class="btn-o">Make line-up</button>
+      <button type="button" class="btn-p" onClick="{{toggleCritic}}">{{criticLabel}}</button>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <div style="flex: 1; padding: 0 28px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+        <div style="display: grid; grid-template-columns: 70px repeat(5, minmax(0, 1fr)); gap: 8px; align-items: end">
+          <span></span><span class="hd">Top</span><span class="hd">Bottom</span><span class="hd">Dress</span><span class="hd">Outerwear</span><span class="hd">Accessory</span>
+        </div>
+        <sc-for list="{{looks}}" as="look" hint-placeholder-count="6">
+          <div style="display: grid; grid-template-columns: 70px repeat(5, minmax(0, 1fr)); gap: 8px">
+            <span style="display: flex; flex-direction: column; justify-content: center"><span class="serif" style="font-size: 26px; line-height: 1">{{look.no}}</span><span class="lbl">Look</span></span>
+            <sc-for list="{{look.cells}}" as="c" hint-placeholder-count="5">
+              <div style="{{c.box}}">
+                <sc-if value="{{c.filled}}" hint-placeholder-val="{{true}}">
+                  <svg viewBox="0 0 100 140" width="34" height="48" aria-hidden="true"><path d="{{c.d}}" fill="{{c.color}}" stroke="#17181F" stroke-width="1.5"></path></svg>
+                  <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; font-weight: 600">{{c.name}}</span><span class="mono" style="font-size: 10.5px; color: #4A4D57">{{c.meta}}</span></span>
+                </sc-if>
+                <sc-if value="{{c.empty}}" hint-placeholder-val="{{false}}">
+                  <span style="font-size: 20px; color: #9FA29A; width: 100%; text-align: center">+</span>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+        <div style="display: flex; gap: 16px; margin-top: auto; border-top: 1px solid #C9CBC3; padding-top: 14px">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Lengths</span><span class="mono" style="font-size: 12px">Hip 3  |  Knee 1  |  Ankle 5</span><span style="font-size: 12px; font-weight: 600; color: #8A5A00">Ankle dominates</span></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Colors</span><div style="display: flex; height: 16px"><span style="width: 58%; background: #2E3A87"></span><span style="width: 24%; background: #6C7FA8"></span><span style="width: 10%; background: #E8E4D8; border: 1px solid #C9CBC3"></span><span style="width: 8%; background: #9A4A26"></span></div><span class="mono" style="font-size: 11px; color: #4A4D57">Indigo 58%  |  Faded denim 24%  |  Unbleached 10%  |  Rust 8%</span></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Pieces</span><span class="mono" style="font-size: 12px">17 pieces across 6 looks</span><span style="font-size: 12px; font-weight: 600; color: #8A5A00">No outerwear in looks 1 to 3</span></div>
+        </div>
+      </div>
+      <sc-if value="{{critic}}" hint-placeholder-val="{{true}}">
+        <aside style="width: 340px; border-left: 1px solid #C9CBC3; background: #F7F7F4; padding: 20px; display: flex; flex-direction: column; gap: 12px" aria-label="Range Critic">
+          <div style="display: flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2 L17 2 L9 16 Z" fill="#2E3A87"></path></svg><h2 style="margin: 0; font-size: 16px; font-weight: 600">Range Critic</h2><span class="lbl" style="margin-left: auto">Assistant</span></div>
+          <span class="lbl" style="line-height: 1.5">Read your 6 looks and 11 sketches. These are observations to think about, not changes.</span>
+          <sc-for list="{{obs}}" as="o" hint-placeholder-count="4">
+            <div style="padding: 12px 0; border-top: 1px solid #C9CBC3; display: flex; flex-direction: column; gap: 6px">
+              <span class="mono" style="font-size: 11px; color: #2E3A87">{{o.area}}</span>
+              <span style="font-size: 14px; line-height: 1.5">{{o.text}}</span>
+              <span style="display: flex; gap: 12px"><button type="button" style="height: 36px; padding: 0; border: none; background: none; font-family: inherit; font-size: 13px; font-weight: 600; color: #2E3A87; cursor: pointer">Add to stage notes</button><button type="button" style="height: 36px; padding: 0; border: none; background: none; font-family: inherit; font-size: 13px; color: #4A4D57; cursor: pointer">Dismiss</button></span>
+            </div>
+          </sc-for>
+          <span class="mono" style="font-size: 11px; color: #62656F; margin-top: auto">Logged in this project's AI log</span>
+        </aside>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { critic: true }; }
+  renderVals() {
+    const D = {
+      top: 'M30 14 L50 22 L70 14 L88 28 L80 50 L72 44 L72 112 L28 112 L28 44 L20 50 L12 28 Z',
+      bottom: 'M28 8 L72 8 L78 132 L56 132 L50 44 L44 132 L22 132 Z',
+      dress: 'M38 8 Q50 16 62 8 L74 14 L84 40 L74 44 L68 32 L70 58 L88 132 L12 132 L30 58 L32 32 L26 44 L16 40 L26 14 Z',
+      outer: 'M36 10 L50 20 L64 10 L82 18 L90 92 L76 94 L72 52 L72 130 L28 130 L28 52 L24 94 L10 92 L18 18 Z',
+      acc: 'M24 50 L76 50 L80 120 L20 120 Z M38 50 Q38 26 50 26 Q62 26 62 50'
+    };
+    const IND = '#2E3A87', DEN = '#6C7FA8', UNB = '#E8E4D8', RUST = '#9A4A26';
+    const L = [
+      [['Boxy shirt', 'Hip  |  Denim 10oz', IND], ['Wide trouser', 'Ankle  |  Denim', DEN], null, null, null],
+      [['Work tunic', 'Hip  |  Denim', DEN], ['Cargo trouser', 'Ankle  |  Denim', IND], null, null, ['Tool bag', 'Offcuts', RUST]],
+      [null, ['Wide trouser', 'Ankle  |  Denim', IND], ['Apron dress', 'Knee  |  Denim', IND], null, null],
+      [['Boxy shirt', 'Hip  |  Chambray', DEN], ['Carpenter pant', 'Ankle  |  Denim', IND], null, ['Chore coat', 'Hip  |  Denim', IND], null],
+      [['Overshirt', 'Hip  |  Unbleached', UNB], ['Wide trouser', 'Ankle  |  Denim', IND], null, ['Field jacket', 'Hip  |  Denim', IND], null],
+      [null, ['Coverall', 'Ankle  |  Denim', IND], null, ['Chore coat', 'Hip  |  Rust stitch', RUST], ['Tool bag', 'Offcuts', DEN]]
+    ];
+    const kinds = ['top', 'bottom', 'dress', 'outer', 'acc'];
+    const looks = L.map((row, i) => ({
+      no: String(i + 1),
+      cells: row.map((c, k) => c ? {
+        filled: true, empty: false, name: c[0], meta: c[1], color: c[2], d: D[kinds[k]],
+        box: 'height: 66px; display: flex; align-items: center; gap: 10px; padding: 8px; background: #F7F7F4; border: 1px solid #C9CBC3; overflow: hidden'
+      } : {
+        filled: false, empty: true,
+        box: 'height: 66px; display: flex; align-items: center; padding: 8px; border: 1px dashed #C9CBC3'
+      })
+    }));
+    return {
+      looks,
+      critic: this.state.critic,
+      criticLabel: this.state.critic ? 'Hide Range Critic' : 'Ask the Range Critic',
+      toggleCritic: () => this.setState({ critic: !this.state.critic }),
+      obs: [
+        { area: 'Silhouette', text: 'Five of six looks end at the ankle. Is that rhythm intentional, or could one look break it?' },
+        { area: 'Color', text: 'Unbleached appears only in look 5. Could it return once more so it reads as part of the story?' },
+        { area: 'Gaps', text: 'Looks 1 to 3 have no outer layer. For workwear, what would a real worker put on top?' },
+        { area: 'Zero waste', text: 'The pattern logic is clearest in looks 2 and 4. How will the jury see it in the others?' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

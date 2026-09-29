@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Craft study</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.panel{background:#F7F7F4;border:1px solid #C9CBC3}
+.btn-o{height:44px;padding:0 18px;border-radius:999px;border:1px solid #17181F;background:transparent;font-family:inherit;font-weight:600;font-size:14px;color:#17181F;cursor:pointer}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.tab{height:40px;padding:0 14px;border:none;border-bottom:2px solid transparent;background:transparent;font-family:inherit;font-size:14px;color:#4A4D57}
+.step{display:flex;gap:14px;padding:12px 0;border-top:1px solid #C9CBC3}
+.ph{width:88px;height:66px;flex-shrink:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="crafts" discipline="textile" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: flex-end; gap: 12px; padding: 22px 28px 0">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Craft study  |  Linked to Monsoon, Research and craft study stage</span>
+        <h1 class="serif" style="margin: 0; font-size: 44px; line-height: 1">Dabu mud-resist printing, Bagru</h1>
+        <span class="mono" style="font-size: 12px; color: #4A4D57">Rajasthan  |  Visited [date]  |  3 artisans</span>
+      </div>
+      <button type="button" class="btn-o">Add to portfolio as a chapter</button>
+      <button type="button" class="btn-p">Add a step</button>
+    </div>
+    <nav style="display: flex; gap: 4px; padding: 12px 28px 0; border-bottom: 1px solid #C9CBC3" aria-label="Sections">
+      <button type="button" class="tab" style="color: #17181F; font-weight: 600; border-bottom-color: #17181F">Process</button>
+      <button type="button" class="tab">Artisans</button>
+      <button type="button" class="tab">Tools and materials</button>
+      <button type="button" class="tab">Motifs</button>
+      <button type="button" class="tab">Design interventions</button>
+    </nav>
+    <div style="flex: 1; display: flex; gap: 20px; padding: 20px 28px; min-height: 0">
+      <section style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+        <div class="step"><span class="mono" style="font-size: 12px; color: #2E3A87; width: 24px">01</span><span class="ph" style="background: #E6DCC8"></span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Preparing the cloth</span><span style="font-size: 14px; color: #4A4D57; line-height: 1.5">[Notes from the visit: washing, softening and pre-treatment, as explained by the artisans]</span></span></div>
+        <div class="step"><span class="mono" style="font-size: 12px; color: #2E3A87; width: 24px">02</span><span class="ph" style="background: #3B3F43"></span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Printing the outline</span><span style="font-size: 14px; color: #4A4D57; line-height: 1.5">[Notes: which blocks, colors, and order of printing]</span></span></div>
+        <div class="step"><span class="mono" style="font-size: 12px; color: #2E3A87; width: 24px">03</span><span class="ph" style="background: #8E6E4E"></span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Applying the dabu resist</span><span style="font-size: 14px; color: #4A4D57; line-height: 1.5">[Notes: how the mud paste is prepared and applied, and why]</span></span></div>
+        <div class="step"><span class="mono" style="font-size: 12px; color: #2E3A87; width: 24px">04</span><span class="ph" style="background: #2E3A87"></span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Dyeing</span><span style="font-size: 14px; color: #4A4D57; line-height: 1.5">[Notes: dye, number of dips, drying between dips]</span></span></div>
+        <div class="step" style="border-bottom: 1px solid #C9CBC3"><span class="mono" style="font-size: 12px; color: #2E3A87; width: 24px">05</span><span class="ph" style="background: #D2B48C"></span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Washing and finishing</span><span style="font-size: 14px; color: #4A4D57; line-height: 1.5">[Notes: washing off the resist, sun drying]</span></span></div>
+        <div style="margin-top: 14px; padding: 12px 14px; border-left: 3px solid #E8B523; background: #F7F7F4; font-size: 13px; color: #4A4D57; line-height: 1.5">Write what the artisans told you, in their words where you can. The Assistant can help structure notes, but it will never fill in motif meanings or process details for you.</div>
+      </section>
+      <aside style="width: 340px; display: flex; flex-direction: column; gap: 14px">
+        <section class="panel" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">Artisans</h2>
+          <div style="display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #C9CBC3"><span style="width: 36px; height: 36px; border-radius: 50%; background: #8E6E4E; flex-shrink: 0"></span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">[Artisan name]</span><span class="lbl">Master printer</span></span><span style="font-size: 12px; font-weight: 600; color: #2F6B3A">Consent given</span></div>
+          <div style="display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #C9CBC3"><span style="width: 36px; height: 36px; border-radius: 50%; background: #5A5046; flex-shrink: 0"></span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">[Artisan name]</span><span class="lbl">Dyer</span></span><span style="font-size: 12px; font-weight: 600; color: #2F6B3A">Consent given</span></div>
+          <div style="display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #C9CBC3"><span style="width: 36px; height: 36px; border-radius: 50%; background: #C9CBC3; flex-shrink: 0"></span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">[Artisan name]</span><span class="lbl">Block carver</span></span><span style="font-size: 12px; font-weight: 600; color: #8A5A00">No consent yet</span></div>
+          <span class="lbl" style="line-height: 1.45">Artisans without recorded consent are never shown on your public portfolio.</span>
+        </section>
+        <section class="panel" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">Motifs recorded</h2>
+          <div style="display: flex; gap: 8px"><span style="width: 64px; height: 64px; background: #3B3F43"></span><span style="width: 64px; height: 64px; background: #8E3328"></span><span style="width: 64px; height: 64px; background: #2E3A87"></span></div>
+          <span style="font-size: 14px">Meaning: <span style="color: #4A4D57">[as told by the artisan]</span></span>
+          <a href="RepeatMaker.dc.html" style="font-size: 14px; font-weight: 600">Trace a motif for your own work</a>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

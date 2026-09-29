@@ -10,7 +10,8 @@ Updated 2026-09-30.
   pages (/, /aditirao, /aditirao/monsoon-reworked-in-khadi, /rheadsouza for the dark theme)
   run on mock data through `src/lib/data/public.ts`. Development pages: `/dev`,
   `/dev/components`, `/dev/motion` (404 in production unless NOTCH_DEV_PAGES=1).
-- **Next: M3, Studio and tools UI on mock data** (docs/BUILD_PLAN.md). Pattern that worked:
+- **In progress: M3, Studio and tools UI on mock data.** Then **B0** (branch-aware stages,
+  docs/BRANCH_AI_PLAN.md), then M4. Build B0 only after the user says go. Pattern that worked:
   read the mockups, put shared data and helpers in place first, build in parallel with each
   builder owning its files (exact mockup references in every prompt), check in the browser,
   run a review with a skeptical verifier per finding, fix by area, commit, tick, push to
@@ -60,7 +61,7 @@ before starting work, and tick off tasks there when they are done.
 | `docs/DATA_MODEL.md` | Supabase tables, storage buckets, RLS rules. |
 | `docs/mockups/` | The approved mockups as HTML. Source of truth for how screens look. |
 | `docs/project-brief.html` | Full product brief: strategy, all tools, roadmap. Context only. |
-| `docs/BRANCH_AI_PLAN.md` | Approved extension: branch-aware stages (B0, during M4–M6), the textile and fashion toolkits, Print Studio and the AI studio assistant (N1–N6, after M8). |
+| `docs/BRANCH_AI_PLAN.md` | Approved extension: branch-aware stages (B0, between M3 and M4), the textile and fashion toolkits, Print Studio and the AI studio assistant (N1–N6, after M8). |
 
 ## Stack
 
@@ -78,6 +79,12 @@ before starting work, and tick off tasks there when they are done.
 - `vitest` (dev only) for unit tests of pure helpers in `src/lib`
 - Node 22+ (`engines` in package.json)
 - Deploy on Vercel
+- From N3 (docs/BRANCH_AI_PLAN.md §7): the Claude API from server routes only
+  (`src/app/api/ai/<capability>/route.ts`). Env: `ANTHROPIC_API_KEY` (server only, never
+  `NEXT_PUBLIC_`), `ANTHROPIC_MODEL` (the model id; never hardcode one, check Anthropic's
+  current docs when N3 starts), `AI_MONTHLY_FREE_ACTIONS` (per-student monthly allowance,
+  set after cost testing). An Anthropic SDK package is not in this list yet: ask before
+  adding it.
 
 ## Commands
 
@@ -249,12 +256,37 @@ Two skill sets live in `.agents/skills/` (linked into `.claude/skills/`, tracked
 - AI helps students think and saves them time, but the design is always the student's, and
   the process shows what AI helped with (docs/BRANCH_AI_PLAN.md §2, replacing "AI does chores
   only"). It never generates design work; no image generation in v1.
+- The AI studio assistant's principles (docs/BRANCH_AI_PLAN.md §7.1), in every system prompt:
+  1. The student is the designer. Offer questions, observations, checks and drafts for the
+     student to edit. Never produce finished design work.
+  2. Ground answers in the student's own material (references, sketches, notes, brief)
+     whenever possible.
+  3. Factual claims about crafts, history and techniques cite a source. Without a reliable
+     source, say so plainly instead of guessing.
+  4. Be specific and brief, like a good studio tutor: direct, kind, practical.
+  5. Respect cultural context: credit crafts and artisans correctly; never invent the
+     meaning of a motif.
+  6. Output structured JSON matching the capability's schema so the UI can render it.
+- Everything AI produced is labeled "Assistant", stays editable, and is logged in
+  `ai_actions`; the student decides whether the AI log shows on the public portfolio.
 - Never use "NIFT" in branding or copy. Say "design students".
 
 ## Not in scope yet (do not build)
 
-Brand side (search, shortlists, job posts, billing), freelance briefs, the browser
-extension, Pinterest import, AI auto-tagging, visual similarity search, reel generator,
-print-on-mockup, swatch digitizer, virtual exhibition, QR cards, line-up generator,
-3D garment viewer and AR, Someday / Calendar / Opportunities / Material library /
-Collaborators full pages (sidebar links can point to a "coming soon" state).
+Planned, but only in its own milestone (docs/BRANCH_AI_PLAN.md, B0 then N1–N6 after M8; do
+not start N1–N6 before the core loop is done unless the user says so): branch-aware stages
+and disciplines (B0), the textile toolkit (Repeat Maker, Colorway Studio, Weave Draft Studio,
+Sample Log, Craft Cluster Documenter, Motif Tracer), the fashion toolkit (Research Boards,
+Croqui Library, Range Planner, line-up generator, Fabric and Trims Tracker, Fit Log), Print
+Studio (preflight, export presets, print partner handoff) and the AI studio assistant with
+its AI log.
+
+Out of scope entirely for now: AI image generation (v1 has none), branches other than
+Fashion Design and Textile Design (Fashion Communication, Accessory, Apparel Production,
+Knitwear, Leather, Fashion Interiors: the structure must allow them, but no templates or
+tools yet), in-app print ordering and payments, the brand side (search, shortlists, job
+posts, billing), freelance briefs, the browser extension, Pinterest import, visual
+similarity search, the reel generator, print-on-mockup, the swatch digitizer, the virtual
+exhibition, QR cards, the 3D garment viewer and AR, and full Someday / Calendar /
+Opportunities / Material library / Collaborators pages (sidebar links point to a "coming
+soon" state).

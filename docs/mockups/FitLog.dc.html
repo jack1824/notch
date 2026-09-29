@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fit Log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.pin{position:absolute;width:24px;height:24px;border-radius:50%;background:#E8B523;color:#17181F;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="fit" discipline="fashion" accent="#2E3A87" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px 16px; border-bottom: 1px solid #C9CBC3">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Indigo workwear, zero waste  |  Stage 7, Pattern, toile and fit</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Fit Log</h1>
+      </div>
+      <button type="button" class="btn-p">Log fitting {{nextFit}}</button>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <aside style="width: 180px; border-right: 1px solid #C9CBC3; padding: 18px; display: flex; flex-direction: column; gap: 6px" aria-label="Looks">
+        <span style="font-size: 14px; font-weight: 600; padding-bottom: 6px">Looks</span>
+        <span style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; color: #4A4D57">Look 1  <span class="mono" style="margin-left: auto; font-size: 11px">2 fits</span></span>
+        <span style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; color: #4A4D57">Look 2  <span class="mono" style="margin-left: auto; font-size: 11px">3 fits</span></span>
+        <span style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; color: #4A4D57">Look 3  <span class="mono" style="margin-left: auto; font-size: 11px">1 fit</span></span>
+        <span style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; background: #17181F; color: #EFF0EB; font-weight: 600">Look 4  <span class="mono" style="margin-left: auto; font-size: 11px">3 fits</span></span>
+        <span style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; color: #4A4D57">Look 5  <span class="mono" style="margin-left: auto; font-size: 11px">2 fits</span></span>
+        <span style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; color: #4A4D57">Look 6  <span class="mono" style="margin-left: auto; font-size: 11px">0 fits</span></span>
+      </aside>
+      <div style="flex: 1; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <h2 class="serif" style="margin: 0; font-size: 30px; line-height: 1; flex: 1">Look 4, chore coat</h2>
+          <span class="lbl">Compare fit 1 with</span>
+          <div style="display: flex; gap: 6px">
+            <sc-for list="{{fits}}" as="f" hint-placeholder-count="2">
+              <button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.name}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; gap: 16px; flex: 1; min-height: 0">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+            <div style="flex: 1; background: #2A2B31; position: relative; display: flex; align-items: center; justify-content: center">
+              <svg viewBox="0 0 100 140" width="220" height="308" aria-hidden="true"><path d="M34 10 L50 20 L66 10 L86 20 L94 96 L78 98 L73 54 L75 132 L25 132 L27 54 L22 98 L6 96 L14 20 Z" fill="#3E4A8C" stroke="#9AA6F2" stroke-width=".8"></path></svg>
+              <span class="pin" style="left: 38%; top: 22%">1</span>
+              <span class="pin" style="left: 22%; top: 50%">2</span>
+              <span class="pin" style="left: 60%; top: 78%">3</span>
+              <span style="position: absolute; left: 12px; top: 12px; font-size: 12px; color: #BFC1C8">[Fitting photo, front]</span>
+            </div>
+            <span style="font-size: 14px; font-weight: 600">Fit 1  <span class="mono" style="font-size: 12px; color: #4A4D57; font-weight: 400">Muslin toile  |  [date]</span></span>
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+            <div style="flex: 1; background: #2A2B31; position: relative; display: flex; align-items: center; justify-content: center">
+              <svg viewBox="0 0 100 140" width="220" height="308" aria-hidden="true"><path d="{{shape}}" fill="#2E3A87" stroke="#9AA6F2" stroke-width=".8"></path></svg>
+              <span style="position: absolute; left: 12px; top: 12px; font-size: 12px; color: #BFC1C8">[Fitting photo, front]</span>
+            </div>
+            <span style="font-size: 14px; font-weight: 600">{{cur.name}}  <span class="mono" style="font-size: 12px; color: #4A4D57; font-weight: 400">{{cur.meta}}</span></span>
+          </div>
+        </div>
+      </div>
+      <aside style="width: 330px; border-left: 1px solid #C9CBC3; background: #F7F7F4; padding: 20px; display: flex; flex-direction: column; gap: 12px" aria-label="Fitting notes">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">Fit 1 issues</h2>
+        <div style="display: flex; gap: 10px; font-size: 14px; line-height: 1.45"><span class="pin" style="position: static; flex-shrink: 0">1</span>Shoulder too wide, drops 3 cm past the shoulder point</div>
+        <div style="display: flex; gap: 10px; font-size: 14px; line-height: 1.45"><span class="pin" style="position: static; flex-shrink: 0">2</span>Sleeve twists forward at the elbow</div>
+        <div style="display: flex; gap: 10px; font-size: 14px; line-height: 1.45"><span class="pin" style="position: static; flex-shrink: 0">3</span>Pocket placement too low to reach tools</div>
+        <h2 style="margin: 10px 0 0; font-size: 16px; font-weight: 600; border-top: 1px solid #C9CBC3; padding-top: 14px">Changes in {{cur.name}}</h2>
+        <sc-for list="{{cur.changes}}" as="c" hint-placeholder-count="3">
+          <span style="font-size: 14px; line-height: 1.45; padding-left: 12px; border-left: 2px solid #2E3A87">{{c}}</span>
+        </sc-for>
+        <span class="lbl" style="margin-top: auto; line-height: 1.5">This log can appear on your portfolio as a Development chapter. Recruiters read it as proof of how you solve fit problems.</span>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { fit: 3 }; }
+  renderVals() {
+    const F = {
+      2: { name: 'Fit 2', meta: 'Muslin toile  |  [date]', shape: 'M35 10 L50 20 L65 10 L84 20 L92 96 L77 98 L72 54 L74 132 L26 132 L28 54 L23 98 L8 96 L16 20 Z',
+        changes: ['Shoulder reduced by 2 cm each side', 'Sleeve rotated 1.5 cm forward at the cap', 'Pocket raised 4 cm'] },
+      3: { name: 'Fit 3', meta: 'Denim sample  |  [date]', shape: 'M36 10 L50 20 L64 10 L82 18 L90 94 L76 96 L72 52 L72 130 L28 130 L28 52 L24 96 L10 94 L18 18 Z',
+        changes: ['Shoulder now sits on the shoulder point', 'Sleeve hangs straight; twist resolved', 'Final pocket position approved for tool reach'] }
+    };
+    const cur = F[this.state.fit];
+    const on = 'height: 40px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; background: #17181F; color: #EFF0EB; border: 1px solid #17181F; font-weight: 600';
+    const off = 'height: 40px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; background: #F7F7F4; color: #17181F; border: 1px solid #C9CBC3';
+    return {
+      cur, shape: cur.shape, nextFit: '4',
+      fits: [2, 3].map(n => ({ name: 'Fit ' + n, pick: () => this.setState({ fit: n }), style: n === this.state.fit ? on : off }))
+    };
+  }
+}
+</script>
+</body>
+</html>

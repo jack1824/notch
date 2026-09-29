@@ -18,6 +18,12 @@ for layout, sizes, colors and copy. They are NOT app code.
 | TechPack.dc.html | Tech pack builder | 1440 x 960 |
 | MobileCapture.dc.html | Save to Notch share sheet | 390 x 844 |
 
+The v2 set for docs/BRANCH_AI_PLAN.md (branch toolkits, the AI assistant, Print Studio) is
+listed in `README-v2.md`: Assistant, Colorways, CraftDoc, FitLog, MockJury, Onboarding,
+PrintStudio, RangePlanner, RepeatMaker, SampleLog, WeaveStudio. Its branch-aware sidebar is
+`StudioNav-v2.dc.html` for now: it replaces `StudioNav.dc.html` in B0, when the sidebar
+becomes branch-aware (M3 is built on the first one).
+
 ## How to read them
 
 - They use a design-canvas runtime (`support.js`, not included), so they will not render

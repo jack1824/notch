@@ -8,6 +8,9 @@ Rules:
 - A milestone is done when every task is ticked, `npm run build` passes, and its
   acceptance criteria are checked on desktop and at 390px wide.
 - Screens are built with mock data first (M1–M3), then wired to Supabase (M4–M7).
+- B0 (branch-aware stages) and N1–N6 (branch toolkits, AI studio assistant, Print Studio)
+  come from `docs/BRANCH_AI_PLAN.md`, which has the full spec. B0 sits between M3 and M4;
+  N1–N6 come after M8. Do not start N1–N6 before the core loop is done unless asked.
 
 ---
 
@@ -70,11 +73,43 @@ horizontal overflow from 320 to 1440.
 
 **Accept:** the whole mock UI is clickable end to end with mock data. This is the version to show students in interviews.
 
+## B0: Branch-aware core (docs/BRANCH_AI_PLAN.md §3)
+
+Placed here, between M3 and M4 (proposed 2026-09-30, to confirm): no migrations exist yet, so the first
+`profiles` (M4) and `project_stages` (M6) migrations are written branch-aware from the
+start and never migrated twice; and M3 finishes first on the approved seven-stage
+mockups, so the Studio build is not reshaped halfway. B0 does the code on mock data; its
+two database items land in the M4 and M6 migrations and are ticked there.
+
+- [ ] Discipline templates in `src/lib/disciplines/` (fashion-design.ts, textile-design.ts,
+  index.ts), exactly as the tables in BRANCH_AI_PLAN.md §3, plus the current seven stages as
+  a `general` template for branches without a template yet
+- [ ] Flexible stages in types and helpers: stage keys are strings, labels come from the
+  project's stage rows, custom and skipped stages; progress = (completed + current
+  checklist share) / non-skipped stages
+- [ ] Workbench stage track and stage panel render any number of stages
+- [ ] Portfolio chapter nav and chapters use the project's stage labels, numbered 01 to N,
+  skipped stages hidden
+- [ ] Sidebar from the v2 `StudioNav.dc.html` (discipline line, branch tools, shared tools;
+  unbuilt tools open coming-soon pages), which replaces the first StudioNav mockup
+- [ ] Mock data to the v2 personas (docs/mockups/README-v2.md): Aditi Rao is Textile Design
+  and Monsoon moves to the Textile template (8 stages, as Assistant.dc.html); Kabir Menon is
+  Fashion Design with Indigo workwear on the Fashion template (9 stages); other branches'
+  projects (Meera's knitwear) stay on `general`. The public Monsoon page then shows the
+  Textile chapters
+- [ ] Onboarding discipline step (UI on mock data; saved from M4)
+- [ ] `profiles.discipline` designed as a key with a label registry (migrated in M4)
+- [ ] `project_stages` designed flexible: free-text key, `label`, `is_custom`, `skipped_at`
+  (migrated in M6)
+
+**Accept:** a Fashion Design and a Textile Design project each show their own stages on the
+Workbench and their public page, and nothing assumes seven.
+
 ## M4: Auth and profiles
 
-- [ ] Migration: `profiles` + RLS
+- [ ] Migration: `profiles` + RLS, with `discipline` (key, default `fashion_design`) from B0
 - [ ] `/login` with magic link and Google
-- [ ] Onboarding: name, username, discipline, year, city
+- [ ] Onboarding: name, username, discipline (the B0 step), year, city
 - [ ] `/studio` protected by `src/proxy.ts` (Next 16 renamed middleware to proxy)
 - [ ] Public portfolio reads the real profile
 
@@ -97,8 +132,10 @@ horizontal overflow from 320 to 1440.
 
 ## M6: Workbench and publish
 
-- [ ] Migrations: `projects`, `project_stages`, `project_items`, `tech_packs` + RLS
-- [ ] Create project (7 stages created automatically), edit title, color, due date
+- [ ] Migrations: `projects` (with `discipline` and `show_ai_log`), `project_stages` (flexible,
+  from B0), `project_items`, `tech_packs` + RLS
+- [ ] Create project (copies the discipline's stage template into `project_stages`), edit
+  title, color, due date
 - [ ] Stage content: text, images from upload or Swatchbook, mark stage done, checklist
 - [ ] Drag Swatchbook items onto a project (sidebar drop target and references strip)
 - [ ] Tech pack builder saves to `tech_packs`
@@ -131,10 +168,60 @@ horizontal overflow from 320 to 1440.
 
 ---
 
+## N1–N6: Branch toolkits, AI assistant, Print Studio (after M8)
+
+Full spec, routes and data in `docs/BRANCH_AI_PLAN.md` (§4–8), `docs/SCREENS.md` (§13–27)
+and `docs/DATA_MODEL.md`. Mockups: the v2 set in `docs/mockups/` (README-v2.md); screens
+without one follow `docs/DESIGN_SYSTEM.md` and reuse the existing components. If time runs short, protect the minimum: Repeat Maker with
+preflight, Range Planner, Brief Decoder, Mock Jury and the AI log.
+
+### N1: Branch foundation (2 weeks)
+
+- [ ] Discipline-specific sidebar tools and stage tools
+- [ ] Assistant drawer shell (no AI yet), stage checklists from templates
+- [ ] Settings: change discipline, edit stages (rename, skip, reorder, add)
+
+### N2: Textile toolkit v1 (3 weeks)
+
+- [ ] Repeat Maker with edge check and real-size export
+- [ ] Preflight library for fabric prints (`src/lib/preflight/`, BRANCH_AI_PLAN.md §6.1)
+- [ ] Colorway Studio
+- [ ] Sample Log
+
+### N3: AI assistant v1 (3 weeks)
+
+- [ ] AI server routes, model from env (`ANTHROPIC_MODEL`, checked against Anthropic's
+  current docs), quotas, caching, rate limits
+- [ ] `ai_actions` log, AI log tab, "How AI was used" on the portfolio
+- [ ] brief_decoder, research_partner (with sources and themes), writing, mock_jury
+
+**Test with Fashion Design and Textile Design students in Chennai here, before N4.**
+
+### N4: Fashion Design toolkit (3 weeks)
+
+- [ ] Range Planner, Line-up Generator, Fabric and Trims Tracker, Fit Log, Croqui Library
+- [ ] range_critic, technical_checker (FD), provocations
+
+### N5: Textile toolkit v2 (2–3 weeks)
+
+- [ ] Weave Draft Studio with WIF export
+- [ ] Craft Cluster Documenter with consent handling
+- [ ] Motif Tracer (a vectorizing library is a dependency: ask first)
+- [ ] technical_checker (TD)
+
+### N6: Print Studio (2 weeks)
+
+- [ ] Paper preflight and all export presets
+- [ ] Print partners table and handoff flow
+- [ ] Chennai pilot partners added
+
+---
+
 ## After this plan (not now)
 
 Brand side (search, shortlists, posts, pricing), reel generator, mood board maker,
-link-in-bio page, QR cards, line-up generator, Pinterest import, browser extension,
-AI tagging and visual search (CLIP + pgvector), 3D garment viewer and AR,
-print-on-mockup, swatch digitizer, virtual exhibition, Someday, Calendar, Opportunities,
-Material library, Collaborators. Full list and order in `docs/project-brief.html`.
+link-in-bio page, QR cards, Pinterest import, browser extension, AI image generation,
+visual search (CLIP + pgvector), 3D garment viewer and AR, print-on-mockup, swatch
+digitizer, virtual exhibition, in-app print ordering, branches beyond Fashion Design and
+Textile Design, Someday, Calendar, Opportunities, Material library, Collaborators. Full
+list and order in `docs/project-brief.html`.

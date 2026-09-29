@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Repeat Maker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.btn-o{height:44px;padding:0 18px;border-radius:999px;border:1px solid #17181F;background:transparent;font-family:inherit;font-weight:600;font-size:14px;color:#17181F;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="repeat" discipline="textile" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px; border-bottom: 1px solid #C9CBC3">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Monsoon, reworked in khadi  |  Stage 5, Repeats, colorways and weaves</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Repeat Maker</h1>
+      </div>
+      <a href="Colorways.dc.html" class="btn-o" style="display: inline-flex; align-items: center">Make colorways</a>
+      <a href="PrintStudio.dc.html" class="btn-p" style="display: inline-flex; align-items: center">Export for printing</a>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <aside style="width: 200px; border-right: 1px solid #C9CBC3; padding: 20px; display: flex; flex-direction: column; gap: 12px" aria-label="Motif">
+        <span style="font-size: 14px; font-weight: 600">Motif</span>
+        <div style="height: 150px; background: #E6DCC8; border: 1px solid #C9CBC3; display: flex; align-items: center; justify-content: center">
+          <svg viewBox="0 0 100 100" width="120" height="120" aria-hidden="true">
+            <g fill="#8E3328"><ellipse cx="50" cy="31" rx="6" ry="14"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(45 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(90 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(135 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(180 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(225 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(270 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(315 50 50)"></ellipse></g>
+            <circle cx="50" cy="50" r="7" fill="#E6DCC8"></circle>
+            <path d="M66 66 Q84 70 92 92 Q72 86 66 66 Z" fill="#6F7479"></path>
+          </svg>
+        </div>
+        <span class="lbl">Traced from a Bagru block, in Motif Tracer</span>
+        <button type="button" class="btn-o" style="height: 40px; font-size: 13px">Replace motif</button>
+        <span style="font-size: 14px; font-weight: 600; padding-top: 10px">Background</span>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <sc-for list="{{bgs}}" as="b" hint-placeholder-count="4">
+            <button type="button" onClick="{{b.pick}}" aria-label="{{b.name}}" style="{{b.style}}"></button>
+          </sc-for>
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; padding-top: 10px">
+          <input type="checkbox" checked="{{lines}}" onChange="{{toggleLines}}" style="width: 18px; height: 18px; accent-color: #2E3A87">
+          Show tile lines
+        </label>
+      </aside>
+
+      <div style="flex: 1; position: relative; overflow: hidden; background: {{bg}}">
+        <sc-for list="{{tiles}}" as="t" hint-placeholder-count="30">
+          <div style="{{t.style}}">
+            <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+              <g fill="#8E3328"><ellipse cx="50" cy="31" rx="6" ry="14"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(45 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(90 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(135 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(180 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(225 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(270 50 50)"></ellipse><ellipse cx="50" cy="31" rx="6" ry="14" transform="rotate(315 50 50)"></ellipse></g>
+              <circle cx="50" cy="50" r="7" fill="#E6DCC8"></circle>
+              <path d="M66 66 Q84 70 92 92 Q72 86 66 66 Z" fill="#6F7479"></path>
+            </svg>
+          </div>
+        </sc-for>
+        <div style="position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; background: rgba(247,247,244,.94); padding: 8px 12px; border: 1px solid #C9CBC3">
+          <span class="mono" style="font-size: 12px">Repeat tile {{tileCm}} x {{tileCm}} cm  |  {{layoutName}}</span>
+        </div>
+      </div>
+
+      <aside style="width: 320px; border-left: 1px solid #C9CBC3; padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow: hidden" aria-label="Repeat settings">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 600">Layout</span>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{layouts}}" as="l" hint-placeholder-count="4">
+              <button type="button" onClick="{{l.pick}}" style="{{l.style}}">{{l.name}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 600">Tile size on fabric</span>
+          <div style="display: flex; gap: 8px">
+            <sc-for list="{{sizes}}" as="z" hint-placeholder-count="3">
+              <button type="button" onClick="{{z.pick}}" style="{{z.style}}">{{z.name}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600">Motif scale
+          <input type="range" min="50" max="150" value="100" style="accent-color: #2E3A87">
+        </label>
+
+        <section style="border-top: 1px solid #C9CBC3; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600">Print check</h2>
+            <span style="font-size: 13px; color: {{summaryColor}}; font-weight: 600">{{summary}}</span>
+          </div>
+          <sc-for list="{{checks}}" as="c" hint-placeholder-count="5">
+            <div style="display: flex; gap: 10px; align-items: flex-start">
+              <span style="width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: {{c.color}}"></span>
+              <span style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; font-weight: 600">{{c.title}}</span>
+                <span style="font-size: 13px; color: #4A4D57; line-height: 1.45">{{c.text}}</span>
+              </span>
+            </div>
+          </sc-for>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { layout: 'half', size: 32, bg: '#E6DCC8', lines: true }; }
+  renderVals() {
+    const { layout, size, bg, lines } = this.state;
+    const px = Math.round(size * 3.75);
+    const tiles = [];
+    for (let r = -1; r < Math.ceil(900 / px) + 1; r++) {
+      for (let c = -1; c < Math.ceil(700 / px) + 1; c++) {
+        let x = c * px, y = r * px, flip = '';
+        if (layout === 'half' && Math.abs(c) % 2 === 1) y += px / 2;
+        if (layout === 'brick' && Math.abs(r) % 2 === 1) x += px / 2;
+        if (layout === 'mirror') flip = 'transform: scale(' + (Math.abs(c) % 2 ? -1 : 1) + ', ' + (Math.abs(r) % 2 ? -1 : 1) + ');';
+        const origin = r === 1 && c === 1;
+        const border = origin ? 'outline: 2px solid #2E3A87; outline-offset: -2px; z-index: 2;' : (lines ? 'outline: 1px dashed rgba(46,58,135,.45); outline-offset: -1px;' : '');
+        tiles.push({ style: 'position: absolute; left: ' + (x + 24) + 'px; top: ' + (y + 24) + 'px; width: ' + px + 'px; height: ' + px + 'px; ' + flip + border });
+      }
+    }
+    const on = 'height: 44px; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; background: #17181F; color: #EFF0EB; border: 1px solid #17181F; font-weight: 600; padding: 0 12px';
+    const off = 'height: 44px; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; background: #F7F7F4; color: #17181F; border: 1px solid #C9CBC3; padding: 0 12px';
+    const L = [['straight', 'Straight'], ['half', 'Half-drop'], ['brick', 'Brick'], ['mirror', 'Mirror']];
+    const width = 112;
+    const fit = width / size;
+    const rem = (fit - Math.floor(fit)) * size;
+    const fitsOk = rem < width * 0.02 || size - rem < width * 0.02;
+    const green = '#2F6B3A', amber = '#B57A00';
+    const checks = [
+      { title: 'Seamless edges', text: 'All four edges line up. The repeat will print without visible joins.', color: green },
+      { title: 'Resolution at print size', text: size + ' cm at 300 DPI, ' + Math.round(size / 2.54 * 300) + ' x ' + Math.round(size / 2.54 * 300) + ' px. Standard for fashion prints.', color: green },
+      fitsOk
+        ? { title: 'Fits 44 inch fabric', text: Math.round(fit) + ' full tiles across 112 cm, no cut-off tile at the edge.', color: green }
+        : { title: 'Partial tile on 44 inch fabric', text: 'The fabric fits ' + fit.toFixed(1) + ' tiles, leaving a ' + Math.round(rem) + ' cm cut-off. Try 28 cm or 37.3 cm for full tiles.', color: amber },
+      { title: 'File type', text: 'Exports as PNG and TIFF. Printers reject JPEG less often, but PNG keeps edges sharp.', color: green },
+      { title: 'Colour mode', text: 'RGB for digital textile printing. Ask the mill if they need CMYK.', color: '#62656F' }
+    ];
+    return {
+      bg, lines, tileCm: size, layoutName: L.find(l => l[0] === layout)[1],
+      toggleLines: () => this.setState({ lines: !lines }),
+      tiles, checks,
+      summary: fitsOk ? 'Ready to print' : '1 thing to fix',
+      summaryColor: fitsOk ? green : '#8A5A00',
+      layouts: L.map(([id, name]) => ({ name, pick: () => this.setState({ layout: id }), style: id === layout ? on : off })),
+      sizes: [28, 32, 37.3].map(z => ({ name: z + ' cm', pick: () => this.setState({ size: z }), style: z === size ? on : off })),
+      bgs: [['Raw khadi', '#E6DCC8'], ['Ivory', '#F4EFE3'], ['Indigo', '#2E3A87'], ['Charcoal', '#3B3F43']].map(([name, hex]) => ({ name, pick: () => this.setState({ bg: hex }), style: 'width: 32px; height: 32px; cursor: pointer; background: ' + hex + '; border: ' + (hex === bg ? '2px solid #17181F' : '1px solid #C9CBC3') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

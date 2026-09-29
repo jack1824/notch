@@ -72,6 +72,16 @@ Extra tokens used by the code (not colors a designer picks, but needed for contr
 | `night` | `#17181F` | `#17181F` | Fixed dark surface for DarkPanel and the brand band; does not flip |
 | `chalk-fixed` | `#62656F` | `#62656F` | Chalk that does not flip: the border of outlined buttons on night (Main.dc.html:225) |
 
+Status colors (v2 mockups, docs/mockups/README-v2.md), used **only** for check results
+(print preflight, the edge check, float warnings), never for decoration or UI chrome. Added to
+`tokens.css` when the first check screen is built (N2):
+
+| Token | Hex | Use |
+|---|---|---|
+| `success` | `#2F6B3A` | A check that passed |
+| `warning` | `#B57A00` (text `#8A5A00`) | A check that needs attention but does not block |
+| `error` | `#A12A2A` | A check that blocks the export |
+
 Inside a dark area on a light page (`bg-night` with `data-surface="dark"`: DarkPanel, the
 homepage brand band, the motion-ad stage), `ink`, `ink-2`, `chalk`, `line`, `line-soft`,
 `indigo`, `indigo-soft` and `focus` switch to their dark values so text and focus rings pass

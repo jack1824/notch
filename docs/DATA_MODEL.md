@@ -17,7 +17,7 @@ app-level types in `src/lib/types.ts` on top of them.
 | `username` | text unique | lowercase, `^[a-z0-9_]{3,30}$`, used in `/[username]` |
 | `full_name` | text | |
 | `bio` | text | |
-| `discipline` | text | e.g. "Textile design" |
+| `discipline` | text not null default `fashion_design` | a key: `fashion_design`, `textile_design` now; other branches (`knitwear_design`, `fashion_communication`...) later without changing the type. Chosen at onboarding, changeable in settings. Shown through the label registry in `src/lib/disciplines/` ("Textile design"). B0 (docs/BRANCH_AI_PLAN.md §3); until B0 the mock data stores the label |
 | `year` | text | e.g. "Final year" |
 | `city` | text | |
 | `available_from` | date null | "Open to internships from January" |
@@ -43,17 +43,26 @@ app-level types in `src/lib/types.ts` on top of them.
 | `published_at` | timestamptz null | null = not published |
 | `verified_at` | timestamptz null | faculty verification, later |
 | `hero_item_id` | uuid null FK items | |
+| `discipline` | text | the owner's discipline when the project was made; picks its stage template and tools (B0) |
+| `show_ai_log` | boolean default true | show "How AI was used" on the public project page (BRANCH_AI_PLAN.md §7.3) |
 | `created_at`, `updated_at` | timestamptz | |
 
 ### `project_stages`
-One row per project per stage, created with the project (7 rows).
+One row per project per stage. Creating a project copies its discipline's stage template
+(`src/lib/disciplines/`) into these rows: 9 for Fashion Design, 8 for Textile Design, and the
+seven `general` stages (brief, research, moodboard, sketches, fabric, techpack, final) for
+branches without a template yet. Students can rename, skip,
+reorder or add stages per project.
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid PK | |
 | `project_id` | uuid FK | |
-| `stage` | text | `brief`, `research`, `moodboard`, `sketches`, `fabric`, `techpack`, `final` |
-| `position` | int | 1–7 |
+| `stage` | text | a key from the template (`brief`, `range`, `motif`...) or a custom one; unique per project (`unique (project_id, stage)`); used as the chapter anchor, so lowercase letters, digits and underscores |
+| `label` | text | the stage name shown on the Workbench and as the chapter name ("Range plan"); copied from the template, editable |
+| `is_custom` | boolean default false | added by the student, not from the template |
+| `skipped_at` | timestamptz null | skipped stages are left out of progress and hidden on the portfolio |
+| `position` | int | 1 to N, the order |
 | `title` | text null | custom chapter title, e.g. "Wet earth, rust and the first grey sky" |
 | `body` | text null | rich text as markdown |
 | `completed_at` | timestamptz null | drives the Tape |
@@ -85,6 +94,11 @@ One row per project per stage, created with the project (7 rows).
 | `stage` | text null | null = project references strip; otherwise the stage it is shown in |
 | `position` | int | order within the stage |
 | PK | (`project_id`, `item_id`, `stage`) | |
+
+Postgres does not allow a nullable column in a primary key: the M6 migration uses a
+surrogate `id` plus `unique nulls not distinct (project_id, item_id, stage)`. Stages can now
+be renamed and custom (B0), so links keep the stage key, which never changes when a stage
+is renamed (only `label` does).
 
 ### `tech_packs`
 | Column | Type | Notes |
@@ -129,6 +143,165 @@ never store raw IP addresses.
 ### `calendar_entries` (small, for "Coming up")
 `id`, `owner_id`, `date`, `title`, `kind` (`personal`, `industry`).
 
+### Branch toolkits, AI assistant and Print Studio (N1–N6)
+
+From docs/BRANCH_AI_PLAN.md §8. Each is a new migration in its milestone; never edit an
+applied migration. `owner_id` is always `profiles.id`. Screens are in docs/SCREENS.md §13–27.
+
+#### `repeats` (Repeat Maker, N2)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid FK | |
+| `motif_item_id` | uuid FK items | the motif image |
+| `layout` | text | `straight`, `half_drop`, `brick`, `mirror`, `custom` |
+| `offset_x_pct`, `offset_y_pct` | numeric | custom drop and step offsets |
+| `tile_w_cm`, `tile_h_cm` | numeric | real-world tile size |
+| `dpi` | int | export resolution, default 300 |
+| `settings` | jsonb | scale, rotation, spacing, background color |
+| `output_item_id` | uuid null FK items | the exported repeat, saved as an item |
+| `preflight` | jsonb | the last preflight results (§6.1) |
+| `created_at` | timestamptz | |
+
+#### `colorways` (Colorway Studio, N2)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid FK | |
+| `source_item_id` | uuid FK items | the print it recolors |
+| `repeat_id` | uuid null FK repeats | when made from a repeat |
+| `palette` | jsonb | `[{ "name", "hex" }]`, the target colors |
+| `output_item_id` | uuid null FK items | |
+| `created_at` | timestamptz | |
+
+#### `weave_drafts` (Weave Draft Studio, N5)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid FK | |
+| `name` | text | |
+| `shafts`, `treadles` | int | v1 limits: 8 shafts, 10 treadles |
+| `threading`, `treadling` | int[] | |
+| `tieup` | jsonb | |
+| `warp_colors`, `weft_colors` | jsonb | color sequences |
+| `epi`, `ppi` | int | ends and picks per inch |
+| `created_at`, `updated_at` | timestamptz | |
+
+#### `samples` (Sample Log, N2)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid null FK | |
+| `stage` | text null | the stage key it belongs to |
+| `photo_item_ids` | uuid[] | |
+| `technique` | text | `woven`, `block_print`, `screen_print`, `digital_print`, `dyed`, `embroidered`, `other` |
+| `fibre`, `yarn_count`, `dye`, `mordant`, `wash_test` | text null | |
+| `gsm` | numeric null | |
+| `recipe` | jsonb | dye recipe rows |
+| `notes` | text null | |
+| `tags` | text[] | |
+| `created_at` | timestamptz | |
+
+#### `craft_docs` (Craft Cluster Documenter, N5)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid FK | |
+| `craft`, `region`, `cluster` | text | |
+| `visited_on` | date null | |
+| `artisans` | jsonb | `[{ name, role, consent: boolean, credit_as }]`; artisans without recorded consent never appear on public pages |
+| `tools` | text | |
+| `steps` | jsonb | ordered process steps, each with photo item ids and notes |
+| `motifs` | jsonb | `[{ item_id, name, meaning_as_told }]` |
+| `interventions` | text | proposed design interventions |
+| `created_at` | timestamptz | |
+
+Open question: row level security cannot hide one artisan inside a jsonb array, so either
+public pages read craft docs through a view or server function that drops unconsented
+artisans, or artisans move to their own table with their own policy (safer).
+
+#### `range_plans` (Range Planner, N4)
+| Column | Type | Notes |
+|---|---|---|
+| `project_id` | uuid PK FK | one plan per project |
+| `looks` | jsonb | rows of looks, each with cells per garment slot (top, bottom, dress, outerwear, accessory): sketch item id, category, length, color, fabric |
+| `updated_at` | timestamptz | |
+
+#### `materials` (Fabric and Trims Tracker, N4)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid FK | |
+| `kind` | text | `fabric`, `trim` |
+| `name` | text | |
+| `swatch_item_id` | uuid null FK items | |
+| `supplier`, `city` | text null | |
+| `unit_price` | numeric null | |
+| `unit` | text | `m`, `piece`, `card` |
+| `qty_per_look` | jsonb | look number to quantity |
+| `notes` | text null | |
+
+Feeds the tech pack's bill of materials.
+
+#### `fittings` (Fit Log, N4)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `project_id` | uuid FK | |
+| `look_no`, `fit_no` | int | fit 1, 2, 3 of each look |
+| `fitted_on` | date | |
+| `photo_item_ids` | uuid[] | front, side, back |
+| `issues`, `changes`, `next_steps` | text | |
+
+`range_plans` and `fittings` have no `owner_id`: their policies check ownership through
+`projects`. Adding `owner_id` (as every other table has) would make the policies simpler
+and faster; decide when N4's migration is written.
+
+#### `ai_actions` (AI transparency log, N3)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid null FK | |
+| `capability` | text | `brief_decoder`, `research_partner`, `provocations`, `range_critic`, `technical_checker`, `writing`, `mock_jury`, `chore` |
+| `stage` | text null | the stage key it ran in |
+| `summary` | text | one line: "Brief decoded", "Mock jury, 12 questions" |
+| `input_hash` | text | capability + model + input; also serves the 7-day cache and the per-minute rate limit |
+| `output` | jsonb | the structured result |
+| `tokens_in`, `tokens_out` | int | cost tracking and the monthly allowance |
+| `created_at` | timestamptz | |
+
+#### `print_partners` (Print Studio, N6)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `name`, `city` | text | Chennai first |
+| `type` | text | `textile`, `paper` |
+| `services` | text[] | |
+| `contact` | jsonb | WhatsApp, email, address |
+| `notes` | text null | |
+| `active` | boolean | |
+
+#### `print_exports` (Print Studio, N6)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid null FK | |
+| `preset` | text | `fabric_sample`, `a3_jury_board`, `a2_display_board`, `a4_portfolio`, `tech_pack`, `spec_sheet`, `colorway_sheet` |
+| `source_item_id` | uuid FK items | |
+| `preflight` | jsonb | the results when it was exported |
+| `storage_path` | text | |
+| `partner_id` | uuid null FK print_partners | |
+| `sent_at` | timestamptz null | |
+| `created_at` | timestamptz | |
+
 ## Storage buckets
 
 | Bucket | Access | Holds |
@@ -155,6 +328,16 @@ Enable RLS on every table.
 - `events`: insert only via a server route using the service role; owner can `select`
   their own rows.
 - `calendar_entries`: owner only.
+- Branch toolkits, AI assistant and Print Studio (N1–N6): owner only on every table, with
+  these exceptions:
+  - `print_partners`: any logged-in user can `select`; only admins write.
+  - Tables that appear on public portfolio pages: anyone can `select` rows linked to a
+    published project: `craft_docs` (with consented artisans only, see its open question),
+    `fittings`, `range_plans`, `samples` (linked to a published project).
+  - `ai_actions`: the public sees only summaries (capability, stage, summary, date) of
+    published projects with `show_ai_log` true. RLS works on rows, not columns, so expose
+    these through a view or server query that selects only those columns; never let the
+    public read `output` or `input_hash`.
 
 ## Palette naming (`src/lib/palette.ts`)
 

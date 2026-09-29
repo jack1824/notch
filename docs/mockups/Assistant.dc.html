@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant in the Workbench</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.tape{background-color:#E8B523;background-image:repeating-linear-gradient(90deg,rgba(23,24,31,.5) 0 1px,transparent 1px 10px);background-size:100% 40%;background-repeat:no-repeat}
+.panel{background:#F7F7F4;border:1px solid #C9CBC3}
+.rc{padding:12px 0;border-top:1px solid #C9CBC3;display:flex;flex-direction:column;gap:6px}
+.rc h3{margin:0;font-size:14px;font-weight:600}
+.li{font-size:14px;line-height:1.45;padding-left:12px;border-left:2px solid #C9CBC3}
+.link{height:36px;padding:0;border:none;background:none;font-family:inherit;font-size:13px;font-weight:600;color:#2E3A87;cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="workbench" discipline="textile" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; padding: 22px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+    <div style="display: flex; align-items: flex-end; gap: 14px">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Workbench  |  Textile Design</span>
+        <h1 class="serif" style="margin: 0; font-size: 44px; line-height: 1">Monsoon, reworked in khadi</h1>
+      </div>
+      <div style="display: flex; border: 1px solid #17181F; border-radius: 999px; overflow: hidden" role="tablist" aria-label="View">
+        <button type="button" role="tab" onClick="{{showStages}}" style="{{tabStages}}">Stages</button>
+        <button type="button" role="tab" onClick="{{showLog}}" style="{{tabLog}}">AI log</button>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="height: 26px; display: flex; border: 1px solid #17181F"><div class="tape" style="width: 12%"></div><div style="flex: 1; background: #E6E8E1"></div></div>
+      <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px">
+        <span style="background: #17181F; color: #EFF0EB; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px"><span class="mono" style="font-size: 11px; color: #BFC1C8">01</span><span style="font-size: 13px; font-weight: 600">Brief</span></span>
+        <span style="padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; color: #62656F"><span class="mono" style="font-size: 11px">02</span><span style="font-size: 13px">Research and craft study</span></span>
+        <span style="padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; color: #62656F"><span class="mono" style="font-size: 11px">03</span><span style="font-size: 13px">Mood and color</span></span>
+        <span style="padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; color: #62656F"><span class="mono" style="font-size: 11px">04</span><span style="font-size: 13px">Motif development</span></span>
+        <span style="padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; color: #62656F"><span class="mono" style="font-size: 11px">05</span><span style="font-size: 13px">Repeats, colorways, weaves</span></span>
+        <span style="padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; color: #62656F"><span class="mono" style="font-size: 11px">06</span><span style="font-size: 13px">Sampling</span></span>
+        <span style="padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; color: #62656F"><span class="mono" style="font-size: 11px">07</span><span style="font-size: 13px">Application</span></span>
+        <span style="padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; color: #62656F"><span class="mono" style="font-size: 11px">08</span><span style="font-size: 13px">Final collection</span></span>
+      </div>
+    </div>
+
+    <div style="flex: 1; display: flex; gap: 18px; min-height: 0">
+      <sc-if value="{{isStages}}" hint-placeholder-val="{{true}}">
+        <section class="panel" style="flex: 1; padding: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="serif" style="margin: 0; font-size: 34px; line-height: 1">Brief</h2><span class="lbl">In progress</span></div>
+          <span class="lbl">Faculty brief, photographed from the notice board</span>
+          <div style="flex: 1; background: #FFFFFF; border: 1px solid #C9CBC3; padding: 22px; font-family: Georgia, serif; font-size: 15px; line-height: 1.7; color: #2B2A26; transform: rotate(-0.6deg); box-shadow: 0 2px 6px rgba(23,24,31,.08)">
+            <p style="margin: 0 0 10px"><strong>Graduation project, Textile Design</strong></p>
+            <p style="margin: 0 0 10px">Develop a textile collection inspired by a regional craft, working directly with a craft cluster. Minimum 6 fabric developments, applied to a final range of garments or home products.</p>
+            <p style="margin: 0 0 10px">Use natural or low-impact processes. Document the craft process and artisan collaboration. Present a portfolio, sample book and final display.</p>
+            <p style="margin: 0">Jury: [jury date]. Mid review: [mid review date].</p>
+          </div>
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 14px"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: #8E3328"> Brief read and understood</label>
+        </section>
+      </sc-if>
+      <sc-if value="{{isLog}}" hint-placeholder-val="{{false}}">
+        <section class="panel" style="flex: 1; padding: 22px; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px"><h2 class="serif" style="margin: 0; font-size: 34px; line-height: 1">How AI was used</h2>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: #2E3A87"> Show on my portfolio</label></div>
+          <span class="lbl" style="padding-bottom: 10px">Every time the Assistant helps on this project, it's recorded here. Faculty and recruiters can see exactly what was yours.</span>
+          <sc-for list="{{log}}" as="l" hint-placeholder-count="6">
+            <div style="display: flex; gap: 16px; padding: 12px 0; border-top: 1px solid #C9CBC3; align-items: baseline">
+              <span class="mono" style="width: 90px; font-size: 12px; color: #4A4D57">{{l.date}}</span>
+              <span style="width: 170px; font-size: 13px; font-weight: 600; color: #2E3A87">{{l.cap}}</span>
+              <span style="flex: 1; font-size: 14px">{{l.text}}</span>
+              <span class="lbl">{{l.stage}}</span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <aside class="panel" style="width: 380px; padding: 18px; display: flex; flex-direction: column; gap: 4px; overflow: hidden" aria-label="Assistant">
+        <div style="display: flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2 L17 2 L9 16 Z" fill="#2E3A87"></path></svg><h2 style="margin: 0; font-size: 17px; font-weight: 600">Assistant</h2><span class="mono" style="margin-left: auto; font-size: 11px; color: #4A4D57">62 of 100 left this month</span></div>
+        <div style="display: flex; gap: 6px; padding: 10px 0 4px">
+          <span style="height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; background: #17181F; color: #EFF0EB; font-size: 13px; font-weight: 600">Decode brief</span>
+          <span style="height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; border: 1px solid #C9CBC3; font-size: 13px">Writing help</span>
+        </div>
+        <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
+          <div class="rc"><h3>Deliverables</h3>
+            <span class="li">6 fabric developments, minimum</span>
+            <span class="li">Final range: garments or home products</span>
+            <span class="li">Portfolio, sample book, final display</span>
+          </div>
+          <div class="rc"><h3>Constraints</h3>
+            <span class="li">Natural or low-impact processes only</span>
+            <span class="li">Direct work with one craft cluster, documented</span>
+          </div>
+          <div class="rc"><h3>Ask your faculty</h3>
+            <span class="li">Does "6 developments" mean 6 prints, or can weaves count?</span>
+            <span class="li">How many final products are expected in the range?</span>
+            <button type="button" class="link">Copy questions</button>
+          </div>
+          <div class="rc"><h3>Plan back from the jury</h3>
+            <span class="mono li" style="font-size: 12px">Wk 1-2  Cluster visit, craft study</span>
+            <span class="mono li" style="font-size: 12px">Wk 3    Mood, color, motifs</span>
+            <span class="mono li" style="font-size: 12px">Wk 4-6  Developments and sampling</span>
+            <span class="mono li" style="font-size: 12px">Wk 7    Mid review</span>
+            <span class="mono li" style="font-size: 12px">Wk 8-10 Application and final pieces</span>
+            <span class="mono li" style="font-size: 12px">Wk 11   Portfolio, sample book, display</span>
+          </div>
+        </div>
+        <button type="button" style="height: 44px; border-radius: 999px; border: none; background: #2E3A87; color: #FFFFFF; font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer">Add milestones and checklists</button>
+        <span class="lbl" style="text-align: center; padding-top: 6px">Nothing is added until you confirm</span>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'stages' }; }
+  renderVals() {
+    const on = 'height: 40px; padding: 0 16px; border: none; font-family: inherit; font-size: 14px; cursor: pointer; background: #17181F; color: #EFF0EB; font-weight: 600';
+    const off = 'height: 40px; padding: 0 16px; border: none; font-family: inherit; font-size: 14px; cursor: pointer; background: transparent; color: #17181F';
+    const t = this.state.tab;
+    return {
+      isStages: t === 'stages', isLog: t === 'log',
+      tabStages: t === 'stages' ? on : off, tabLog: t === 'log' ? on : off,
+      showStages: () => this.setState({ tab: 'stages' }),
+      showLog: () => this.setState({ tab: 'log' }),
+      log: [
+        { date: '[date]', cap: 'Brief Decoder', text: 'Brief decoded into 3 deliverables, 2 constraints, 6 milestones', stage: 'Brief' },
+        { date: '[date]', cap: 'Research Partner', text: 'Found 4 themes across 42 saved references', stage: 'Research' },
+        { date: '[date]', cap: 'Research Partner', text: 'Answered 3 questions on dabu printing, with 5 sources', stage: 'Research' },
+        { date: '[date]', cap: 'Colorway Studio', text: '8 colorways generated from the project palette', stage: 'Repeats' },
+        { date: '[date]', cap: 'Technical Checker', text: 'Repeat file checked: 1 fabric-width warning, fixed', stage: 'Repeats' },
+        { date: '[date]', cap: 'Mock Jury', text: 'Practice session, 10 questions', stage: 'Final' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

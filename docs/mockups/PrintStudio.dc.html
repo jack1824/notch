@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Print Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.btn-o{height:44px;padding:0 18px;border-radius:999px;border:1px solid #17181F;background:transparent;font-family:inherit;font-weight:600;font-size:14px;color:#17181F;cursor:pointer}
+.fl{background-image:radial-gradient(circle at 50% 50%, #8E3328 0 7px, transparent 7.5px),radial-gradient(circle at 0 0, #6F7479 0 4px, transparent 4.5px);background-size:40px 40px;background-color:#E6DCC8}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="print" discipline="textile" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px 16px; border-bottom: 1px solid #C9CBC3">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Check it here, so the print shop doesn't send it back</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Print Studio</h1>
+      </div>
+      <button type="button" class="btn-o">Download files</button>
+      <button type="button" class="btn-p">Send to a print partner</button>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <aside style="width: 220px; border-right: 1px solid #C9CBC3; padding: 18px; display: flex; flex-direction: column; gap: 6px" aria-label="Presets">
+        <span style="font-size: 14px; font-weight: 600; padding-bottom: 6px">What are you printing?</span>
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="6">
+          <button type="button" onClick="{{p.pick}}" style="{{p.style}}">
+            <span style="font-size: 14px; font-weight: 600">{{p.name}}</span>
+            <span class="mono" style="font-size: 11px; opacity: .8">{{p.meta}}</span>
+          </button>
+        </sc-for>
+      </aside>
+      <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 28px; background-image: radial-gradient(rgba(46,58,135,.2) 1px, transparent 1.3px); background-size: 22px 22px; background-color: #E3E5DE; min-width: 0">
+        <sc-if value="{{isFabric}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-direction: column; gap: 10px; align-items: center">
+            <div style="display: flex; align-items: center; gap: 8px; width: 460px"><span style="height: 1px; flex: 1; background: #17181F"></span><span class="mono" style="font-size: 12px">44 inch fabric, 112 cm</span><span style="height: 1px; flex: 1; background: #17181F"></span></div>
+            <div class="fl" style="width: 460px; height: 520px; position: relative; box-shadow: 0 12px 32px rgba(23,24,31,.18)">
+              <span style="position: absolute; left: 25%; top: 0; bottom: 0; border-left: 1px dashed rgba(46,58,135,.6)"></span>
+              <span style="position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed rgba(46,58,135,.6)"></span>
+              <span style="position: absolute; left: 75%; top: 0; bottom: 0; border-left: 1px dashed rgba(46,58,135,.6)"></span>
+            </div>
+            <span class="mono" style="font-size: 12px; color: #4A4D57">4 full tiles of 28 cm across the width  |  1 m length</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{isPaper}}" hint-placeholder-val="{{false}}">
+          <div style="width: 600px; height: 424px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(23,24,31,.18); display: flex; gap: 16px; padding: 24px; box-sizing: border-box; position: relative; outline: 1px dashed #A12A2A; outline-offset: -8px">
+            <div style="flex: 1; background: #8E3328"></div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+              <span class="serif" style="font-size: 30px; line-height: 1">Monsoon, reworked in khadi</span>
+              <span style="font-size: 11px; color: #4A4D57">Mood and color</span>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex: 1"><span style="background: #B7793F"></span><span style="background: #6F7479"></span><span style="background: #E6DCC8"></span><span style="background: #3B3F43"></span></div>
+            </div>
+            <span class="mono" style="position: absolute; right: 12px; bottom: -22px; font-size: 11px; color: #A12A2A">Image touches the edge: needs 3 mm bleed</span>
+          </div>
+        </sc-if>
+      </div>
+      <aside style="width: 340px; border-left: 1px solid #C9CBC3; background: #F7F7F4; padding: 20px; display: flex; flex-direction: column; gap: 12px; overflow: hidden" aria-label="Check and send">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Print check</h2><span style="font-size: 13px; font-weight: 600; color: {{sumColor}}">{{summary}}</span></div>
+        <sc-for list="{{checks}}" as="c" hint-placeholder-count="4">
+          <div style="display: flex; gap: 10px; align-items: flex-start">
+            <span style="width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: {{c.color}}"></span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 14px; font-weight: 600">{{c.title}}</span><span style="font-size: 13px; color: #4A4D57; line-height: 1.45">{{c.text}}</span></span>
+          </div>
+        </sc-for>
+        <sc-if value="{{isPaper}}" hint-placeholder-val="{{false}}">
+          <button type="button" style="height: 40px; border-radius: 999px; border: 1px solid #2E3A87; background: #FFFFFF; color: #2E3A87; font-family: inherit; font-weight: 600; font-size: 13px; cursor: pointer">Add 3 mm bleed for me</button>
+        </sc-if>
+        <div style="border-top: 1px solid #C9CBC3; padding-top: 14px; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">Print partners in Chennai</h2>
+          <label style="display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 10px; border: 2px solid #2E3A87; background: #FFFFFF; font-size: 14px"><input type="radio" name="pp" checked="checked" style="width: 18px; height: 18px; accent-color: #2E3A87"><span style="display: flex; flex-direction: column"><span style="font-weight: 600">{{p1}}</span><span class="lbl">{{p1meta}}</span></span></label>
+          <label style="display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 10px; border: 1px solid #C9CBC3; background: #FFFFFF; font-size: 14px"><input type="radio" name="pp" style="width: 18px; height: 18px; accent-color: #2E3A87"><span style="display: flex; flex-direction: column"><span style="font-weight: 600">{{p2}}</span><span class="lbl">{{p2meta}}</span></span></label>
+          <span class="lbl">Message we'll prefill for WhatsApp or email</span>
+          <div class="mono" style="font-size: 11.5px; line-height: 1.6; padding: 10px; background: #FFFFFF; border: 1px solid #C9CBC3; color: #2B2A26">{{msg}}</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { preset: 'fabric' }; }
+  renderVals() {
+    const P = [['fabric', 'Fabric sample', 'Seamless tile, real size'], ['a3', 'A3 jury board', '297 x 420 mm, PDF'], ['a2', 'A2 display board', '420 x 594 mm, PDF'], ['a4', 'A4 portfolio', 'Full project, PDF'], ['colorway', 'Colorway sheet', 'A3, with color names'], ['tech', 'Tech pack', 'A4, PDF']];
+    const fabric = this.state.preset === 'fabric' || this.state.preset === 'colorway';
+    const G = '#2F6B3A', A = '#B57A00', R = '#A12A2A';
+    const checks = fabric ? [
+      { title: 'Seamless edges', text: 'All four edges match.', color: G },
+      { title: 'Resolution at print size', text: '300 DPI at 28 cm. Standard for fashion prints.', color: G },
+      { title: 'Fits 44 inch fabric', text: '4 full tiles across, no cut-off tile.', color: G },
+      { title: 'Format', text: 'PNG and TIFF ready. RGB for digital printing.', color: G }
+    ] : [
+      { title: 'Page size', text: 'A3 landscape, matches the preset.', color: G },
+      { title: 'Bleed', text: 'The photo touches the edge but there is no bleed. The shop may trim a white line into it.', color: R },
+      { title: 'Image resolution', text: 'One mood image is 180 DPI at this size. It will look soft up close; use the original photo if you have it.', color: A },
+      { title: 'Fonts', text: 'Embedded in the PDF.', color: G }
+    ];
+    const bad = checks.filter(c => c.color !== G).length;
+    return {
+      isFabric: fabric, isPaper: !fabric, checks,
+      summary: bad ? bad + ' things to fix' : 'Ready to print',
+      sumColor: bad ? '#8A5A00' : G,
+      p1: fabric ? '[Digital textile printer]' : '[Paper print shop]',
+      p1meta: fabric ? 'Near the NIFT Chennai campus  |  from 1 m' : 'Near the NIFT Chennai campus  |  A3 to A0',
+      p2: fabric ? '[Second textile printer]' : '[Second print shop]',
+      p2meta: 'Chennai  |  pickup or delivery',
+      msg: fabric ? 'Hi, I would like 1 m digitally printed on cotton khadi, 44 inch width. Tile 28 x 28 cm, repeat file attached (PNG, 300 DPI, RGB). Name: Aditi Rao.' : 'Hi, please print 1 copy of the attached A3 board on 250 gsm matte, landscape, trimmed to size. PDF with fonts embedded. Name: Aditi Rao.',
+      presets: P.map(([id, name, meta]) => ({ name, meta, pick: () => this.setState({ preset: id }), style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; min-height: 44px; font-family: inherit; text-align: left; cursor: pointer; ' + (id === this.state.preset ? 'background: #17181F; color: #EFF0EB; border: 1px solid #17181F' : 'background: #F7F7F4; color: #17181F; border: 1px solid #C9CBC3') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

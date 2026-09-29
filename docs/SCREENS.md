@@ -32,7 +32,7 @@ placeholders or come from real data; never invent facts.
 - **Header:** name (Display L serif), one-paragraph bio, nav: Work, About, Download PDF (outline pill), Get in touch (ink pill).
 - **Project page:**
   - Hero image of the final garment (720 tall desktop), then project title (serif 60) and one-line description; right side "Process verified by faculty" only if `verified_at` is set.
-  - Chapter nav: 7 stages, numbered 01–07 (Brief, Research, Mood board, Sketches, Fabric, Tech pack, Final looks). Sticky under the header on scroll. Active chapter has a 3px indigo top bar. Only stages with content are shown.
+  - Chapter nav: 7 stages, numbered 01–07 (Brief, Research, Mood board, Sketches, Fabric, Tech pack, Final looks). Sticky under the header on scroll. From B0 the chapters are the project's own stages (its discipline's template, renamed or custom stages included), numbered 01 to N by position, skipped stages hidden; labels come from `project_stages.label`. Active chapter has a 3px indigo top bar. Only stages with content are shown.
   - Each chapter: left column (360) with serif heading + text; right, editorial image grid.
   - Mood board chapter shows the named palette as square chips with mono names.
   - Tech pack chapter shows a flat + an excerpt table (mono values), with "View in 3D" and "View in your room (AR)" buttons hidden until the 3D viewer exists.
@@ -45,7 +45,7 @@ placeholders or come from real data; never invent facts.
 ## 3. Studio shell (shared by all Studio screens)
 
 - **Route:** `app/studio/layout.tsx` · **Mockup:** `StudioNav.dc.html`
-- **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio".
+- **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio". From B0 the sidebar follows the v2 mockup (`StudioNav.dc.html` v2, which replaces the first one): the discipline and year under the logo ("Textile Design, final year"); Studio items Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities; a branch group ("Textile tools": Repeat Maker, Colorway Studio, Weave Draft Studio, Sample Log, Craft studies; or "Fashion Design tools": Range Planner, Fit Log, Tech pack builder); and "Shared tools" (Portfolio generator, 3D motion ads, Tech pack builder for Textile Design, Print Studio). Items are 38px with 4px gaps. Tools not built yet open their coming-soon page. Material library, Collaborators and the reel generator leave the sidebar and stay reachable from the command bar.
 - **Active item:** ink fill, paper text, 600, inset 3px left bar in `--accent`.
 - **Not-yet-built items** (Someday, Calendar, Opportunities, Material library, Collaborators, Reel generator) open a simple "coming soon" panel explaining what it will do.
 - **Command bar:** `Ctrl K` / `Cmd K` opens a `cmdk` dialog. v1 commands: go to any Studio page, "New project", "Search Swatchbook", open any project by name.
@@ -83,7 +83,8 @@ placeholders or come from real data; never invent facts.
 
 - **Routes:** `/studio/workbench` (project list + "New project") and `/studio/workbench/[projectId]` · **Mockup:** `Workbench.dc.html`
 - **Header:** breadcrumb "Workbench", project title (serif 48, editable inline), "Preview portfolio page" (outline), "Publish to portfolio" (fill in project color).
-- **Stage track:** a 30px bordered Tape across the full width showing progress, with a 7-column grid of stage buttons under it (mono number + label). Completed stages ink text, upcoming chalk, selected stage ink fill.
+- **Stage track:** a 30px bordered Tape across the full width showing progress, with a 7-column grid of stage buttons under it (mono number + label). Completed stages ink text, upcoming chalk, selected stage ink fill. From B0 the grid has one column per stage of the project (any number; 9 for Fashion Design, 8 for Textile Design), skipped stages drawn in chalk with a "Skipped" label, and progress is (completed stages + the current stage's checklist share) / non-skipped stages.
+- **Stage tools and assistant** (N1, N3): each stage panel lists the tools its template names (BRANCH_AI_PLAN.md §3) as links, and an "Assistant" button opens the Assistant drawer (§13) with that stage's capabilities. The project page gets an "AI log" tab (§14).
 - **Stage panel:** serif stage title, status (Done, In progress, Not started), a hint sentence, the stage's content area (images, text blocks, and for Tech pack a flat preview with "Open in tech pack builder"), and a "Still needed" checklist per stage.
 - **References strip:** dashed drop zone showing items linked to the project; accepts drops from the Swatchbook.
 - **Right column:** "Made from this project" (generated assets with status: Ready, Rendering, After publish), Materials (mock for now), Collaborators (mock for now).
@@ -149,3 +150,118 @@ placeholders or come from real data; never invent facts.
 - **Route:** `/login` (no mockup; follow the design system)
 - Supabase auth: email magic link and Google. Serif headline "Welcome to your Studio", one field, one primary button.
 - After first login: ask for name, username (becomes `/[username]`), discipline, year, city. Then land on the Today empty state.
+- **Discipline step** (B0) · **Mockup:** `Onboarding.dc.html` (v2, 390 wide): step 2 of 4, "What do you study?", Fashion Design and Textile Design as two large choices with a line each and a preview of "Your tools", the other branches listed as "Coming soon" (not selectable yet), and "Continue". It sets the stage template for new projects and the sidebar tools. Changeable later in settings.
+
+---
+
+# Branch toolkits, AI assistant and Print Studio (N1–N6)
+
+Specified in `docs/BRANCH_AI_PLAN.md` (§3–7), data in `docs/DATA_MODEL.md`. Most of these
+screens have v2 mockups (`docs/mockups/README-v2.md`); where a mockup and the plan differ in
+layout or wording, the mockup wins; in behavior or data, the plan wins and the difference is
+flagged. Screens without a mockup (Motif Tracer, Research Boards, Croqui Library, Fabric and
+Trims Tracker) are built from `docs/DESIGN_SYSTEM.md` and the existing components
+(Panel, DarkPanel, SegmentedControl, OptionGroup, Field, Sheet, Toast, Tape, SpecLabel,
+SwatchCard, the dotted canvas, GarmentFlat), and lay tool pages out like the portfolio
+generator and motion ad: a header bar with the title and the main actions, a left pane
+for sources, a center work area on the dotted canvas, a right pane for settings; one
+column on phones with settings in a Sheet. Measurements, sizes, DPI, counts and hex codes
+are mono; everything else follows the type roles. Every export shows its preflight
+results (§26) before the file is made. AI results are labeled "Assistant" with the notch
+mark, always editable, and logged (§14).
+
+## 13. Assistant drawer
+
+- **Where:** a button in each Workbench stage panel · **Mockup:** `Assistant.dc.html` (v2: the Workbench with Textile stages, the drawer open on the Brief) · **Milestones:** shell N1, AI N3
+- A right-side drawer on desktop, a Sheet on phones. "Assistant" with the notch mark, and the remaining monthly allowance ("62 of 100 left this month"). Capability tabs for the stage ("Decode brief", "Writing help").
+- Lists the stage's capabilities (BRANCH_AI_PLAN.md §3 and §7.2) as buttons, each with a one-line description in plain words, e.g. Brief: "Decode the brief: list what the jury expects and plan back from the jury date."
+- Results render as structured cards (the Brief Decoder: deliverables, constraints, "Ask your faculty" questions with "Copy questions", and "Plan back from the jury" milestones with "Add milestones and checklists"). "Nothing is added until you confirm." Other capabilities offer "Add to stage notes" and "Dismiss", and every result says "Logged in this project's AI log".
+- States: working (a plain "Working on it" line; the Tape is only for real progress), result, error ("That did not work. Try again." with a retry), allowance used up (says when it resets).
+- Sources: `research_partner` answers list their sources as links; with no reliable source the card says so.
+
+## 14. AI log
+
+- **Where:** the "AI log" tab beside "Stages" on the Workbench project page, and a "How AI was used" section at the end of the public project page · **Mockup:** `Assistant.dc.html` (v2) · **Milestone:** N3
+- The tab: "How AI was used", the "Show on my portfolio" switch (`projects.show_ai_log`, on by default) and "Every time the Assistant helps on this project, it's recorded here. Faculty and recruiters can see exactly what was yours." Then every `ai_actions` row, newest first: date (mono), capability, the one-line summary, the stage.
+- Public page: a quiet list of summaries grouped by stage, only when the switch is on. No outputs, no token counts.
+
+## 15. Repeat Maker
+
+- **Route:** `/studio/tools/repeat-maker` · **Mockup:** `RepeatMaker.dc.html` (v2; layout math in its script) · **Milestone:** N2 · Textile Design
+- Left: the motif (upload, Swatchbook, or Motif Tracer output). Center: a live tiled preview (at least 3 x 3) on the dotted canvas, with a toggle to show tile boundaries; mismatched edges are outlined in the preview. Right: layout (OptionGroup: Straight, Half-drop, Brick, Mirror, Custom with drop and step % fields), scale, rotation, spacing, background color, tile width and height in cm, DPI (default 300).
+- The edge check and the other fabric checks (§26) run continuously and show as a short list under the settings.
+- Export: PNG and TIFF at the chosen DPI, SVG for vector motifs, and a "tile only" file for printers. Saves a `repeats` row and an item on the project.
+
+## 16. Colorway Studio
+
+- **Route:** `/studio/tools/colorways` · **Mockup:** `Colorways.dc.html` (v2) · **Milestone:** N2 · Textile Design
+- Input: a print from the Repeat Maker or an upload. Quantize to N colors (default 6, 2 to 16) and list them with names and hex.
+- Map each source color to a target from the Swatchbook, the project palette or a manual pick. Generate 6 to 8 colorways side by side; lock the ones you like and regenerate the rest.
+- Optional Assistant chore: "Suggest palettes from my project references" (palettes only).
+- Export a colorway sheet (A3, color names and hex) and single files. Saves to `colorways`.
+
+## 17. Sample Log
+
+- **Route:** `/studio/samples` · **Mockup:** `SampleLog.dc.html` (v2) · **Milestone:** N2 · Textile Design ("Textile tools" in the sidebar)
+- A grid of sample cards (photo, technique, fibre, mono GSM and yarn count), filters by technique, fibre, color and project, like the Swatchbook's filter row.
+- A sample opens a form: photos, technique, fibre, yarn count, GSM, dye, a recipe table (structured rows), mordant, wash test result and notes, tags, linked project and stage. Saves to `samples`; it builds into a four-year library.
+
+## 18. Weave Draft Studio
+
+- **Route:** `/studio/tools/weave-studio` · **Mockup:** `WeaveStudio.dc.html` (v2; drawdown and float logic in its script) · **Milestone:** N5 · Textile Design
+- A grid editor for threading, tie-up and treadling around a live drawdown (v1: up to 8 shafts, 10 treadles, 400 x 400). Warp and weft color sequences; EPI and PPI.
+- A library: plain, 2/1 and 2/2 twill, 3/1 twill, 5-end and 8-end satin, basket, basic dobby. A float-length warning (default over 7 threads).
+- Export PNG (drawdown and full draft) and WIF. Saves to `weave_drafts`.
+
+## 19. Craft Cluster Documenter
+
+- **Routes:** `/studio/crafts` (list) and `/studio/crafts/[id]` · **Mockup:** `CraftDoc.dc.html` (v2; "Craft studies" in the sidebar) · **Milestone:** N5 · Textile Design
+- Placeholders stay placeholders: "[Artisan name]", "[as told by the artisan]", "[date]". The Assistant can help structure notes but never fills in motif meanings or process details.
+- A structured form: craft, region, cluster, date of visit; artisans (name, role, consent recorded yes or no, how they want to be credited); tools and materials; ordered process steps with photos and notes; motifs (image, name, meaning as told by the artisans); proposed design interventions.
+- Artisans without recorded consent never appear on public pages; the form says so next to the consent field.
+- "Add to Research" places it in the project's Research stage; published, it becomes a portfolio chapter.
+
+## 20. Motif Tracer
+
+- **Route:** `/studio/tools/motif-tracer` · **Milestone:** N5 · Textile Design
+- Steps as a SegmentedControl: Crop, Straighten, Threshold, Clean, Vectorize. The photo on the dotted canvas, step controls on the right.
+- Output an SVG to the Swatchbook and the Repeat Maker. Redrawing and refinement stay with the student. Vectorizing needs a library: ask before adding it.
+
+## 21. Research Boards
+
+- **Route:** `/studio/workbench/[projectId]/boards` · **Milestone:** N4 · Fashion Design
+- Themed boards per project built from Swatchbook items: the Swatchbook's cutting table component, one board per theme, with a theme name and notes.
+
+## 22. Croqui Library and Illustration Boards
+
+- **Route:** `/studio/tools/croquis` · **Milestone:** N4 · Fashion Design
+- Figure templates as SVG (front, three-quarter, back, walking; several body types), printable at A4 and A3 and usable as an underlay. Figures must be original or properly licensed.
+- Illustration boards: layout presets that place uploaded illustrations with a title and notes.
+
+## 23. Range Planner and line-up
+
+- **Route:** `/studio/workbench/[projectId]/range` · **Mockup:** `RangePlanner.dc.html` (v2, with the Range Critic panel) · **Milestone:** N4 · Fashion Design
+- A grid: rows are looks, columns are garment slots (top, bottom, dress, outerwear, accessory). Each cell: sketch thumbnail, category, length (crop, hip, knee, midi, ankle, floor), color from the project palette, fabric from the materials tracker. Drag sketches from the Ideation stage into cells.
+- A summary strip counts by category, length and color and flags repetition and gaps in plain sentences ("All looks are midi", "No outerwear", "Madder red is 70% of the range").
+- "Make a line-up": removes backgrounds, normalizes figure height, aligns on a baseline and labels the looks; export A3 landscape and PNG. Saves to `range_plans`.
+
+## 24. Fabric and Trims Tracker
+
+- **Route:** `/studio/workbench/[projectId]/materials` · **Milestone:** N4 · Fashion Design
+- A table: kind, name, swatch, supplier, city, price per unit, unit, quantity per look, total quantity, total cost (mono numbers), with totals per look and for the collection. Feeds the tech pack's bill of materials. Saves to `materials`.
+
+## 25. Fit Log
+
+- **Route:** `/studio/workbench/[projectId]/fit` · **Mockup:** `FitLog.dc.html` (v2, with the fitting comparison) · **Milestone:** N4 · Fashion Design
+- Per look, fittings in order (fit 1, 2, 3), each with a date, front, side and back photos, issues, changes made and next steps. Compare two fittings side by side. Can be shown on the portfolio as a "Development" chapter. Saves to `fittings`.
+
+## 26. Print Studio
+
+- **Route:** `/studio/print` · **Mockup:** `PrintStudio.dc.html` (v2; check sets and the prefilled message in its script) · **Milestone:** N6 (fabric preflight in N2)
+- Pick a file and a preset (fabric sample, A3 jury board, A2 display board, A4 portfolio, tech pack, spec sheet, colorway sheet). The preflight list (BRANCH_AI_PLAN.md §6.1) shows each check as an error, warning or note in plain words, with a one-click fix where there is one. Errors block the export; warnings do not.
+- "Send to a printer": pick a partner (Chennai first), then a share link and a prefilled WhatsApp or email message with the specs (size, fabric, quantity). No ordering or payment in the app. Each send is recorded in `print_exports`.
+
+## 27. Mock Jury
+
+- **Route:** `/studio/workbench/[projectId]/mock-jury` · **Mockup:** `MockJury.dc.html` (v2) · **Milestone:** N3
+- Practice mode for the `mock_jury` capability: 8 to 12 questions from the student's own project, easiest first, listed on the left. One question at a time with its level, an optional hint of what a good answer covers, "Your answer", "Get feedback" and "Next question". Feedback is short: what was strong, what was missing. Logged in the AI log.

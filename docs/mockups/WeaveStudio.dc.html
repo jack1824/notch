@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weave Draft Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFF0EB;color:#17181F;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2E3A87;text-decoration:none}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:13px;color:#4A4D57}
+.btn-p{height:44px;padding:0 20px;border-radius:999px;border:none;background:#2E3A87;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.btn-o{height:44px;padding:0 18px;border-radius:999px;border:1px solid #17181F;background:transparent;font-family:inherit;font-weight:600;font-size:14px;color:#17181F;cursor:pointer}
+.g{display:grid;gap:1px;background:#C9CBC3;border:1px solid #9FA29A}
+.inp{height:40px;border:1px solid #17181F;background:#F7F7F4;font-family:'IBM Plex Mono',monospace;font-size:14px;padding:0 10px;width:100%;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: flex; background: #EFF0EB; overflow: hidden">
+  <dc-import name="StudioNav" active="weave" discipline="textile" accent="#8E3328" hint-size="248px,1000px"></dc-import>
+  <main style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 22px 28px; border-bottom: 1px solid #C9CBC3">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span class="lbl">Kora cotton, woven  |  Stage 5, Repeats, colorways and weaves</span>
+        <h1 class="serif" style="margin: 0; font-size: 40px; line-height: 1">Weave Draft Studio</h1>
+      </div>
+      <button type="button" class="btn-o">Export PNG</button>
+      <button type="button" class="btn-p">Export WIF for loom software</button>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <aside style="width: 200px; border-right: 1px solid #C9CBC3; padding: 20px; display: flex; flex-direction: column; gap: 8px" aria-label="Weave library">
+        <span style="font-size: 14px; font-weight: 600; padding-bottom: 4px">Weave library</span>
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="5">
+          <button type="button" onClick="{{p.pick}}" style="{{p.style}}">
+            <span style="font-size: 14px; font-weight: 600">{{p.name}}</span>
+            <span class="mono" style="font-size: 11px; opacity: .8">{{p.meta}}</span>
+          </button>
+        </sc-for>
+        <span class="lbl" style="padding-top: 10px; line-height: 1.5">Start from a base weave, then click cells in the threading, tie-up or treadling to make it your own.</span>
+      </aside>
+
+      <div style="flex: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 6px; min-width: 0; background-image: radial-gradient(rgba(46,58,135,.2) 1px, transparent 1.3px); background-size: 22px 22px; background-color: #EEF0EA">
+        <div style="display: flex; gap: 14px; align-items: flex-end">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span class="lbl">Threading, {{ends}} ends</span>
+            <div class="g" style="grid-template-columns: repeat({{ends}}, 13px)">
+              <sc-for list="{{thr}}" as="c" hint-placeholder-count="96"><span style="{{c}}"></span></sc-for>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span class="lbl">Tie-up</span>
+            <div class="g" style="grid-template-columns: repeat({{treadles}}, 13px)">
+              <sc-for list="{{tie}}" as="c" hint-placeholder-count="16"><span style="{{c}}"></span></sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 14px; align-items: flex-start">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div class="g" style="grid-template-columns: repeat({{ends}}, 13px)">
+              <sc-for list="{{dd}}" as="c" hint-placeholder-count="576"><span style="{{c}}"></span></sc-for>
+            </div>
+            <span class="lbl">Drawdown, {{picks}} picks</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div class="g" style="grid-template-columns: repeat({{treadles}}, 13px)">
+              <sc-for list="{{trd}}" as="c" hint-placeholder-count="96"><span style="{{c}}"></span></sc-for>
+            </div>
+            <span class="lbl">Treadling</span>
+          </div>
+        </div>
+      </div>
+
+      <aside style="width: 320px; border-left: 1px solid #C9CBC3; padding: 20px; display: flex; flex-direction: column; gap: 14px" aria-label="Fabric settings">
+        <span style="font-size: 14px; font-weight: 600">Fabric preview</span>
+        <div style="display: grid; grid-template-columns: repeat({{ends}}, 1fr); width: 280px; border: 1px solid #C9CBC3">
+          <sc-for list="{{ddSmall}}" as="c" hint-placeholder-count="576"><span style="{{c}}"></span></sc-for>
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px">
+          <input type="checkbox" checked="{{stripe}}" onChange="{{toggleStripe}}" style="width: 18px; height: 18px; accent-color: #2E3A87">
+          Madder stripe in the warp
+        </label>
+        <div style="display: flex; gap: 10px">
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4A4D57">Ends per inch<input class="inp" type="text" value="40"></label>
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4A4D57">Picks per inch<input class="inp" type="text" value="36"></label>
+        </div>
+        <div style="padding: 12px; border: 1px solid #C9CBC3; background: #F7F7F4; display: flex; gap: 10px; align-items: flex-start">
+          <span style="width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: {{floatColor}}"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Longest float: {{maxFloat}} threads</span><span style="font-size: 13px; color: #4A4D57; line-height: 1.45">{{floatText}}</span></span>
+        </div>
+        <button type="button" class="btn-o" style="margin-top: auto">Save to Sample Log</button>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { preset: 'twill22', stripe: true }; }
+  renderVals() {
+    const P = {
+      plain: { name: 'Plain weave', meta: '4 shafts, 2 treadles', shafts: 4, tie: [[0, 2], [1, 3]], trd: j => j % 2 },
+      twill22: { name: '2/2 twill', meta: '4 shafts, 4 treadles', shafts: 4, tie: [[0, 1], [1, 2], [2, 3], [3, 0]], trd: j => j % 4 },
+      twill31: { name: '3/1 twill', meta: '4 shafts, 4 treadles', shafts: 4, tie: [[0, 1, 2], [1, 2, 3], [2, 3, 0], [3, 0, 1]], trd: j => j % 4 },
+      basket: { name: 'Basket 2/2', meta: '4 shafts, 2 treadles', shafts: 4, tie: [[0, 1], [2, 3]], trd: j => Math.floor(j / 2) % 2 },
+      satin5: { name: '5-end satin', meta: '5 shafts, 5 treadles', shafts: 5, tie: [[0], [2], [4], [1], [3]], trd: j => j % 5 }
+    };
+    const cur = P[this.state.preset];
+    const ends = 24, picks = 24, S = cur.shafts, T = cur.tie.length;
+    const warpColor = i => (this.state.stripe && (i % 8 === 6 || i % 8 === 7)) ? '#8E3328' : '#2E3A87';
+    const weft = '#E6DCC8';
+    const cell = (bg) => 'width: 13px; height: 13px; display: block; background: ' + bg;
+    const thrOf = i => i % S;
+    const thr = [];
+    for (let s = S - 1; s >= 0; s--) for (let i = 0; i < ends; i++) thr.push(cell(thrOf(i) === s ? '#17181F' : '#F7F7F4'));
+    const tie = [];
+    for (let s = S - 1; s >= 0; s--) for (let t = 0; t < T; t++) tie.push(cell(cur.tie[t].includes(s) ? '#17181F' : '#F7F7F4'));
+    const trd = [];
+    for (let j = 0; j < picks; j++) for (let t = 0; t < T; t++) trd.push(cell(cur.trd(j) === t ? '#17181F' : '#F7F7F4'));
+    const grid = [];
+    const dd = [], ddSmall = [];
+    for (let j = 0; j < picks; j++) {
+      const row = [];
+      for (let i = 0; i < ends; i++) {
+        const up = cur.tie[cur.trd(j)].includes(thrOf(i));
+        row.push(up);
+        const bg = up ? warpColor(i) : weft;
+        dd.push(cell(bg));
+        ddSmall.push('display: block; aspect-ratio: 1; background: ' + bg);
+      }
+      grid.push(row);
+    }
+    let maxFloat = 0;
+    for (let j = 0; j < picks; j++) { let run = 1; for (let i = 1; i < ends * 2; i++) { if (grid[j][i % ends] === grid[j][(i - 1) % ends]) { run++; maxFloat = Math.max(maxFloat, run); } else run = 1; } }
+    for (let i = 0; i < ends; i++) { let run = 1; for (let j = 1; j < picks * 2; j++) { if (grid[j % picks][i] === grid[(j - 1) % picks][i]) { run++; maxFloat = Math.max(maxFloat, run); } else run = 1; } }
+    maxFloat = Math.min(maxFloat, 24);
+    const ok = maxFloat <= 7;
+    const on = 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; min-height: 44px; font-family: inherit; text-align: left; cursor: pointer; background: #17181F; color: #EFF0EB; border: 1px solid #17181F';
+    const off = 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; min-height: 44px; font-family: inherit; text-align: left; cursor: pointer; background: #F7F7F4; color: #17181F; border: 1px solid #C9CBC3';
+    return {
+      ends, picks, treadles: T, thr, tie, trd, dd, ddSmall,
+      stripe: this.state.stripe,
+      toggleStripe: () => this.setState({ stripe: !this.state.stripe }),
+      maxFloat,
+      floatColor: ok ? '#2F6B3A' : '#B57A00',
+      floatText: ok ? 'Within the 7-thread limit, so the cloth will hold together well.' : 'Longer than 7 threads. Floats this long can snag; consider a tie-down.',
+      presets: Object.keys(P).map(k => ({ name: P[k].name, meta: P[k].meta, pick: () => this.setState({ preset: k }), style: k === this.state.preset ? on : off }))
+    };
+  }
+}
+</script>
+</body>
+</html>
