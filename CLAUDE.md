@@ -4,18 +4,20 @@
 
 ## Current status
 
-Updated 2026-09-29.
+Updated 2026-09-30.
 
-- **M0, project setup: done.** `npm run build` and `npm run lint` pass. The home page is a
-  temporary setup check; every other route is a placeholder.
-- **Next: M1, design system components** (`docs/BUILD_PLAN.md`), shown on `/dev/components`.
-- **Deferred by decision:** Supabase keys, Docker and local Supabase until the UI is well
-  along. Everything runs on `src/lib/mock`. Cloudinary is not needed until M8.
-- **Open decisions:** where the Today "6 looks" count comes from (no column for it yet), and
-  whether to seed Aditi's three published "More work" projects before the M2 portfolio.
+- **M0, project setup: done. M1, design system components: done.** `npm run build`,
+  `npm run lint` and `npm test` pass. Every component and state is on `/dev/components`
+  (development only).
+- **Now: M2, public pages** (homepage, portfolio, project page) on mock data.
+- **Supabase:** the hosted project's keys are in `.env.local` (never print or commit them).
+  Used from M4. Docker and local Supabase are not needed. Cloudinary is not needed until M8.
+- **Open decisions:** where the Today "6 looks" count comes from (no column for it yet).
 - **Known for later:** `@serwist/next` does not build with Turbopack (sort out in M5; it also
   pins a `browserslist` with a high npm audit advisory). `@imgly/background-removal` is AGPL:
-  fine for the prototype, needs a license before brands pay.
+  fine for the prototype, needs a license before brands pay. Validate student colors at the
+  data boundary in M4 (a malformed hex throws while rendering). The motion-ad option pills
+  (MotionAd.dc.html:108-109) need a larger Chip or pill variant in M3.
 
 ## About
 

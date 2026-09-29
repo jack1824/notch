@@ -27,15 +27,17 @@ Checked 2026-09-29 at 1440, 820 and 390px wide.
 
 ## M1: Design system components
 
-- [ ] `Button` (primary, outline, dark, onDark)
-- [ ] `Chip`, `Badge`, `SegmentedControl`
-- [ ] `Panel`, `DarkPanel`
-- [ ] `Tape`, `Ruler`, `SpecLabel` (with leader line)
-- [ ] `SwatchCard`, `ColorDot`, `Avatar`
-- [ ] `GarmentPlaceholder` (dress, jacket, kurta, trouser paths from the mockups)
-- [ ] A dev-only `/dev/components` page showing every component and state
+- [x] `Button` (primary, outline, dark, onDark; also accent, quiet, onDarkOutline and a header size)
+- [x] `Chip`, `Badge`, `SegmentedControl` (plus `Tag`)
+- [x] `Panel`, `DarkPanel`
+- [x] `Tape`, `Ruler`, `SpecLabel` (with leader line) (plus `RulerDrawIn`)
+- [x] `SwatchCard`, `ColorDot`, `Avatar` (plus `NoteCard`)
+- [x] `GarmentPlaceholder` (dress, jacket, kurta, trouser paths from the mockups)
+- [x] A dev-only `/dev/components` page showing every component and state
 
 **Accept:** every component matches the mockups, has visible focus, works with keyboard.
+Checked 2026-09-30: a 10-agent review (fidelity, accessibility, code, design rules) with
+every finding re-verified, fixes applied, then checked in the browser at 1440 and 390px.
 
 ## M2: Public pages (mock data)
 
