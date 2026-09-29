@@ -53,6 +53,7 @@ export const ROUTE_GROUPS: { title: string; routes: RouteLink[] }[] = [
         href: `/studio/tools/tech-pack/${ID.project.monsoon}`,
         milestone: "M3",
       },
+      { label: "Components (development)", href: "/dev/components", milestone: "M1" },
     ],
   },
 ];
