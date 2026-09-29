@@ -9,21 +9,29 @@ placeholders or come from real data; never invent facts.
 
 ---
 
-## 1. Homepage
+## 1. Homepage (landing page)
 
-- **Route:** `/` · **Mockup:** `Main.dc.html` (1440 wide)
-- **Sections in order:**
-  1. Header: notch logo + "Notch" wordmark; nav: For students, For brands, Tools, Graduate show; "Log in" link; primary "Start your portfolio".
-  2. Hero: left, headline "Your process is the portfolio", lede, two buttons, "Free for students. Brands pay to search and hire." Right, 640px square dotted panel with the annotated garment (leader-line spec labels, vertical CB length measure) and a "Turn in 3D" button.
-  3. Ruler divider.
-  4. "From first reference to first offer": 4 columns, numbered 01–04 (Collect, Create, Publish, Get found). Numbered because it is a sequence.
-  5. "From the graduate show": asymmetric grid (640 large, 340 column of two, one tall), caption = project title + student and discipline.
-  6. "Tools that do the boring parts": 3 x 2 cards on `paper-2` band.
-  7. For brands: ink band, headline "Hire by skill. See the whole process.", a mock search panel with filter chips and three result rows.
-  8. Footer.
-- **Motion:** the single orchestrated moment is the hero: headline lines rise, then annotation lines draw from the garment outward.
-- **"Turn in 3D":** in this build, opens the motion ad preview for that garment in a dialog (reuse the MotionAd preview component). Real 3D viewer is later.
-- **Mobile:** single column; hero visual goes below the text at full width, square; the gallery becomes a vertical stack; tool cards one per row; nav collapses to a menu button.
+- **Route:** `/` · **Spec:** `docs/LANDING.md` · **Reference:** `docs/mockups/landing.html`, a
+  complete working page (open it in a browser to see every animation). It replaced
+  `Main.dc.html`, which stays as history. Layout, copy, SVG paths, coordinates, colors and
+  motion come from landing.html exactly; LANDING.md lists the components, the motion spec and
+  the "Done when" checks.
+- **Sections in order:** sticky nav with the measuring-tape scroll progress; hero (headline,
+  lede, buttons, "Free for students" line, and pattern pieces that sew themselves into the
+  Monsoon dress as you scroll); How it works (01–04, Collect to Get found); Built per branch
+  (Textile Design and Fashion Design tools as hang tags on a thread); the Repeat Maker demo;
+  the Weave Draft Studio drawdown woven by scroll; the Assistant band; Print Studio (the fabric
+  bolt unrolls, checks pass); the closing call to action; the footer with the theme toggle and
+  the big wordmark.
+- **Links:** section anchors scroll smoothly (Lenis); "Start your portfolio" in the nav and hero
+  goes to the closing call to action, whose button goes to `/login` (the sign-up entry from M4).
+- **Motion:** as LANDING.md's motion spec, which is approved for this page and wins over the
+  general motion rules here (several scroll moments, the elastic swing of the hang tags).
+  Reduced motion: no Lenis, pinning or scrubbing; final states shown.
+- **Theme:** follows the device setting on this page, with the footer toggle (saved on the
+  device). Everywhere else dark mode stays the student's `portfolio_theme`.
+- **Mobile:** as landing.html: the hero stacks, the hang tags become a horizontal scroll-snap
+  row along the thread, the repeat switcher fits one line.
 
 ## 2. Public portfolio
 

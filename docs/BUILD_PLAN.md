@@ -44,13 +44,17 @@ every finding re-verified, fixes applied, then checked in the browser at 1440 an
 
 ## M2: Public pages (mock data)
 
-- [x] Homepage `/`, all 8 sections, hero load animation with reduced-motion fallback
+- [ ] Landing page per docs/LANDING.md (replaces the Main.dc.html homepage built earlier in M2)
 - [x] Public portfolio `/[username]`
 - [x] Project page `/[username]/[project]` with sticky chapter nav, mood board palette, tech pack excerpt
 - [x] Mobile layouts for both, matching `MobilePortfolio.dc.html`
 - [x] Portfolio dark theme
 
-**Accept:** side by side with `Main.dc.html` and `Portfolio.dc.html`, layout and type match. Lighthouse accessibility 95+.
+**Accept:** side by side with `Portfolio.dc.html`, layout and type match. Lighthouse accessibility 95+.
+The landing page, per `docs/LANDING.md` "Done when": side by side with `docs/mockups/landing.html`
+at 1440px and 390px, layout and motion match; no console errors, and ScrollTriggers are
+cleaned up on route change; Lighthouse accessibility 95+, and the page works with JavaScript
+animations disabled.
 Checked 2026-09-30: builders measured against the mockups at 1440 and 390; a 12-agent
 review (fidelity, accessibility, code, design rules; 32 of 33 findings verified) was fixed;
 axe-core (Lighthouse's accessibility engine) reports 0 violations on the public pages; no

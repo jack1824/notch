@@ -213,7 +213,8 @@ simply grow).
 ## Motion
 
 - Easing: `cubic-bezier(.2,.7,.2,1)`. Durations 400–700ms. Nothing bouncy.
-- Allowed moments: homepage hero load (headline rises line by line, annotation lines
+- The landing page (`/`) follows its own approved motion spec in `docs/LANDING.md`. Elsewhere,
+  allowed moments: homepage hero load (headline rises line by line, annotation lines
   draw in), ruler ticks drawing in once, image reveals on portfolio scroll, parallax
   layers in the motion ad preview.
 - Interaction feedback (opening, selecting, dragging) can be quick, 150–200ms. Dialogs,

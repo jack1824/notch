@@ -6,9 +6,11 @@
 
 Updated 2026-09-30.
 
-- **M0, M1 and M2: done.** `npm run build`, `npm run lint` and `npm test` pass. The public
-  pages (/, /aditirao, /aditirao/monsoon-reworked-in-khadi, /rheadsouza for the dark theme)
-  run on mock data through `src/lib/data/public.ts`. Development pages: `/dev`,
+- **M0, M1 and M2: done**, except M2's reopened homepage task: the approved landing page
+  (docs/LANDING.md, docs/mockups/landing.html) replaces the Main.dc.html homepage.
+  `npm run build`, `npm run lint` and `npm test` pass. The public pages (/aditirao,
+  /aditirao/monsoon-reworked-in-khadi, /rheadsouza for the dark theme) run on mock data
+  through `src/lib/data/public.ts`. Development pages: `/dev`,
   `/dev/components`, `/dev/motion` (404 in production unless NOTCH_DEV_PAGES=1).
 - **In progress: M3, Studio and tools UI on mock data.** Then **B0** (branch-aware stages,
   docs/BRANCH_AI_PLAN.md), then M4. Build B0 only after the user says go. Pattern that worked:
@@ -59,6 +61,7 @@ before starting work, and tick off tasks there when they are done.
 | `docs/DESIGN_SYSTEM.md` | Colors, type, spacing, motifs, components, design rules. |
 | `docs/SCREENS.md` | Every screen: route, layout, components, interactions, states. |
 | `docs/DATA_MODEL.md` | Supabase tables, storage buckets, RLS rules. |
+| `docs/LANDING.md` | The landing page (the homepage at `/`): components, motion spec, "Done when" checks. Its source of truth is `docs/mockups/landing.html`, a working page. |
 | `docs/mockups/` | The approved mockups as HTML. Source of truth for how screens look. |
 | `docs/mockups/README-v2.md` | The v2 mockups for docs/BRANCH_AI_PLAN.md (branch toolkits, AI assistant, Print Studio, branch-aware sidebar and onboarding): each file, its plan section, and the decisions they made. Build them the same way as the originals. |
 | `docs/project-brief.html` | Full product brief: strategy, all tools, roadmap. Context only. |
@@ -70,7 +73,8 @@ before starting work, and tick off tasks there when they are done.
   versions: read `node_modules/next/dist/docs/` before using an API you are unsure of.
 - Supabase: auth, Postgres, storage (`@supabase/ssr`, `@supabase/supabase-js`, `supabase` CLI)
 - Cloudinary (`next-cloudinary`) for image delivery
-- `gsap` + `@gsap/react` for orchestrated animation, CSS transitions for quick feedback,
+- `gsap` + `@gsap/react` for orchestrated animation, `lenis` for smooth scrolling on the
+  landing page only, CSS transitions for quick feedback,
   `radix-ui` for accessible primitives, `cmdk` command bar, `@dnd-kit` drag and drop,
   `lucide-react` icons
 - `node-vibrant` palettes, `@imgly/background-removal` in-browser background removal
@@ -231,10 +235,10 @@ Two skill sets live in `.agents/skills/` (linked into `.claude/skills/`, tracked
   page loads only what it uses), in `"use client"` components, with `useGSAP` and a scope. GSAP is for
   scroll and runtime-controlled motion: ruler ticks, portfolio image reveals and chapter
   tracking, the Swatchbook grid/cutting-table switch, and the motion-ad preview camera paths.
-  The homepage hero's load sequence (headline rises, garment draws, annotation leader lines
-  extend) is CSS keyframes instead: it must start at first paint, before any JavaScript
-  arrives on a phone on 4G, and needs no runtime control. It is still the page's one
-  orchestrated moment, on the same ease and timings. Use the `notch` ease
+  The landing page (`/`) follows `docs/LANDING.md` and `docs/mockups/landing.html`, which are
+  approved for that page and win over the rules in this paragraph where they differ: GSAP
+  for its hero intro and sew timeline, several scroll-driven sections, Lenis smooth scroll,
+  and the elastic swing of the hang tags. Everywhere else: use the `notch` ease
   (`cubic-bezier(.2,.7,.2,1)`), 400–700ms, never bounce, back or elastic eases. Every
   animation has a reduced-motion path via `gsap.matchMedia()`, and animated parts carry
   `data-draw-in` so they never flash finished before the animation starts. Quick feedback (hover,
@@ -242,9 +246,9 @@ Two skill sets live in `.agents/skills/` (linked into `.claude/skills/`, tracked
 - **design-taste-frontend** (anti-slop checks). The approved mockups and
   `docs/DESIGN_SYSTEM.md` win every conflict with this skill. In particular these are
   intentional and must stay: Instrument Serif, `lucide-react`, hand-drawn garment flats and
-  the notch mark, the pattern-paper dots, the homepage split section headers, the "Free for
-  students" line under the hero buttons, numbered 01–04 steps and 01–07 chapters, the Tape
-  progress track, and the ink "For brands" band. Never use stock or picsum photos: use
+  the notch mark, the pattern-paper dots, everything in the approved landing page
+  (docs/mockups/landing.html), numbered 01–04 steps and 01–07 chapters, and the Tape
+  progress track. Never use stock or picsum photos: use
   `GarmentPlaceholder` until real student images exist. Use the skill for what the docs do
   not cover: loading, empty and error states; button and form contrast checks; a copy
   self-audit (plain sentences, no em dashes in UI copy); explicit 390px layouts; animating
