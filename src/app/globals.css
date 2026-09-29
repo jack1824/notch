@@ -35,6 +35,13 @@
   --color-tape: var(--tape);
   --color-note: var(--note);
 
+  --color-manila: var(--manila);
+  --color-manila-ink: var(--manila-ink);
+  --color-manila-ink-2: var(--manila-ink-2);
+  --color-manila-chalk: var(--manila-chalk);
+  --color-band: var(--band);
+  --color-success: var(--success);
+
   --color-accent: var(--accent);
   /* Mixing in night only darkens, so white on-accent text keeps its contrast on hover.
      Set a project accent only with accentStyle() from src/lib/color.ts, which sets
@@ -214,6 +221,11 @@
   [data-surface="dark"],
   [data-surface="light"] {
     color: var(--ink);
+  }
+
+  /* The landing page's sticky nav: anchors land below it (docs/mockups/landing.html). */
+  html:has([data-landing]) {
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 80px);
   }
 
   html {

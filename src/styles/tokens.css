@@ -53,6 +53,20 @@
   /* Pattern-paper dots */
   --dot: rgb(46 58 135 / 0.2);
 
+  /* Landing page (docs/mockups/landing.html). The hang tags are manila card and stay manila
+     in dark mode, so their text colors never flip. manila-chalk darkens the file's #6B5E48
+     (3.8:1 on manila) to reach 4.5:1 for the 11px tag numbers. */
+  --manila: #d9c8a5;
+  --manila-ink: #231f18; /* 10:1 on manila */
+  --manila-ink-2: #4f4536; /* 5.7:1 */
+  --manila-chalk: #5e523e; /* 4.6:1 */
+  /* The dark band (the Assistant section); darker than paper in dark mode so it still reads
+     as a band. */
+  --band: #17181f;
+
+  /* A check that passed (docs/DESIGN_SYSTEM.md, status colors): 5.6:1 on paper. */
+  --success: #2f6b3a;
+
   /* Motion durations (the ease is --ease-notch in globals.css). Feedback uses quick;
      orchestrated moments use base to slow. Mirrored in src/lib/gsap.ts. */
   --duration-quick: 180ms;
@@ -93,7 +107,44 @@
 
   --dot: rgb(154 166 242 / 0.16);
 
+  --band: #0d0e12;
+  --success: #6fbf7f;
+
   color-scheme: dark;
+}
+
+/* The landing page follows the device's dark setting until the visitor picks a theme with its
+   footer toggle (docs/SCREENS.md, 1), which sets data-theme on <html>. Scoped with :has() to
+   the page that carries data-landing, so no other page ever follows the device. The values
+   repeat [data-theme="dark"] above. */
+@media (prefers-color-scheme: dark) {
+  :root:has([data-landing]):not([data-theme="light"]) {
+    --paper: #15161c;
+    --paper-2: #1c1d25;
+    --card: #1b1c23;
+    --canvas: #1a1b21;
+    --board: #1b1c23;
+    --portfolio: #15161c;
+    --ink: #ecede7;
+    --ink-2: #bfc1c8;
+    --chalk: #9a9da8;
+    --line: #34363f;
+    --line-soft: #2a2c33;
+    --indigo: #9aa6f2;
+    --indigo-hover: #bac2f6;
+    --indigo-soft: #262b4d;
+    --on-indigo: #15161c;
+    --on-ink: #15161c;
+    --tape: #e8b523;
+    --note: #3a3420;
+    --accent: #9aa6f2;
+    --on-accent: #15161c;
+    --focus: #9aa6f2;
+    --dot: rgb(154 166 242 / 0.16);
+    --band: #0d0e12;
+    --success: #6fbf7f;
+    color-scheme: dark;
+  }
 }
 
 /* A dark area inside a light page: DarkPanel, the homepage brand band, the motion-ad stage.

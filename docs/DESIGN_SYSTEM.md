@@ -75,8 +75,14 @@ Extra tokens used by the code (not colors a designer picks, but needed for contr
 Status colors (v2 mockups, docs/mockups/README-v2.md), used **only** for check results:
 print preflight, the Repeat Maker's edge and fit checks, weave float warnings and the Range
 Planner's summary flags. Never for decoration, UI chrome or anything that is not a check
-(an artisan's consent status is ink-2 text with an icon, not green or amber). Added to
-`tokens.css` when the first check screen is built (N2), with dark values then.
+(an artisan's consent status is ink-2 text with an icon, not green or amber). `success`
+is in `tokens.css` (the landing page's print checks use it; dark `#6FBF7F`); warning, error
+and info join it when the first check screen is built (N2).
+
+Landing page colors (docs/mockups/landing.html): `manila` `#D9C8A5` for the hang tags, with
+`manila-ink` `#231F18`, `manila-ink-2` `#4F4536` and `manila-chalk` `#5E523E` (the file's
+`#6B5E48` darkened to 4.6:1) for their text; tags stay manila in dark mode. `band` is the
+Assistant band: night, and `#0D0E12` in dark mode.
 
 | Token | Hex | Use |
 |---|---|---|
