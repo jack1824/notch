@@ -1,0 +1,134 @@
+/*
+ * The homepage hero (Main.dc.html:44-84): the annotated garment's scaling stage and the
+ * page's one orchestrated moment (docs/DESIGN_SYSTEM.md, Motion; CLAUDE.md, Frontend skills).
+ *
+ * The load sequence is CSS keyframes, not GSAP: it starts at first paint, before any
+ * JavaScript arrives. Every start state lives inside an animation with fill-mode both, and
+ * every animation sits in the no-preference query, so with reduced motion (or without CSS
+ * animations) the finished hero simply shows. Only transform, opacity and the outline's
+ * stroke-dashoffset (a paint property) animate.
+ *
+ *   0 to 930ms      the headline rises word by word (650ms each, 70ms apart)
+ *   250 to 1150ms   the dress outline draws
+ *   850 to 1350ms   its fill, block print and waist seam fade in
+ *   1000 to 1940ms  each leader grows out of the garment, then its label shows (120ms apart)
+ *   1300 to 1900ms  the CB measure line grows down, then its label shows
+ */
+
+/* The panel is a 640 x 640 stage (the mockup's size). --u is one stage pixel at the panel's
+   current width, so the drawing, the labels and the measure scale together and keep the
+   mockup's composition on any screen. It resolves in the children, against this container. */
+.stage {
+  container-type: inline-size;
+  --u: calc(100cqw / 640);
+}
+
+/* The spec labels drawn at stage scale: 12px mono, padding 2px 6px, gap 8px, a 7px dot. The
+   mockup sets them at line-height normal, 1.3 for IBM Plex Mono. */
+.note {
+  gap: calc(8 * var(--u));
+}
+
+.note [data-spec-label] {
+  font-size: calc(12 * var(--u));
+  line-height: 1.3;
+  padding: calc(2 * var(--u)) calc(6 * var(--u));
+}
+
+.note [data-leader-dot] {
+  width: calc(7 * var(--u));
+  height: calc(7 * var(--u));
+}
+
+/* One headline word in a mask that clips only vertically. The padding leaves room for
+   ascenders and descenders (the line height is .92), and the equal negative margin keeps the
+   line box at the headline's line height. Top alignment keeps every line on the same grid
+   whatever the mask does to the baseline. */
+.mask {
+  display: inline-block;
+  vertical-align: top;
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-block: 0.12em 0.16em;
+  margin-block: -0.12em -0.16em;
+}
+
+.word {
+  display: inline-block;
+}
+
+.measure {
+  transform-origin: top;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .word {
+    animation: rise 650ms var(--ease-notch) both;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+
+  /* pathLength="1" on the outline, so one dash covers the whole path. */
+  .outline {
+    stroke-dasharray: 1;
+    animation: draw 900ms var(--ease-notch) 250ms both;
+  }
+
+  .fill {
+    animation: fade 500ms var(--ease-notch) 850ms both;
+  }
+
+  /* --delay is set per label. The line's transform origin is the garment side (SpecLabel sets
+     it), so it grows outward from the dot. */
+  .note [data-leader-line] {
+    animation: grow-x 500ms var(--ease-notch) var(--delay) both;
+  }
+
+  .note [data-leader-dot] {
+    animation: fade 200ms var(--ease-notch) var(--delay) both;
+  }
+
+  .note [data-spec-label] {
+    animation: fade 400ms var(--ease-notch) calc(var(--delay) + 300ms) both;
+  }
+
+  .measure {
+    animation: grow-y 600ms var(--ease-notch) 1300ms both;
+  }
+
+  .measureLabel {
+    animation: fade 400ms var(--ease-notch) 1500ms both;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(115%);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
