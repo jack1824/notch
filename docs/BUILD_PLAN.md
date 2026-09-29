@@ -66,20 +66,24 @@ horizontal overflow from 320 to 1440.
 
 ## M3: Studio and tools UI (mock data)
 
-- [ ] Studio shell: sidebar, active states, `--accent` switching, mobile bottom tab bar
-- [ ] Command bar (`cmdk`) with navigation commands
-- [ ] Capture button and capture sheet (UI only)
-- [ ] Today, including clickable project rows that switch the accent and palette
-- [ ] Swatchbook: grid view, cutting table view with draggable cards (positions kept in state), detail panel, filters
-- [ ] Workbench: project list and project page with interactive stage track and stage panel
-- [ ] Front Row with SVG line chart and bars
-- [ ] Portfolio generator with the 8 switchable templates
-- [ ] Motion ad UI with CSS parallax preview (real depth comes in M7)
-- [ ] Tech pack builder: flats canvas, editable measurement table, BOM table
-- [ ] "Coming soon" panel for unbuilt sidebar items
-- [ ] Empty states for Today, Swatchbook, Front Row
+- [x] Studio shell: sidebar, active states, `--accent` switching, mobile bottom tab bar
+- [x] Command bar (`cmdk`) with navigation commands
+- [x] Capture button and capture sheet (UI only)
+- [x] Today, including clickable project rows that switch the accent and palette
+- [x] Swatchbook: grid view, cutting table view with draggable cards (positions kept in state), detail panel, filters
+- [x] Workbench: project list and project page with interactive stage track and stage panel
+- [x] Front Row with SVG line chart and bars
+- [x] Portfolio generator with the 8 switchable templates
+- [x] Motion ad UI with CSS parallax preview (real depth comes in M7)
+- [x] Tech pack builder: flats canvas, editable measurement table, BOM table
+- [x] "Coming soon" panel for unbuilt sidebar items
+- [x] Empty states for Today, Swatchbook, Front Row
 
 **Accept:** the whole mock UI is clickable end to end with mock data. This is the version to show students in interviews.
+Checked 2026-09-30: eight builders measured against the mockups at 1440, 1024 and 390; a
+13-agent review (fidelity for the screens and the tools, accessibility and keyboard, code,
+rules and clickability) with every finding re-verified, then fixed; `npm run build`, lint and
+83 unit tests pass; every Studio route at 1440 and 390 with no console errors or overflow.
 
 ## B0: Branch-aware core (docs/BRANCH_AI_PLAN.md §3)
 

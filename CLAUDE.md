@@ -12,8 +12,12 @@ Updated 2026-09-30.
   /aditirao/monsoon-reworked-in-khadi, /rheadsouza for the dark theme) run on mock data
   through `src/lib/data/public.ts`. Development pages: `/dev`,
   `/dev/components`, `/dev/motion` (404 in production unless NOTCH_DEV_PAGES=1).
-- **In progress: M3, Studio and tools UI on mock data.** Then **B0** (branch-aware stages,
-  docs/BRANCH_AI_PLAN.md), then M4. Build B0 only after the user says go. Pattern that worked:
+- **M3: done** (the Studio and tools on mock data: /studio, /studio/swatchbook,
+  /studio/workbench, /studio/front-row, the three tools; ?empty=1 shows empty states).
+- **In progress:** the landing page (M2's reopened task). **Next:** B0 (branch-aware stages,
+  the persona swap and the v2 sidebar), then L0 (the local store behind every Studio edit),
+  then M5–M8 for real on the local store, then N1–N6. Login, auth and Supabase (M4) wait,
+  by the user's call (docs/BUILD_PLAN.md, the order note). Pattern that worked:
   read the mockups, put shared data and helpers in place first, build in parallel with each
   builder owning its files (exact mockup references in every prompt), check in the browser,
   run a review with a skeptical verifier per finding, fix by area, commit, tick, push to
