@@ -2,6 +2,23 @@
 
 # Notch
 
+## Current status
+
+Updated 2026-09-29.
+
+- **M0, project setup: done.** `npm run build` and `npm run lint` pass. The home page is a
+  temporary setup check; every other route is a placeholder.
+- **Next: M1, design system components** (`docs/BUILD_PLAN.md`), shown on `/dev/components`.
+- **Deferred by decision:** Supabase keys, Docker and local Supabase until the UI is well
+  along. Everything runs on `src/lib/mock`. Cloudinary is not needed until M8.
+- **Open decisions:** where the Today "6 looks" count comes from (no column for it yet), and
+  whether to seed Aditi's three published "More work" projects before the M2 portfolio.
+- **Known for later:** `@serwist/next` does not build with Turbopack (sort out in M5; it also
+  pins a `browserslist` with a high npm audit advisory). `@imgly/background-removal` is AGPL:
+  fine for the prototype, needs a license before brands pay.
+
+## About
+
 Notch (working name) is a platform for fashion and design students. Students collect
 inspiration, build projects stage by stage, publish portfolios that read like magazine
 spreads, make 3D and motion content from their garments, and get found by brands.

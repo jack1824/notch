@@ -13,16 +13,17 @@ Rules:
 
 ## M0: Project setup
 
-- [ ] Next.js App Router + TypeScript + Tailwind v4 project, all packages from CLAUDE.md installed
-- [ ] Fonts via `next/font/google`: Instrument Serif, Hanken Grotesk, IBM Plex Mono
-- [ ] `src/styles/tokens.css` + `@theme` mapping from `docs/DESIGN_SYSTEM.md` (light and dark)
-- [ ] Supabase local project (`npx supabase init`), `.env.local` with Supabase and Cloudinary keys, `.env.example` committed
-- [ ] `src/lib/supabase/` client, server and middleware helpers
-- [ ] `src/lib/types.ts` with app types matching `docs/DATA_MODEL.md`
-- [ ] `src/lib/mock/` seeded from mockup content (Aditi Rao, 3 projects, 12 items, 1 tech pack)
-- [ ] Folder structure from CLAUDE.md in place, ESLint passing
+- [x] Next.js App Router + TypeScript + Tailwind v4 project, all packages from CLAUDE.md installed (`gsap` + `@gsap/react` replace `motion`, agreed at M0)
+- [x] Fonts via `next/font/google`: Instrument Serif, Hanken Grotesk, IBM Plex Mono
+- [x] `src/styles/tokens.css` + `@theme` mapping from `docs/DESIGN_SYSTEM.md` (light and dark)
+- [x] Supabase local project (`npx supabase init`), `.env.local` with Supabase and Cloudinary keys, `.env.example` committed. Keys deferred by decision (2026-09-29): the prototype runs on mock data; a blank `.env.local` exists to fill when Supabase is set up
+- [x] `src/lib/supabase/` client, server and proxy helpers (Next 16 renamed middleware to proxy)
+- [x] `src/lib/types.ts` with app types matching `docs/DATA_MODEL.md`
+- [x] `src/lib/mock/` seeded from mockup content (Aditi Rao, 3 projects, 13 items, 1 tech pack)
+- [x] Folder structure from CLAUDE.md in place, ESLint passing
 
 **Accept:** app runs, a blank page shows the correct fonts and paper background.
+Checked 2026-09-29 at 1440, 820 and 390px wide.
 
 ## M1: Design system components
 
