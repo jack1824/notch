@@ -85,6 +85,7 @@ npm run dev        # local dev server
 npm run build      # production build, must pass before a milestone is done
 npm run lint
 npm test           # vitest unit tests for src/lib
+node scripts/check-secrets.mjs && git push   # every push goes through the secret check
 npx supabase start # local Supabase (needs Docker)
 npx supabase migration new <name>
 npx supabase db reset
