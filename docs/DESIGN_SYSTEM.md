@@ -63,13 +63,15 @@ Extra tokens used by the code (not colors a designer picks, but needed for contr
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `on-indigo` | `#FFFFFF` | `#15161C` | Text on primary (indigo) buttons. White on dark-mode indigo is 2.3:1 |
-| `on-accent` | `#FFFFFF` | `#FFFFFF` | Text on the project accent (capture button, publish button) |
+| `on-accent` | `#FFFFFF` | `#15161C` | Text on the project accent (capture button, publish button) |
 | `focus` | = `indigo` | = dark `indigo` | Focus ring. Inside dark surfaces it switches to `#9AA6F2` (7.7:1 on ink) |
 | `night` | `#17181F` | `#17181F` | Fixed dark surface for DarkPanel and the brand band; does not flip |
 
-Inside a dark surface on a light page (`data-surface="dark"`: DarkPanel, the homepage
-brand band), `ink`, `ink-2`, `chalk`, `line`, `indigo` and `focus` switch to their dark
-values so text and focus rings pass contrast on ink.
+Inside a dark area on a light page (`bg-night` with `data-surface="dark"`: DarkPanel, the
+homepage brand band, the motion-ad stage), `ink`, `ink-2`, `chalk`, `line`, `line-soft`,
+`indigo`, `indigo-soft` and `focus` switch to their dark values so text and focus rings pass
+contrast on night. A light element inside a dark area (the brand band's search card, a light
+button on a dark panel) sets `data-surface="light"` to get the light values back.
 
 ### Studio accent that follows the project
 
@@ -136,7 +138,7 @@ Body text line length under about 70 characters.
 | `Chip` / `Tag` | Height 30–32, pill, 13px. Default `paper-2` fill; selected ink fill + paper text |
 | `SegmentedControl` | Pill group with 1px ink border, active segment ink fill (Grid / Cutting table, 7 days / 30 days) |
 | `Panel` | `card` fill, 1px `line` border, padding 18–22, square |
-| `DarkPanel` | `ink` fill, paper text; used for the single most important insight on a screen |
+| `DarkPanel` | `night` fill (`bg-night`) with `data-surface="dark"`, so `text-ink` reads light; used for the single most important insight on a screen |
 | `Tape` | Props: `value` (0–1), `height`. Bordered track in `paper-2`, tape fill |
 | `Ruler` | Section divider described above |
 | `SpecLabel` | Mono, indigo, paper background, optional leader line and dot |

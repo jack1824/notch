@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "../styles/tokens.css";
+@import "../styles/tokens.css" layer(base);
 
 /* `dark:` follows the student's portfolio_theme (data-theme), never the OS setting. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -10,8 +10,6 @@
   /* Only Notch colors exist. The default palette (indigo-500, slate-900...) is removed so
      the UI cannot drift from the design system. */
   --color-*: initial;
-  --color-white: #ffffff;
-  --color-black: #000000;
 
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
@@ -47,15 +45,26 @@
 /* Fixed values that never change with the theme. `static` always emits them as CSS
    variables, so plain CSS can use var(--ease-notch) and var(--shadow-card) too. */
 @theme static {
-  /* Motion: one ease, nothing bouncy. Mirrored in src/lib/gsap.ts. */
+  /* Tailwind's default scales are removed so only the design system's values exist. */
+  --ease-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --radius-*: initial;
+
+  /* Motion: one ease, nothing bouncy. Mirrored in src/lib/gsap/index.ts. Bare
+     `transition-colors` and friends use it with the quick duration. */
   --ease-notch: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --default-transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --default-transition-duration: 180ms;
 
   /* Borders do the work; these are the only three shadows. */
   --shadow-capture: 0 8px 24px rgb(23 24 31 / 0.25);
   --shadow-card: 0 2px 6px rgb(23 24 31 / 0.08);
   --shadow-preview: 0 12px 32px rgb(23 24 31 / 0.18);
 
-  /* Radius: pills use rounded-full, panels and images are square. */
+  /* Radius: pills use rounded-full (always available), panels and images are square. */
   --radius-command: 10px;
   --radius-nav: 8px;
   --radius-kbd: 4px;
@@ -69,6 +78,13 @@
 }
 
 @layer base {
+  /* Each theme scope re-sets the inherited text color, so plain text follows the scope. */
+  [data-theme="dark"],
+  [data-surface="dark"],
+  [data-surface="light"] {
+    color: var(--ink);
+  }
+
   html {
     background-color: var(--paper);
     -webkit-text-size-adjust: 100%;

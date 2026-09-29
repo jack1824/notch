@@ -7,9 +7,14 @@
  *
  * Custom properties inherit their computed value, so any token defined as var(--other)
  * must be declared again in each scope that changes --other (see --accent and --focus).
+ *
+ * Scopes: [data-theme="dark"] is a dark page (portfolio dark mode). [data-surface="dark"]
+ * is a dark area on a light page. [data-surface="light"] puts a light area back inside
+ * either of them (the brand band's search card, a light button on a dark panel).
  */
 
-:root {
+:root,
+[data-surface="light"] {
   /* Surfaces */
   --paper: #eff0eb; /* app background, cool pattern-paper white */
   --paper-2: #e6e8e1; /* sidebar, secondary bands, empty tape */
@@ -78,6 +83,7 @@
   --note: #3a3420;
 
   --accent: #9aa6f2;
+  --on-accent: #15161c;
   --focus: #9aa6f2;
 
   --dot: rgb(154 166 242 / 0.16);
@@ -85,16 +91,24 @@
   color-scheme: dark;
 }
 
-/* A dark surface inside a light page: DarkPanel, the homepage brand band, the motion-ad
-   stage. Text, lines, links and focus switch to values that pass contrast on --night.
-   Surfaces (paper, card) stay light so light buttons on dark still work. */
+/* A dark area inside a light page: DarkPanel, the homepage brand band, the motion-ad stage.
+   Paint it with bg-night. Text, lines, links and focus switch to values that pass contrast
+   on night. Surfaces (paper, card) keep their light values, so a light element inside
+   must set data-surface="light" to get light-surface text colors back. --accent is left
+   alone on purpose: the Studio accent only appears on light surfaces. */
 [data-surface="dark"] {
   --ink: #ecede7;
   --ink-2: #bfc1c8; /* 9.8:1 on night */
   --chalk: #9a9da8; /* 6.1:1 on night */
   --line: #34363f;
+  --line-soft: #2a2c33;
   --indigo: #9aa6f2; /* 7.7:1 on night */
   --indigo-hover: #bac2f6;
+  --indigo-soft: #262b4d;
   --on-indigo: #15161c;
   --focus: #9aa6f2;
+
+  --dot: rgb(154 166 242 / 0.16);
+
+  color-scheme: dark;
 }
