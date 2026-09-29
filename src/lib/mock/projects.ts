@@ -4,14 +4,19 @@ import { COLORS as C } from "./colors";
 import { ID, mockId } from "./ids";
 
 // Aditi's three projects, from docs/mockups/Studio.dc.html (names, colors, palettes, stage
-// reached, due date), Workbench.dc.html (Monsoon's stages and tech pack checklist) and
-// Portfolio.dc.html (Monsoon's description, mood board chapter, published and verified).
-// Kolam and Indigo workwear have no description or checklist in the mockups; those lines
-// are ours, kept short. Monsoon is published with a final-look photo as its hero, so it
-// passes the publish rule in SCREENS.md.
+// reached, due date), Workbench.dc.html (Monsoon's stage sentences and tech pack checklist)
+// and Portfolio.dc.html (Monsoon's description, mood board chapter, published and
+// verified). Kolam and Indigo workwear have no description or checklist in the mockups;
+// those lines are ours, kept short.
 //
-// Progress (src/lib/progress.ts) comes out as the mockups draw it: Monsoon 5 done + 2 of 4
-// = 79%, Kolam 3 + 2 of 4 = 50%, Indigo workwear 1 + 2 of 4 = 21%.
+// Monsoon is published, so every chapter has content (SCREENS.md shows only stages with
+// content): the brief, research, sketches and fabric bodies are the Workbench stage
+// sentences, the tech pack chapter is the look 3 tech pack, and Final looks holds the hero
+// photo. Final looks is not marked done, so the project stays at stage 6.
+//
+// Reference counts on Today come from project_items (5, 2 and 2), not the mockups' 42, 28
+// and 11: only real numbers are shown. Progress (src/lib/progress.ts) is 78.6%, 50% and
+// 21.4%, within a point of the mockups' 78%, 50% and 22%.
 
 export const projects: Project[] = [
   {
@@ -94,15 +99,27 @@ function stagesFor(
 
 export const projectStages: ProjectStage[] = [
   ...stagesFor(ID.project.monsoon, ID.stageBase.monsoon, {
-    brief: { completed_at: "2026-06-10T17:00:00+05:30" },
-    research: { completed_at: "2026-07-05T17:00:00+05:30" },
+    brief: {
+      completed_at: "2026-06-10T17:00:00+05:30",
+      body: "Graduation collection, six looks. Hand-block printed in Bagru with natural dyes.",
+    },
+    research: {
+      completed_at: "2026-07-05T17:00:00+05:30",
+      body: "42 references across climate, craft and architecture.",
+    },
     moodboard: {
       completed_at: "2026-07-22T17:00:00+05:30",
       title: "Wet earth, rust and the first grey sky",
       body: "The palette came from laterite walls in Kerala after rain. I kept to four natural dyes so every print could be reproduced by the Bagru printers without chemical fixing.",
     },
-    sketches: { completed_at: "2026-08-09T17:00:00+05:30" },
-    fabric: { completed_at: "2026-08-30T17:00:00+05:30" },
+    sketches: {
+      completed_at: "2026-08-09T17:00:00+05:30",
+      body: "31 sketches, 6 selected looks.",
+    },
+    fabric: {
+      completed_at: "2026-08-30T17:00:00+05:30",
+      body: "Khadi sampled, four natural dye tests finished.",
+    },
     techpack: {
       checklist: [
         { label: "Front and back flats", done: true },

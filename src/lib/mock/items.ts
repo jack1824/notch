@@ -3,29 +3,35 @@ import { COLORS } from "./colors";
 import { ID } from "./ids";
 
 // Aditi's Swatchbook. Items 401–407 are the cutting-table cards in
-// docs/mockups/Swatchbook.dc.html (positions, rotation, colors and captions copied exactly;
-// the mockup's "Palette, auto-extracted" card is a view of palettes, not an item).
-// 408 and 409 are the extra "Just saved" tiles in Studio.dc.html. 410–412 give Kolam and
-// Indigo workwear their own references, and 413 is Monsoon's final garment photo (the
-// portfolio hero). Sizes are the mockup card proportions at photo resolution.
+// docs/mockups/Swatchbook.dc.html: positions, rotations and colors copied exactly, sizes at
+// 6x the mockup card (notes render at a fixed 190px width). The mockup's "Palette,
+// auto-extracted" card is a view of palettes, not an item. 408 and 409 are the extra "Just
+// saved" tiles in Studio.dc.html. 410–412 give Kolam and Indigo workwear their own
+// references, and 413 is Monsoon's final garment photo (the portfolio hero).
+//
+// Captions: source + source_label reproduce every Swatchbook caption with one rule per
+// source: pinterest "Pinterest, {label}", camera "Camera, {label}", web "Website, {label}",
+// share_sheet "{label}, share sheet", upload "{label}". Studio.dc.html captions the same
+// colors differently in three places; the Swatchbook mockup is the source of truth.
 //
 // Mock items have no storage_path: screens draw palette[0] (or GarmentPlaceholder) instead
 // of an image, so palette[0] is always the color of the tile in the mockups. Tags are the
-// palette names, as DATA_MODEL specifies until AI tagging exists.
+// palette names (DATA_MODEL) followed by the mockups' own tags.
 
 const C = COLORS;
 
-function image(
-  fields: Omit<Item, "kind" | "owner_id" | "note" | "storage_path" | "url" | "tags"> &
-    Partial<Pick<Item, "note" | "url">>,
-): Item {
+function image({
+  extraTags = [],
+  ...fields
+}: Omit<Item, "kind" | "owner_id" | "note" | "storage_path" | "url" | "tags"> &
+  Partial<Pick<Item, "note" | "url">> & { extraTags?: string[] }): Item {
   return {
     kind: "image",
     owner_id: ID.aditi,
     note: null,
     storage_path: null,
     url: null,
-    tags: fields.palette.map((color) => color.name),
+    tags: [...fields.palette.map((color) => color.name), ...extraTags],
     ...fields,
   };
 }
@@ -37,6 +43,7 @@ export const items: Item[] = [
     source: "pinterest",
     source_label: "Ajrakh board",
     palette: [C.madderRed, C.indigo, C.charcoal, C.rawKhadi],
+    extraTags: ["Hand-block print"],
     width: 1080,
     height: 1320,
     canvas_x: 40,
@@ -50,8 +57,9 @@ export const items: Item[] = [
     source: "camera",
     source_label: "Fort Kochi",
     palette: [C.laterite, C.rust, C.wetStone, C.sand],
-    width: 1080,
-    height: 1080,
+    extraTags: ["Texture", "Weathered", "Earth tones", "Architecture", "Rain"],
+    width: 900,
+    height: 900,
     canvas_x: 250,
     canvas_y: 60,
     canvas_rotation: 0,
@@ -61,8 +69,9 @@ export const items: Item[] = [
     id: ID.item.monsoonSky,
     title: null,
     source: "web",
-    source_label: "Monsoon sky",
+    source_label: "monsoon sky",
     palette: [C.monsoonGrey, C.charcoal, C.unbleached, C.fadedDenim],
+    extraTags: ["Rain"],
     width: 1200,
     height: 840,
     canvas_x: 430,
@@ -73,9 +82,10 @@ export const items: Item[] = [
   image({
     id: ID.item.sketchbookScan,
     title: null,
-    source: "camera",
+    source: "upload",
     source_label: "Sketchbook scan",
     palette: [C.rawKhadi, C.charcoal, C.sand, C.madderRed],
+    extraTags: ["A-line", "Khadi"],
     width: 1020,
     height: 1200,
     canvas_x: 250,
@@ -89,6 +99,7 @@ export const items: Item[] = [
     source: "share_sheet",
     source_label: "Instagram",
     palette: [C.charcoal, C.monsoonGrey, C.rust, C.rawKhadi],
+    extraTags: ["1970s"],
     width: 1020,
     height: 780,
     canvas_x: 40,
@@ -201,6 +212,7 @@ export const items: Item[] = [
     source: "upload",
     source_label: null,
     palette: [C.madderRed, C.rawKhadi, C.laterite, C.monsoonGrey],
+    extraTags: ["Khadi", "Hand-block print"],
     width: 1600,
     height: 2000,
     canvas_x: null,

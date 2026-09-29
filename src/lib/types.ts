@@ -184,8 +184,12 @@ export interface Measurement {
   code: string;
   /** e.g. "Bust, 2.5 below armhole" */
   name: string;
-  /** size → cm, e.g. { XS: 83, S: 88, M: 93, L: 98 } */
-  values: Record<string, number>;
+  /**
+   * size → cm, e.g. { XS: 83, S: 88, M: 93, L: 98 }. TechPack.sizes decides the columns;
+   * values may be sparse (a size just added, a cell not filled in yet), so every read is
+   * number | undefined.
+   */
+  values: Partial<Record<string, number>>;
   /** ± cm */
   tolerance: number;
 }
@@ -197,7 +201,13 @@ export interface BomLine {
   qty: string;
 }
 
+/**
+ * A label pinned to one flat: a measurement letter ("A") or a note ("Hand-rolled edge").
+ * x and y are 0–1 of that flat's box, so they survive a new flat image, a narrow screen
+ * and PDF export. (DATA_MODEL first had {x, y, label} in canvas pixels; changed at M0.)
+ */
 export interface FlatCallout {
+  flat: "front" | "back";
   x: number;
   y: number;
   label: string;
@@ -240,9 +250,13 @@ export type CameraMove = "orbit" | "push_in" | "float" | "drift";
 
 export type AdFormat = "reel" | "story" | "square";
 
-/** DATA_MODEL: "camera move, length, format, credit on/off". */
+/** The motion-ad controls (docs/SCREENS.md §9), so a saved ad can be re-rendered. */
 export interface AssetSettings {
   camera?: CameraMove;
+  /** 0–100, default 60 */
+  depth_strength?: number;
+  /** text on the ad */
+  text?: string;
   /** seconds: 6, 10 or 15 */
   length_s?: number;
   format?: AdFormat;

@@ -93,9 +93,9 @@ One row per project per stage, created with the project (7 rows).
 | `look_name` | text | "Look 3, the rain dress" |
 | `sizes` | text[] | default `{XS,S,M,L}` |
 | `sample_size` | text | default `M` |
-| `measurements` | jsonb | `[{ "code": "A", "name": "Bust, 2.5 below armhole", "values": {"XS":83,...}, "tolerance": 1 }]` |
+| `measurements` | jsonb | `[{ "code": "A", "name": "Bust, 2.5 below armhole", "values": {"XS":83,...}, "tolerance": 1 }]`. `values` may be missing a size (blank cell) |
 | `bom` | jsonb | `[{ "item": "Shell fabric", "details": "...", "qty": "2.8 m" }]` |
-| `flats` | jsonb | `{ "front": item_id, "back": item_id, "callouts": [{x,y,label}] }` |
+| `flats` | jsonb | `{ "front": item_id \| null, "back": item_id \| null, "callouts": [{ "flat": "front", "x": 0.22, "y": 0.29, "label": "A" }] }`. Callout x/y are 0–1 of that flat's box; front/back are null until a flat image is uploaded (the builder shows an SVG flat) |
 | `updated_at` | timestamptz | |
 
 ### `generated_assets`
@@ -106,7 +106,7 @@ One row per project per stage, created with the project (7 rows).
 | `kind` | text | `motion_ad`, `reel`, `pdf` |
 | `status` | text | `rendering`, `ready`, `failed` |
 | `storage_path` | text null | |
-| `settings` | jsonb | camera move, length, format, credit on/off |
+| `settings` | jsonb | camera move, depth strength (0–100), text on the ad, length, format, credit on/off |
 | `created_at` | timestamptz | |
 
 ### `events`

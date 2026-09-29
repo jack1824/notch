@@ -7,4 +7,4 @@ export { aditi } from "./profile";
 export { items } from "./items";
 export { projects, projectStages } from "./projects";
 export { projectItems } from "./project-items";
-export { monsoonLook3, techPacks, FLATS_CANVAS_WIDTH } from "./tech-pack";
+export { monsoonLook3, techPacks } from "./tech-pack";

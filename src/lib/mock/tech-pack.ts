@@ -2,11 +2,10 @@ import type { TechPack } from "../types";
 import { ID } from "./ids";
 
 // Look 3 of Monsoon, from docs/mockups/TechPack.dc.html (measurements, sizes, sample size,
-// bill of materials, marker positions). "[qty]" is the mockup's placeholder and stays one.
-// The flats are still the SVG garment flat, so no flat image items yet.
-
-/** Callout x/y are px in the flats canvas, which is 520px wide in the mockup. */
-export const FLATS_CANVAS_WIDTH = 520;
+// bill of materials, the A/B/C markers). "[qty]" is the mockup's placeholder and stays one.
+// The flats are still the SVG garment flat, so no flat image items yet. Markers sit on the
+// front flat's measure lines (viewBox 100 x 140): bust y=40, waist y=60, the CB length
+// line at x=92.
 
 export const monsoonLook3: TechPack = {
   id: ID.techPack.monsoonLook3,
@@ -56,9 +55,9 @@ export const monsoonLook3: TechPack = {
     front: null,
     back: null,
     callouts: [
-      { x: 76, y: 138, label: "A" },
-      { x: 76, y: 196, label: "B" },
-      { x: 238, y: 250, label: "C" },
+      { flat: "front", x: 0.22, y: 0.29, label: "A" },
+      { flat: "front", x: 0.22, y: 0.43, label: "B" },
+      { flat: "front", x: 0.92, y: 0.51, label: "C" },
     ],
   },
   updated_at: "2026-09-28T22:10:00+05:30",

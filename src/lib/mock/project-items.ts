@@ -4,7 +4,7 @@ import { ID } from "./ids";
 // Which items each project references. stage null = the references strip on the
 // Workbench; a stage key = shown in that chapter. Monsoon's strip is the five tiles in
 // docs/mockups/Workbench.dc.html, and its mood board grid is the six tiles in
-// Portfolio.dc.html, in that order.
+// Portfolio.dc.html, in that order. Its other chapters reuse the items they plainly show.
 
 function place(projectId: UUID, stage: StageKey | null, itemIds: UUID[]): ProjectItem[] {
   return itemIds.map((itemId, position) => ({
@@ -25,6 +25,7 @@ export const projectItems: ProjectItem[] = [
     item.sketchbookScan,
     item.instagramShare,
   ]),
+  ...place(project.monsoon, "research", [item.ajrakh, item.monsoonSky]),
   ...place(project.monsoon, "moodboard", [
     item.lateriteWall,
     item.monsoonSky,
@@ -33,6 +34,8 @@ export const projectItems: ProjectItem[] = [
     item.ajrakh,
     item.koraSwatch,
   ]),
+  ...place(project.monsoon, "sketches", [item.sketchbookScan]),
+  ...place(project.monsoon, "fabric", [item.koraSwatch]),
   ...place(project.monsoon, "final", [item.monsoonFinal]),
 
   ...place(project.kolam, null, [item.kolamThreshold, item.turmericYarn]),
