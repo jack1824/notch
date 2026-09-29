@@ -45,7 +45,7 @@ export function PlaceholderPage({ title, summary, milestone, mockup }: Placehold
         </div>
 
         <div className="mt-16 border-t border-line pt-10">
-          <RouteIndex />
+          <RouteIndex headingLevel="h2" />
         </div>
       </main>
     </div>

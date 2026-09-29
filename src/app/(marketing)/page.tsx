@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { RouteIndex } from "@/components/dev/RouteIndex";
-import { STAGES } from "@/lib/constants";
+import { STAGE_COUNT, STAGES } from "@/lib/constants";
 import { aditi, monsoonLook3, projects, projectStages } from "@/lib/mock";
 import { currentStage, projectProgress } from "@/lib/progress";
 
@@ -27,10 +27,11 @@ const COLOR_TOKENS = [
 ] as const;
 
 const sampleMeasurement = monsoonLook3.measurements[0];
+const sampleValue = sampleMeasurement.values[monsoonLook3.sample_size];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-6 border-t border-line py-12 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:py-16">
+    <section className="grid gap-6 border-t border-line py-12 md:py-16 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
       <h2 className="text-[17px] font-semibold">{title}</h2>
       <div className="min-w-0">{children}</div>
     </section>
@@ -46,13 +47,13 @@ function PortfolioHeaderSample({ label }: { label: string }) {
         {aditi.discipline}, {aditi.year.toLowerCase()}. {aditi.city}.
       </p>
       <div className="mt-6 flex flex-wrap gap-2.5" aria-hidden="true">
-        <span className="inline-flex h-11 items-center rounded-full border border-ink px-5 text-[14px] font-semibold">
+        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-ink px-5 text-[14px] font-semibold">
           Download PDF
         </span>
-        <span className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[14px] font-semibold text-paper">
+        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-ink px-5 text-[14px] font-semibold text-paper">
           Get in touch
         </span>
-        <span className="inline-flex h-11 items-center rounded-full bg-indigo px-5 text-[14px] font-semibold text-on-indigo">
+        <span className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-indigo px-5 text-[14px] font-semibold text-on-indigo">
           Publish to portfolio
         </span>
       </div>
@@ -77,7 +78,7 @@ export default function HomePage() {
           </Link>
           <Link
             href="/studio"
-            className="-mx-2 flex min-h-11 items-center px-2 text-[15px] font-medium text-ink transition-colors duration-(--duration-quick) ease-notch hover:text-indigo"
+            className="-mx-2 flex min-h-11 items-center px-2 text-[15px] font-medium text-ink transition-colors hover:text-indigo"
           >
             Open the Studio
           </Link>
@@ -117,9 +118,12 @@ export default function HomePage() {
             <div className="grid gap-2 pt-7 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
               <dt className="text-[13px] text-chalk">IBM Plex Mono, measurements</dt>
               <dd className="font-mono text-[13px] text-indigo">
-                {sampleMeasurement.code}&nbsp;&nbsp;{sampleMeasurement.name}&nbsp;&nbsp;
-                {sampleMeasurement.values[monsoonLook3.sample_size]} cm, sample size{" "}
-                {monsoonLook3.sample_size}
+                {sampleMeasurement.code}&nbsp;&nbsp;{sampleMeasurement.name}
+                {sampleValue !== undefined && (
+                  <>
+                    &nbsp;&nbsp;{sampleValue} cm, sample size {monsoonLook3.sample_size}
+                  </>
+                )}
               </dd>
             </div>
           </dl>
@@ -160,8 +164,8 @@ export default function HomePage() {
                       <span className="text-[16px] font-semibold">{project.title}</span>
                       <span className="text-[13px] text-ink-2">
                         {current
-                          ? `Stage ${current.position} of ${STAGES.length}, ${label?.toLowerCase()}`
-                          : "All stages done"}
+                          ? `Stage ${current.position} of ${STAGE_COUNT}, ${label?.toLowerCase()}`
+                          : stages.length === STAGE_COUNT && "All stages done"}
                       </span>
                     </div>
                     <div
@@ -206,7 +210,7 @@ export default function HomePage() {
           <p className="mb-8 max-w-[560px] text-[15px] leading-[1.55] text-ink-2">
             Every route exists as a placeholder until its milestone builds it.
           </p>
-          <RouteIndex />
+          <RouteIndex headingLevel="h3" />
         </Section>
       </main>
     </div>

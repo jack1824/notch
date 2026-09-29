@@ -58,6 +58,10 @@ npx supabase db reset
 
 ## Folder structure
 
+This is the target layout. Files appear in the milestone that needs them (for example
+`palette.ts` in M5, `depth.ts` in M7, `supabase/migrations/` from M4). `components/dev/` holds
+temporary M0 scaffolding (placeholder pages, route index) and goes as real screens land.
+
 ```
 src/
   proxy.ts                          Next 16 "proxy" (was middleware). Added in M4 to protect /studio
@@ -83,12 +87,12 @@ src/
     portfolio/   ChapterNav, PaletteList, MeasurementTable...
     marketing/
   lib/
-    supabase/    client.ts, server.ts, proxy.ts (session refresh helper for src/proxy.ts)
+    supabase/    client.ts, server.ts, proxy.ts (session refresh for src/proxy.ts), env.ts
     mock/        mock data used until each screen is wired to Supabase
     types.ts     app types, 1:1 with docs/DATA_MODEL.md
     constants.ts the 7 stages, username rules, reserved usernames
     progress.ts  project progress for the Tape
-    gsap.ts      GSAP plugin registration, Notch ease and motion defaults
+    gsap/        index.ts (core, Notch ease, defaults) + one file per plugin
     palette.ts   color extraction and naming
     depth.ts     depth estimation for the motion ad
   styles/tokens.css
@@ -128,13 +132,17 @@ docs/
 
 ### How the design rules are enforced in code
 
-- Tailwind's default color palette is removed (`--color-*: initial` in `globals.css`). Only
-  Notch tokens exist, so `bg-indigo-500` and similar cannot sneak in. Use `bg-paper`,
-  `text-ink`, `border-line`, `bg-indigo`, `bg-tape` and the other tokens in `src/styles/tokens.css`.
+- Tailwind's default color palette is removed (`--color-*: initial` in `globals.css`), and so
+  are its default shadow, radius and easing scales. Only Notch tokens exist, so `bg-indigo-500`,
+  `bg-white`, `shadow-lg` or `rounded-xl` cannot sneak in. Use `bg-paper`, `text-ink`,
+  `border-line`, `bg-indigo`, `bg-tape` and the other tokens in `src/styles/tokens.css`; the three
+  shadows are `shadow-capture`, `shadow-card`, `shadow-preview`; pills are `rounded-full`.
 - Dark mode follows `data-theme="dark"` (the student's `portfolio_theme`), never the OS
-  setting. Dark panels inside a light page (DarkPanel, the brand band) use `data-surface="dark"`
-  so text, line, indigo and focus colors switch to values that pass contrast on ink.
+  setting. A dark area inside a light page (DarkPanel, the brand band) is `bg-night` with
+  `data-surface="dark"`, so text, line, indigo and focus colors switch to values that pass
+  contrast on it. A light element inside a dark area sets `data-surface="light"`.
 - Primary buttons use `text-on-indigo`, not white, so they stay readable in dark mode.
+  Bare `transition-*` utilities already use the Notch ease at 180ms.
 - Mockup pixel sizes under 44px (nav items, color dots, chips) keep their visual size,
   but their hit area is 44px.
 
@@ -144,8 +152,9 @@ Two skill sets live in `.agents/skills/` (linked into `.claude/skills/`, tracked
 `skills-lock.json`). Use them for every frontend task.
 
 - **GSAP** (`gsap-core`, `gsap-react`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`,
-  `gsap-performance`, `gsap-utils`, `gsap-frameworks`). Import GSAP only through
-  `src/lib/gsap.ts`, in `"use client"` components, with `useGSAP` and a scope. GSAP is for the
+  `gsap-performance`, `gsap-utils`, `gsap-frameworks`). Import GSAP only from `src/lib/gsap/`
+  (the core from `index.ts`, each plugin from its own file such as `scroll-trigger.ts`, so a
+  page loads only what it uses), in `"use client"` components, with `useGSAP` and a scope. GSAP is for the
   one orchestrated moment per page: the homepage hero (lines rise, annotation leader lines
   draw), ruler ticks, portfolio image reveals and chapter tracking, the Swatchbook
   grid/cutting-table switch, and the motion-ad preview camera paths. Use the `notch` ease

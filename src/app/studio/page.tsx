@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { PlaceholderPage } from "@/components/dev/PlaceholderPage";
 
-export const metadata: Metadata = { title: "Today" };
+// The Studio title template in studio/layout.tsx only reaches child segments, so this page
+// spells out its full title.
+export const metadata: Metadata = { title: { absolute: "Today | Notch Studio" } };
 
 export default function TodayPage() {
   return (
