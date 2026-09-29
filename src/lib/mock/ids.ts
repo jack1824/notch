@@ -12,14 +12,12 @@ export const ID = {
   project: {
     monsoon: mockId(201),
     kolam: mockId(202),
-    indigo: mockId(203),
   },
 
   /** First stage id of each project; the seven stages follow in order. */
   stageBase: {
     monsoon: 301,
     kolam: 311,
-    indigo: 321,
   },
 
   item: {

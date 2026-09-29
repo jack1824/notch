@@ -244,7 +244,7 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
           footer={<ReferencesStrip references={view.references} />}
           className="xl:flex-1"
         >
-          {stage.key === "techpack" ? (
+          {stage.techPackStage ? (
             <TechPackPreview
               techPack={view.techPack}
               href={view.techPackHref}
@@ -257,7 +257,7 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
               pictures={stage.pictures}
               uploads={uploads[stage.key] ?? []}
               onUpload={addUploads}
-              palette={stage.key === "moodboard" ? view.project.palette : null}
+              palette={stage.showsPalette ? view.project.palette : null}
               paletteLabel={`Palette of ${title}`}
               heroFirst={stage.key === FINAL}
             />

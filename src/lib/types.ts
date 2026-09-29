@@ -33,7 +33,11 @@ export interface Profile {
   username: string;
   full_name: string;
   bio: string;
-  /** e.g. "Textile design" */
+  /**
+   * A key: "fashion_design", "textile_design", later other branches ("knitwear_design"). The
+   * label comes from disciplineLabel() in src/lib/disciplines. Picks the stage template of new
+   * projects and the sidebar's tools (docs/BRANCH_AI_PLAN.md §3).
+   */
   discipline: string;
   /** e.g. "Final year" */
   year: string;
@@ -90,22 +94,25 @@ export interface Project {
   /** faculty verification, later */
   verified_at: Timestamp | null;
   hero_item_id: UUID | null;
+  /** The owner's discipline when the project was made; picks its template and tools. */
+  discipline: string;
+  /** Show "How AI was used" on the public project page (docs/BRANCH_AI_PLAN.md §7.3). */
+  show_ai_log: boolean;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
 
 // ---------------------------------------------------------------------------------------
-// project_stages: one row per project per stage, created with the project (7 rows)
+// project_stages: one row per project per stage, copied from the discipline's stage template
+// when the project is made (src/lib/disciplines; 9 for Fashion Design, 8 for Textile Design,
+// 7 for the general template), then renamed, skipped, reordered or added to by the student.
 // ---------------------------------------------------------------------------------------
 
-export type StageKey =
-  | "brief"
-  | "research"
-  | "moodboard"
-  | "sketches"
-  | "fabric"
-  | "techpack"
-  | "final";
+/**
+ * A stage key: from the template ("brief", "range", "motif") or a custom one. Lowercase
+ * letters, digits and underscores; unique within a project; the chapter anchor.
+ */
+export type StageKey = string;
 
 export interface ChecklistItem {
   label: string;
@@ -116,7 +123,13 @@ export interface ProjectStage {
   id: UUID;
   project_id: UUID;
   stage: StageKey;
-  /** 1–7, see STAGES in src/lib/constants.ts */
+  /** The stage name on the Workbench and the chapter name ("Range plan"), editable. */
+  label: string;
+  /** Added by the student rather than copied from the template. */
+  is_custom: boolean;
+  /** Skipped stages leave the progress count and the portfolio. */
+  skipped_at: Timestamp | null;
+  /** 1 to N, the order. */
   position: number;
   /** custom chapter title, e.g. "Wet earth, rust and the first grey sky" */
   title: string | null;

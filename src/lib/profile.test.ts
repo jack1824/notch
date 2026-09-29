@@ -24,7 +24,8 @@ describe("aboutFacts", () => {
   });
 
   it("gives no facts when there is only one", () => {
-    expect(aboutFacts(profileOf("kabirmenon"))).toEqual([]);
+    // Rhea has only her discipline; Kabir has his discipline and year, so he gets both.
     expect(aboutFacts(profileOf("rheadsouza"))).toEqual([]);
+    expect(aboutFacts(profileOf("kabirmenon"))).toEqual(["Fashion design", "Final year"]);
   });
 });

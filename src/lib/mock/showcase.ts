@@ -1,16 +1,22 @@
-import { STAGES } from "../constants";
-import type { Item, PaletteColor, Profile, Project, ProjectItem, ProjectStage } from "../types";
+import type { ChecklistItem, Item, PaletteColor, Profile, Project, ProjectItem, ProjectStage } from "../types";
 import { COLORS as C } from "./colors";
-import { mockId } from "./ids";
+import { ID, mockId } from "./ids";
+import { stagesFromTemplate } from "./stages";
 
-// Published work beyond Aditi's three Studio projects, for the public pages (M2):
+// Published work beyond Aditi's two own Studio projects, for the public pages (M2), and since
+// B0 the v2 personas (docs/mockups/README-v2.md): Kora cotton is Aditi's third project in
+// progress (stage 5 of 8, as WeaveStudio.dc.html shows) and still published; Kabir Menon is
+// the Fashion Design student, his Indigo workwear in progress on the Fashion Design template
+// (stage 7, Pattern, toile and fit, as FitLog.dc.html shows) and still published. Each project
+// uses its owner's discipline template (src/lib/disciplines); Meera's knitwear, a branch with
+// no template yet, uses the general one.
+//
 // - Aditi's "More work" (docs/mockups/Portfolio.dc.html:114-116): Chettinad tiles, Kora
 //   cotton and Leaf, published and archived, so her portfolio lists four projects, as the
 //   brand search panel says ("4 projects", Main.dc.html:242).
 // - The other students on the homepage's graduate show (Main.dc.html:125-154): Kabir Menon,
 //   Meera Iyer and Rhea D'Souza, with the titles, colors and disciplines given there. Kolam
-//   and Indigo workwear are also Aditi's Studio projects; two students can name projects
-//   alike, and the homepage credits them as the mockup does.
+//   is also the name of Aditi's knitwear project; two students can name projects alike.
 // Titles, colors, one-line descriptions and disciplines come from the mockups; bios, years
 // and cities are left empty where no mockup gives them. Every project has a hero item (the
 // final look, a colored tile until real photos exist) and a brief, since publishing needs
@@ -40,8 +46,9 @@ export const showcaseProfiles: Profile[] = [
     username: "kabirmenon",
     full_name: "Kabir Menon",
     bio: "",
-    discipline: "Fashion design",
-    year: "",
+    discipline: "fashion_design",
+    // StudioNav.dc.html (v2): "Fashion Design, final year".
+    year: "Final year",
     city: "",
     available_from: null,
     portfolio_theme: "light",
@@ -55,7 +62,7 @@ export const showcaseProfiles: Profile[] = [
     username: "meeraiyer",
     full_name: "Meera Iyer",
     bio: "",
-    discipline: "Knitwear design",
+    discipline: "knitwear_design",
     year: "Final year",
     city: "Bengaluru",
     available_from: null,
@@ -70,7 +77,7 @@ export const showcaseProfiles: Profile[] = [
     username: "rheadsouza",
     full_name: "Rhea D'Souza",
     bio: "",
-    discipline: "Fashion design",
+    discipline: "fashion_design",
     year: "",
     city: "",
     available_from: null,
@@ -97,6 +104,14 @@ interface ShowcaseSpec {
   sortOrder: number;
   status: Project["status"];
   publishedAt: string;
+  /** The owner's discipline: picks the stage template. */
+  discipline: string;
+  /**
+   * A project still in progress: the stages done so far and the current stage's checklist.
+   * Without it every stage is done (a finished project).
+   */
+  progress?: { done: string[]; current: string; checklist: ChecklistItem[] };
+  lookCount?: number;
   /** Stage ids start here; the hero item is heroItem. */
   stageBase: number;
   heroItem: number;
@@ -116,6 +131,7 @@ const SPECS: ShowcaseSpec[] = [
     sortOrder: 2,
     status: "archived",
     publishedAt: "2025-11-20T11:00:00+05:30",
+    discipline: "textile_design",
     stageBase: 331,
     heroItem: 420,
     createdAt: "2025-08-04T10:00:00+05:30",
@@ -130,8 +146,18 @@ const SPECS: ShowcaseSpec[] = [
     finalLook: "Kora cotton yardage, off the loom",
     palette: [C.kora, C.unbleached, C.rawKhadi, C.sand],
     sortOrder: 3,
-    status: "archived",
+    status: "active",
     publishedAt: "2026-02-14T11:00:00+05:30",
+    discipline: "textile_design",
+    progress: {
+      done: ["brief", "research", "mood", "motif"],
+      current: "develop",
+      checklist: [
+        { label: "Weave drafts", done: true },
+        { label: "Yarn count and sett", done: true },
+        { label: "A loom sample", done: false },
+      ],
+    },
     stageBase: 341,
     heroItem: 421,
     createdAt: "2025-12-01T10:00:00+05:30",
@@ -148,6 +174,7 @@ const SPECS: ShowcaseSpec[] = [
     sortOrder: 4,
     status: "archived",
     publishedAt: "2026-04-30T11:00:00+05:30",
+    discipline: "textile_design",
     stageBase: 351,
     heroItem: 422,
     createdAt: "2026-03-02T10:00:00+05:30",
@@ -164,6 +191,17 @@ const SPECS: ShowcaseSpec[] = [
     sortOrder: 1,
     status: "active",
     publishedAt: "2026-09-18T11:00:00+05:30",
+    discipline: "fashion_design",
+    progress: {
+      done: ["brief", "research", "concept", "ideation", "range", "materials"],
+      current: "fit",
+      checklist: [
+        { label: "First toile", done: true },
+        { label: "Fit notes for each look", done: false },
+        { label: "Final patterns", done: false },
+      ],
+    },
+    lookCount: 6,
     stageBase: 361,
     heroItem: 423,
     createdAt: "2026-06-20T10:00:00+05:30",
@@ -180,6 +218,7 @@ const SPECS: ShowcaseSpec[] = [
     sortOrder: 1,
     status: "active",
     publishedAt: "2026-09-21T11:00:00+05:30",
+    discipline: "knitwear_design",
     stageBase: 371,
     heroItem: 424,
     createdAt: "2026-06-25T10:00:00+05:30",
@@ -196,6 +235,7 @@ const SPECS: ShowcaseSpec[] = [
     sortOrder: 1,
     status: "active",
     publishedAt: "2026-09-24T11:00:00+05:30",
+    discipline: "fashion_design",
     stageBase: 381,
     heroItem: 425,
     createdAt: "2026-07-01T10:00:00+05:30",
@@ -212,29 +252,32 @@ export const showcaseProjects: Project[] = SPECS.map((spec) => ({
   palette: spec.palette,
   template: "editorial",
   due_date: null,
-  look_count: null,
+  look_count: spec.lookCount ?? null,
   sort_order: spec.sortOrder,
   status: spec.status,
   published_at: spec.publishedAt,
   verified_at: null,
   hero_item_id: mockId(spec.heroItem),
+  discipline: spec.discipline,
+  show_ai_log: true,
   created_at: spec.createdAt,
   updated_at: spec.publishedAt,
 }));
 
-/** Seven rows each; every stage is done and only the brief has text. */
-export const showcaseStages: ProjectStage[] = SPECS.flatMap((spec) =>
-  STAGES.map(({ key, position }) => ({
-    id: mockId(spec.stageBase + position - 1),
-    project_id: spec.id,
-    stage: key,
-    position,
-    title: null,
-    body: key === "brief" ? spec.brief : null,
-    completed_at: spec.publishedAt,
-    checklist: [],
-  })),
-);
+/**
+ * One row per template stage. A finished project has every stage done; a project in progress
+ * has its done stages and the current stage's checklist. Only the brief has text.
+ */
+export const showcaseStages: ProjectStage[] = SPECS.flatMap((spec) => {
+  const details: Record<string, { body?: string; completed_at?: string | null; checklist?: ChecklistItem[] }> = {
+    brief: { body: spec.brief },
+  };
+  if (spec.progress) {
+    for (const key of spec.progress.done) details[key] = { ...details[key], completed_at: spec.publishedAt };
+    details[spec.progress.current] = { ...details[spec.progress.current], completed_at: null, checklist: spec.progress.checklist };
+  }
+  return stagesFromTemplate(spec.id, spec.stageBase, spec.discipline, details, spec.progress ? null : spec.publishedAt);
+});
 
 /** The final-look photo of each project: a colored tile until real images exist. */
 export const showcaseItems: Item[] = SPECS.map((spec) => ({
@@ -257,9 +300,14 @@ export const showcaseItems: Item[] = SPECS.map((spec) => ({
   created_at: spec.publishedAt,
 }));
 
-export const showcaseProjectItems: ProjectItem[] = SPECS.map((spec) => ({
-  project_id: spec.id,
-  item_id: mockId(spec.heroItem),
-  stage: "final",
-  position: 0,
-}));
+export const showcaseProjectItems: ProjectItem[] = [
+  ...SPECS.map((spec) => ({
+    project_id: spec.id,
+    item_id: mockId(spec.heroItem),
+    stage: "final",
+    position: 0,
+  })),
+  // Kabir's workwear board (items.ts), on his references strip and in his research.
+  { project_id: SHOWCASE_ID.project.kabirIndigo, item_id: ID.item.workwearBoard, stage: null, position: 0 },
+  { project_id: SHOWCASE_ID.project.kabirIndigo, item_id: ID.item.workwearBoard, stage: "research", position: 0 },
+];

@@ -1,5 +1,6 @@
 import type { ProjectItem, StageKey, UUID } from "../types";
 import { ID } from "./ids";
+import { SHOWCASE_ID } from "./showcase";
 
 // Which items each project references. stage null = the references strip on the
 // Workbench; a stage key = shown in that chapter. Monsoon's strip is the five tiles in
@@ -26,7 +27,7 @@ export const projectItems: ProjectItem[] = [
     item.instagramShare,
   ]),
   ...place(project.monsoon, "research", [item.ajrakh, item.monsoonSky]),
-  ...place(project.monsoon, "moodboard", [
+  ...place(project.monsoon, "mood", [
     item.lateriteWall,
     item.monsoonSky,
     item.sketchbookScan,
@@ -34,15 +35,18 @@ export const projectItems: ProjectItem[] = [
     item.ajrakh,
     item.koraSwatch,
   ]),
-  ...place(project.monsoon, "sketches", [item.sketchbookScan]),
-  ...place(project.monsoon, "fabric", [item.koraSwatch]),
+  // The Ajrakh board's blocks are where the motif came from.
+  ...place(project.monsoon, "motif", [item.ajrakh]),
+  ...place(project.monsoon, "sampling", [item.koraSwatch]),
+  // The look 3 sketch, beside its tech pack.
+  ...place(project.monsoon, "application", [item.sketchbookScan]),
   ...place(project.monsoon, "final", [item.monsoonFinal]),
 
   ...place(project.kolam, null, [item.kolamThreshold, item.turmericYarn]),
-  ...place(project.kolam, "moodboard", [item.kolamThreshold, item.turmericYarn]),
-  // The yarn swatch its Sketches checklist ticks (projects.ts).
-  ...place(project.kolam, "sketches", [item.turmericYarn]),
+  ...place(project.kolam, "mood", [item.kolamThreshold, item.turmericYarn]),
+  // The yarn swatch its Motif development checklist ticks (projects.ts).
+  ...place(project.kolam, "motif", [item.turmericYarn]),
 
-  ...place(project.indigo, null, [item.denimShare, item.workwearBoard]),
-  ...place(project.indigo, "research", [item.workwearBoard]),
+  // Kora cotton (src/lib/mock/showcase.ts): the kora swatch from the material library.
+  ...place(SHOWCASE_ID.project.kora, null, [item.koraSwatch]),
 ];

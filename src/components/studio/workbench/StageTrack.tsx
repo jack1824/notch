@@ -19,6 +19,7 @@ const SR_STATUS: Record<StageStatus, string> = {
   done: "done",
   current: "in progress",
   upcoming: "not started",
+  skipped: "skipped",
 };
 
 export interface StageTrackProps {

@@ -1,4 +1,5 @@
 import type { Profile } from "./types";
+import { disciplineLabel } from "./disciplines";
 
 // What a public portfolio says about its student, beyond the name and bio.
 
@@ -18,7 +19,7 @@ function availability(date: string): string {
  */
 export function aboutFacts(profile: AboutProfile): string[] {
   const facts = [
-    profile.discipline.trim(),
+    profile.discipline.trim() ? disciplineLabel(profile.discipline.trim()) : "",
     profile.year.trim(),
     profile.city.trim() && `Based in ${profile.city.trim()}`,
     profile.available_from ? availability(profile.available_from) : "",

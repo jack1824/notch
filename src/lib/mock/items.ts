@@ -1,6 +1,7 @@
 import type { Item } from "../types";
 import { COLORS } from "./colors";
 import { ID } from "./ids";
+import { SHOWCASE_ID } from "./showcase";
 
 // Aditi's Swatchbook. Items 401–407 are the cutting-table cards in
 // docs/mockups/Swatchbook.dc.html: positions, rotations and colors copied exactly, sizes at
@@ -25,7 +26,7 @@ function image({
   extraTags = [],
   ...fields
 }: Omit<Item, "kind" | "owner_id" | "note" | "storage_path" | "url" | "tags"> &
-  Partial<Pick<Item, "note" | "url">> & { extraTags?: string[] }): Item {
+  Partial<Pick<Item, "note" | "url" | "owner_id">> & { extraTags?: string[] }): Item {
   return {
     kind: "image",
     owner_id: ID.aditi,
@@ -196,6 +197,8 @@ export const items: Item[] = [
   }),
   image({
     id: ID.item.workwearBoard,
+    // Kabir's, the Fashion Design student: his Indigo workwear's board (showcase.ts).
+    owner_id: SHOWCASE_ID.kabir,
     title: null,
     source: "pinterest",
     source_label: null,

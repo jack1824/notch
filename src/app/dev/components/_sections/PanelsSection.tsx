@@ -6,9 +6,8 @@ import { DarkPanel } from "@/components/ui/DarkPanel";
 import { Panel } from "@/components/ui/Panel";
 import { savedFromCaption } from "@/lib/captions";
 import { cx } from "@/lib/cx";
-import { STAGE_COUNT, STAGES } from "@/lib/constants";
 import { aditi, COLORS, items, projectItems, projectStages, studioProjects } from "@/lib/mock";
-import { currentStage } from "@/lib/progress";
+import { countedStages, currentStage } from "@/lib/progress";
 
 // Panel, DarkPanel and Avatar on /dev/components, with content from the Today and Front Row
 // mockups (Studio.dc.html:34-72 and 76-110, FrontRow.dc.html:33-80, StudioNav.dc.html:28-31)
@@ -17,8 +16,9 @@ import { currentStage } from "@/lib/progress";
 const aditiProjects = [...studioProjects]
   .sort((a, b) => a.sort_order - b.sort_order)
   .map((project) => {
-    const current = currentStage(projectStages.filter((stage) => stage.project_id === project.id));
-    const label = STAGES.find((stage) => stage.key === current?.stage)?.label;
+    const stages = countedStages(projectStages.filter((stage) => stage.project_id === project.id));
+    const current = currentStage(stages);
+    const label = current?.label;
     const references = new Set(
       projectItems
         .filter((link) => link.project_id === project.id && link.stage === null)
@@ -31,7 +31,7 @@ const aditiProjects = [...studioProjects]
       references,
       stage:
         current && label
-          ? `Stage ${current.position} of ${STAGE_COUNT}, ${label.toLowerCase()}`
+          ? `Stage ${stages.indexOf(current) + 1} of ${stages.length}, ${label.toLowerCase()}`
           : "All stages done",
     };
   });

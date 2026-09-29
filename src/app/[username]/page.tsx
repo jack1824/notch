@@ -9,6 +9,7 @@ import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import { ProjectCard } from "@/components/portfolio/ProjectCard";
 import { getPortfolio } from "@/lib/data/public";
 import { aboutFacts } from "@/lib/profile";
+import { disciplineLabel } from "@/lib/disciplines";
 
 // A student's public portfolio (docs/SCREENS.md, 2; Portfolio.dc.html, MobilePortfolio.dc.html):
 // the name and bio, the first published project as the lead, the rest under "More work",
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/[username]">): Pr
   const { profile } = portfolio;
   return {
     title: profile.full_name,
-    description: profile.bio.trim() || profile.discipline,
+    description: profile.bio.trim() || disciplineLabel(profile.discipline),
   };
 }
 

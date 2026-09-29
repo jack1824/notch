@@ -1,5 +1,5 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
-import { STAGES } from "../constants";
+import { disciplineLabel, templateStageOf } from "../disciplines";
 import {
   ID,
   items,
@@ -11,6 +11,7 @@ import {
   SHOWCASE_ID,
   techPacks,
 } from "../mock";
+import { countedStages } from "../progress";
 import type { Hex, Item, PaletteColor, Profile, Project, StageKey, UUID } from "../types";
 
 // What the public pages (homepage, portfolio, project page) read. Mock data for now; in
@@ -52,7 +53,7 @@ export interface ChapterView {
   /** "01" to "07" */
   number: string;
   label: string;
-  /** Anchor id on the page, e.g. "moodboard". */
+  /** Anchor id on the page: the stage key, e.g. "mood". */
   anchor: string;
   /** The custom chapter title, or null to use the stage label. */
   title: string | null;
@@ -121,7 +122,7 @@ function cardOf(project: Project, owner: Profile): ProjectCardView {
     href: `/${owner.username}/${project.slug}`,
     hero: heroOf(project),
     verified: project.verified_at !== null,
-    owner: { fullName: owner.full_name, username: owner.username, discipline: owner.discipline },
+    owner: { fullName: owner.full_name, username: owner.username, discipline: disciplineLabel(owner.discipline) },
   };
 }
 
@@ -154,12 +155,19 @@ function techPackExcerptOf(project: Project): TechPackExcerptView | null {
   };
 }
 
+/**
+ * The project's chapters: its own stages (its discipline's template, renamed or custom ones
+ * included), skipped ones left out, numbered 01 to N in order, and only those with content
+ * (SCREENS.md, 2). The palette shows on the template's mood board stage and the tech pack
+ * excerpt on the stage whose tools include the tech pack builder, whatever their keys.
+ */
 function chaptersOf(project: Project): ChapterView[] {
-  const stages = projectStages.filter((stage) => stage.project_id === project.id);
+  const stages = countedStages(projectStages.filter((stage) => stage.project_id === project.id));
   const heroGarment = PLACEHOLDER_GARMENT[project.id] ?? null;
 
-  return STAGES.flatMap(({ key, position, label }) => {
-    const stage = stages.find((candidate) => candidate.stage === key);
+  return stages.flatMap((stage, index) => {
+    const key = stage.stage;
+    const template = templateStageOf(project.discipline, key);
     const pictures = projectItems
       .filter((link) => link.project_id === project.id && link.stage === key)
       .sort((a, b) => a.position - b.position)
@@ -171,19 +179,19 @@ function chaptersOf(project: Project): ChapterView[] {
         // items get their own alt text (docs/BUILD_PLAN.md, M5).
         pictureOf(item, key === "final" ? heroGarment : null, item.title),
       );
-    const techPack = key === "techpack" ? techPackExcerptOf(project) : null;
-    const palette = key === "moodboard" && pictures.length > 0 ? project.palette : null;
-    const hasContent = Boolean(stage?.title || stage?.body || pictures.length || techPack);
+    const techPack = template?.tools.includes("tech_pack") ? techPackExcerptOf(project) : null;
+    const palette = template?.showsPalette && pictures.length > 0 ? project.palette : null;
+    const hasContent = Boolean(stage.title || stage.body || pictures.length || techPack);
     if (!hasContent) return [];
 
     return [
       {
         stage: key,
-        number: String(position).padStart(2, "0"),
-        label,
+        number: String(index + 1).padStart(2, "0"),
+        label: stage.label,
         anchor: key,
-        title: stage?.title ?? null,
-        body: stage?.body ?? null,
+        title: stage.title,
+        body: stage.body,
         pictures,
         palette,
         techPack,

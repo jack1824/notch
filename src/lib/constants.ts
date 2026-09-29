@@ -1,47 +1,4 @@
-import type { StageKey } from "./types";
-
-/** The seven stages every project moves through, in order (docs/SCREENS.md, Project page). */
-export const STAGES: readonly { key: StageKey; position: number; label: string }[] = [
-  { key: "brief", position: 1, label: "Brief" },
-  { key: "research", position: 2, label: "Research" },
-  { key: "moodboard", position: 3, label: "Mood board" },
-  { key: "sketches", position: 4, label: "Sketches" },
-  { key: "fabric", position: 5, label: "Fabric" },
-  { key: "techpack", position: 6, label: "Tech pack" },
-  { key: "final", position: 7, label: "Final looks" },
-];
-
-export const STAGE_COUNT = STAGES.length;
-
-/**
- * What each stage is for, shown in the Workbench stage panel while a stage has no summary
- * of its own (docs/SCREENS.md §6). Written after the Workbench mockup's sentences
- * (Workbench.dc.html:114-115), but for any project: they never claim work is done.
- */
-export const STAGE_GUIDE: Record<StageKey, string> = {
-  brief: "Say what the project sets out to do and who it is for, then take it to your mentor.",
-  research: "Gather references from climate, craft, archives and the street. Keep what you would cite.",
-  moodboard: "Pick the images that set the mood and lock a named palette of four or five colors.",
-  sketches: "Draw the line-up, then choose the looks you will make.",
-  fabric: "Sample the fabric, test the dyes and prints, and note where each one comes from.",
-  techpack:
-    "Draw the flats and fill in the measurements, then add the bill of materials and print placement.",
-  final: "Add photos from your shoot. Publishing turns every stage into a chapter of your portfolio page.",
-};
-
-/**
- * The "Still needed" checklist a stage starts with when it has none of its own
- * (docs/SCREENS.md §6). Tech pack is the Workbench mockup's list (Workbench.dc.html:64-67).
- */
-export const DEFAULT_CHECKLIST: Record<StageKey, readonly string[]> = {
-  brief: ["Project statement", "Who it is for", "Mentor sign-off"],
-  research: ["Visual references", "Craft and material notes", "Research summary"],
-  moodboard: ["Mood board images", "A named palette", "Mentor review"],
-  sketches: ["Line-up of all looks", "Choose the final looks", "Review with your mentor"],
-  fabric: ["Fabric swatches", "Dye and print tests", "Supplier notes"],
-  techpack: ["Front and back flats", "Measurement chart", "Bill of materials", "Print placement guide"],
-  final: ["Photos of every look", "A hero photo", "A caption for each look"],
-};
+// The stages a project moves through are per discipline since B0: see src/lib/disciplines.
 
 /** docs/DATA_MODEL.md, profiles.username */
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;

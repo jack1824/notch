@@ -10,7 +10,7 @@ export const aditi: Profile = {
   username: "aditirao",
   full_name: "Aditi Rao",
   bio: "Textile designer in her final year, working with hand-block print and handloom. Based in Chennai. Open to internships from January.",
-  discipline: "Textile design",
+  discipline: "textile_design",
   year: "Final year",
   city: "Chennai",
   available_from: "2027-01-01",

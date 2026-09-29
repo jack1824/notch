@@ -12,7 +12,6 @@ import { SHOWCASE_ID } from "./showcase";
 export const PLACEHOLDER_GARMENT: Record<UUID, Garment | null> = {
   [ID.project.monsoon]: "dress",
   [ID.project.kolam]: "kurta",
-  [ID.project.indigo]: "jacket",
   [SHOWCASE_ID.project.chettinad]: null,
   [SHOWCASE_ID.project.kora]: null,
   [SHOWCASE_ID.project.leaf]: null,

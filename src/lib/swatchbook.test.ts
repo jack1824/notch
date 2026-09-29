@@ -21,9 +21,9 @@ describe("colorClusters", () => {
       "Madder red",
       "Laterite",
       "Turmeric",
-      "Faded denim",
       "Indigo",
       "Charcoal",
+      "Monsoon grey",
       "Raw khadi",
     ]);
     // Near reds join Madder red; the off-whites join Raw khadi.
@@ -42,7 +42,7 @@ describe("filterItems", () => {
   const clusters = colorClusters(aditiItems);
   const red = clusters[0];
   // The monsoon sky has no red in its palette, so this adds to the red matches.
-  const grey = clusters.find((cluster) => cluster.name === "Faded denim")!;
+  const grey = clusters.find((cluster) => cluster.name === "Monsoon grey")!;
 
   it("matches any selected color, and any selected tag, and both groups together", () => {
     expect(filterItems(aditiItems, { colors: [], tags: [] })).toHaveLength(aditiItems.length);

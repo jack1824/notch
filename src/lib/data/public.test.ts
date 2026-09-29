@@ -21,18 +21,21 @@ describe("getPortfolio", () => {
 });
 
 describe("getProjectPage", () => {
-  it("builds Monsoon's seven chapters, mood board palette and tech pack excerpt", async () => {
+  it("builds Monsoon's eight Textile Design chapters, mood board palette and tech pack excerpt", async () => {
     const page = await getProjectPage("aditirao", "monsoon-reworked-in-khadi");
-    expect(page?.chapters.map((chapter) => chapter.number)).toEqual([
-      "01",
-      "02",
-      "03",
-      "04",
-      "05",
-      "06",
-      "07",
+    // Monsoon is on the Textile Design template (docs/BRANCH_AI_PLAN.md §3).
+    expect(page?.chapters.map((chapter) => `${chapter.number} ${chapter.label}`)).toEqual([
+      "01 Brief",
+      "02 Research and craft study",
+      "03 Mood and color",
+      "04 Motif development",
+      "05 Repeats, colorways and weaves",
+      "06 Sampling",
+      "07 Application",
+      "08 Final collection",
     ]);
-    const moodboard = page?.chapters.find((chapter) => chapter.stage === "moodboard");
+    // The palette shows on the template's mood board stage, whatever its key.
+    const moodboard = page?.chapters.find((chapter) => chapter.stage === "mood");
     expect(moodboard?.title).toBe("Wet earth, rust and the first grey sky");
     expect(moodboard?.palette?.map((color) => color.name)).toEqual([
       "Madder red",
@@ -40,6 +43,7 @@ describe("getProjectPage", () => {
       "Monsoon grey",
       "Raw khadi",
     ]);
+    expect(page?.chapters.filter((chapter) => chapter.palette)).toHaveLength(1);
     // The six mood board tiles of Portfolio.dc.html:73-78, in order.
     expect(moodboard?.pictures.map((picture) => picture.color)).toEqual([
       "#B7793F",
@@ -49,7 +53,9 @@ describe("getProjectPage", () => {
       "#8E3328",
       "#D2B48C",
     ]);
-    const excerpt = page?.chapters.find((chapter) => chapter.stage === "techpack")?.techPack;
+    // The excerpt sits in the stage whose tools include the tech pack builder: Application.
+    const excerpt = page?.chapters.find((chapter) => chapter.stage === "application")?.techPack;
+    expect(page?.chapters.filter((chapter) => chapter.techPack)).toHaveLength(1);
     expect(excerpt?.lookName).toBe("Look 3, the rain dress");
     expect(excerpt?.sizes).toEqual(["S", "M"]);
     expect(excerpt?.rows.map((row) => `${row.code} ${row.name} ${row.values.join("/")}`)).toEqual([

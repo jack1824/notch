@@ -22,7 +22,7 @@ export function FrontRowCard({
   insight,
   thisWeek,
   portfolioHref,
-  doneTitle = "Monsoon is first on your portfolio",
+  doneTitle,
   className,
 }: FrontRowCardProps) {
   const lines = thisWeek.slice(0, 2);
@@ -49,8 +49,19 @@ export function FrontRowCard({
         ) : undefined
       }
     >
-      <p className="font-serif text-30 leading-[1.12]">{insight.text}</p>
-      <InsightAction label={insight.action} doneTitle={doneTitle} portfolioHref={portfolioHref} />
+      {insight ? (
+        <>
+          <p className="font-serif text-30 leading-[1.12]">{insight.text}</p>
+          <InsightAction
+            label={insight.action}
+            doneTitle={doneTitle ?? insight.doneTitle}
+            portfolioHref={portfolioHref}
+          />
+        </>
+      ) : (
+        // Nothing to say yet (docs/DATA_MODEL.md, insight rule 4).
+        <p className="font-serif text-30 leading-[1.12]">Share your portfolio link to start seeing who looks.</p>
+      )}
     </DarkPanel>
   );
 }

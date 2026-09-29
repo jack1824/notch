@@ -88,12 +88,12 @@ export const ASSET_DISPLAY: Record<UUID, { workbench: string; frontRow: string; 
  * whether the student writes it or it is built from the checklist.
  */
 export const STAGE_SUMMARY: Record<UUID, string> = {
-  // Monsoon, 06 Tech pack
-  [mockId(ID.stageBase.monsoon + 5)]:
+  // Monsoon, 07 Application (its tech pack)
+  [mockId(ID.stageBase.monsoon + 6)]:
     "Flats and measurements are in. Add the bill of materials and print placement, then this stage is complete.",
-  // Kolam, 04 Sketches
+  // Kolam, 04 Motif development
   [mockId(ID.stageBase.kolam + 3)]:
-    "Swatches and yarn colors are in. Draw the line-up, then choose the four looks you will make.",
+    "The dot grids are traced and the yarns matched. Choose the one motif you will knit.",
 };
 
 /** Workbench side panels. Mock until the Material library and Collaborators exist. */

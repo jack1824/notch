@@ -65,3 +65,11 @@ export function templateFor(disciplineKey: string): readonly StageTemplate[] {
 export function templateStages(template: TemplateKey): readonly StageTemplate[] {
   return TEMPLATES[template];
 }
+
+/**
+ * The template stage a project's stage was copied from, for its hint, starting checklist,
+ * tools and palette role. A custom stage, or a key the template does not have, has none.
+ */
+export function templateStageOf(disciplineKey: string, stageKey: string): StageTemplate | undefined {
+  return templateFor(disciplineKey).find((stage) => stage.key === stageKey);
+}
