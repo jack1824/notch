@@ -8,6 +8,10 @@ Rules:
 - A milestone is done when every task is ticked, `npm run build` passes, and its
   acceptance criteria are checked on desktop and at 390px wide.
 - Screens are built with mock data first (M1–M3), then wired to Supabase (M4–M7).
+- Order changed 2026-09-30 (the user's call): login, auth and Supabase wait. After M3, B0
+  and the landing page, the features are built for real on a local store (L0) that runs on
+  the user's machine: M5, M6, M7 and M8, then N1–N6. M4 (auth and profiles on Supabase) comes
+  when the prototype is ready for other people, and moves the store's tables to Supabase.
 - B0 (branch-aware stages) and N1–N6 (branch toolkits, AI studio assistant, Print Studio)
   come from `docs/BRANCH_AI_PLAN.md`, which has the full spec. B0 sits between M3 and M4;
   N1–N6 come after M8. Do not start N1–N6 before the core loop is done unless asked.
@@ -109,7 +113,20 @@ two database items land in the M4 and M6 migrations and are ticked there.
 **Accept:** a Fashion Design and a Textile Design project each show their own stages on the
 Workbench and their public page, and nothing assumes seven.
 
-## M4: Auth and profiles
+## L0: Local store (the prototype backend, until M4)
+
+- [x] `src/lib/store/`: the DATA_MODEL tables in `.data/notch.json` (gitignored), seeded from
+  the mock data and rebuilt when the seed version changes; queued atomic writes; uploads in
+  `.data/uploads`
+- [ ] The data layer (`src/lib/data/public.ts`, `studio.ts`) reads the store; one signed-in
+  student at a time, chosen with a development persona switch until M4 brings accounts
+- [ ] Server actions for every Studio edit, revalidating the pages that show it
+- [ ] Uploaded files served from `/api/files/...`
+- [ ] `/dev`: switch persona (Aditi, Textile design; Kabir, Fashion design) and reset the store
+
+**Accept:** an edit in the Studio survives a reload and shows on the public pages.
+
+## M4: Auth and profiles (deferred until after M8, see the order note above)
 
 - [ ] Migration: `profiles` + RLS, with `discipline` (key, default `fashion_design`) from B0
 - [ ] `/login` with magic link and Google
@@ -119,7 +136,7 @@ Workbench and their public page, and nothing assumes seven.
 
 **Accept:** a new user can sign up, choose a username, and see their empty Studio and empty public page.
 
-## M5: Swatchbook for real
+## M5: Swatchbook for real (on the local store until M4)
 
 - [ ] Migrations: `items` + RLS, `items` storage bucket
 - [ ] Alt text for pictures: an `alt_text` column on `items` (text null; add it to
@@ -134,7 +151,7 @@ Workbench and their public page, and nothing assumes seven.
 
 **Accept:** on an Android phone, sharing an image from the gallery or Instagram saves it to the Swatchbook with a named palette.
 
-## M6: Workbench and publish
+## M6: Workbench and publish (on the local store until M4)
 
 - [ ] Migrations: `projects` (with `discipline` and `show_ai_log`), `project_stages` (flexible,
   from B0), `project_items`, `tech_packs` + RLS
@@ -149,7 +166,7 @@ Workbench and their public page, and nothing assumes seven.
 
 **Accept:** a student can go from a saved reference to a published project page, and the page works signed out.
 
-## M7: Tools for real
+## M7: Tools for real (on the local store until M4)
 
 - [ ] Portfolio generator: template saved per project and used by the public page
 - [ ] Background removal in a Web Worker with per-image progress
