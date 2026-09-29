@@ -1,12 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps } from "react";
-import { Select } from "@/components/ui/Field";
 import { GarmentPlaceholder } from "@/components/ui/GarmentPlaceholder";
 import { cx } from "@/lib/cx";
 import type { StudioPictureView, StudioProjectRef, ToolProjectView } from "@/lib/data/studio";
 import type { UUID } from "@/lib/types";
+import { ProjectSwitcher } from "../ProjectSwitcher";
 
 // The generator's left pane, "Your files" (Generator.dc.html:30-39): the project switcher,
 // the project's pictures, the palette pulled from them and "Add photos or sketches". Photos
@@ -30,7 +29,6 @@ export interface GeneratorFilesProps extends ComponentProps<"aside"> {
 }
 
 export function GeneratorFiles({ project, projects, files, heroId, className, ...props }: GeneratorFilesProps) {
-  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [added, setAdded] = useState<AddedFile[]>([]);
   const nextId = useRef(0);
@@ -57,19 +55,7 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
 
   return (
     <aside aria-label="Your files" className={cx("flex flex-col gap-3", className)} {...props}>
-      <Select
-        size="md"
-        fill="paper"
-        aria-label="Project"
-        defaultValue={project.id}
-        onChange={(event) => router.push(`${GENERATOR_HREF}?project=${encodeURIComponent(event.target.value)}`)}
-      >
-        {projects.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.title}
-          </option>
-        ))}
-      </Select>
+      <ProjectSwitcher projects={projects} value={project} basePath={GENERATOR_HREF} className="shrink-0" />
 
       <p className="text-14 font-semibold" aria-live="polite">
         {`${shortTitle}, ${count} ${count === 1 ? "file" : "files"}`}

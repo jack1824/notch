@@ -1,9 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useRef, type ChangeEvent, type ComponentProps } from "react";
+import { ProjectSwitcher } from "@/components/studio/ProjectSwitcher";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Field";
 import { GarmentFlat } from "@/components/ui/GarmentPlaceholder";
 import { strokeOn } from "@/lib/color";
 import { cx } from "@/lib/cx";
@@ -18,7 +17,9 @@ import type { StudioProjectRef, ToolProjectView } from "@/lib/data/studio";
 // the project, then the photo and the depth map as 104 x 96 thumbnails with the sentence beside
 // them, and "Choose another photo" under the sentence (under everything on phones). One set
 // of elements serves both: a grid places them below xl, a column lists them in the mockup's
-// order from xl. Only the select and the button take focus, in the same order in both.
+// order from xl. Only the project switcher and the button take focus, in the same order in
+// both. In the column the button keeps its 40px when the pane is shorter than its content
+// (a 1440 x 900 laptop's window): the pane scrolls instead.
 
 const MOTION_AD_HREF = "/studio/tools/motion-ad";
 
@@ -42,7 +43,6 @@ export interface SourcePaneProps extends ComponentProps<"aside"> {
 }
 
 export function SourcePane({ project, projects, photo, onChoosePhoto, className, ...props }: SourcePaneProps) {
-  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -67,20 +67,12 @@ export function SourcePane({ project, projects, photo, onChoosePhoto, className,
       )}
       {...props}
     >
-      <Select
-        size="md"
-        fill="paper"
-        aria-label="Project"
-        defaultValue={project.id}
-        onChange={(event) => router.push(`${MOTION_AD_HREF}?project=${encodeURIComponent(event.target.value)}`)}
-        className="col-start-1 col-end-4 sm:max-w-[360px] xl:max-w-none"
-      >
-        {projects.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.title}
-          </option>
-        ))}
-      </Select>
+      <ProjectSwitcher
+        projects={projects}
+        value={project}
+        basePath={MOTION_AD_HREF}
+        className="col-start-1 col-end-4 shrink-0 sm:max-w-[360px] xl:max-w-none"
+      />
 
       <figure className={cx(figure, "col-start-1 row-start-2 sm:row-end-4")}>
         <figcaption className={caption}>Your photo</figcaption>
@@ -111,7 +103,7 @@ export function SourcePane({ project, projects, photo, onChoosePhoto, className,
         variant="quiet"
         size="sm"
         onClick={() => input.current?.click()}
-        className="col-start-1 col-end-4 row-start-3 justify-self-start sm:col-start-3 sm:self-end xl:self-start"
+        className="col-start-1 col-end-4 row-start-3 shrink-0 justify-self-start sm:col-start-3 sm:self-end xl:self-start"
       >
         Choose another photo
       </Button>

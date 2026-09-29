@@ -70,6 +70,28 @@ describe("startTechPack", () => {
     expect(pack.bom).toEqual([{ item: "", details: "", qty: "" }]);
     expect(pack.flats.callouts).toEqual([]);
   });
+
+  it("letters the front measure lines with the points of measure they show", () => {
+    // The trouser's hip, outseam and leg opening lines: points 1, 3 and 4.
+    const lines = [
+      { point: 1, x: 0.8, y: 0.214 },
+      { point: 3, x: 0.16, y: 0.5 },
+      { point: 4, x: 0.33, y: 0.971 },
+    ];
+    const pack = startTechPack("p1", "trouser", "2026-09-30T10:00:00Z", lines);
+    expect(pack.flats.callouts).toEqual([
+      { flat: "front", x: 0.8, y: 0.214, label: "B" },
+      { flat: "front", x: 0.16, y: 0.5, label: "D" },
+      { flat: "front", x: 0.33, y: 0.971, label: "E" },
+    ]);
+    const codes = pack.measurements.map((m) => m.code);
+    expect(pack.flats.callouts.every((callout) => codes.includes(callout.label))).toBe(true);
+  });
+
+  it("skips a measure line with no starter point", () => {
+    const pack = startTechPack("p1", "dress", "2026-09-30T10:00:00Z", [{ point: 9, x: 0.5, y: 0.5 }]);
+    expect(pack.flats.callouts).toEqual([]);
+  });
 });
 
 describe("grading", () => {

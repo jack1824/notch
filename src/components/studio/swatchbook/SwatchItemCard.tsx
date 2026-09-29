@@ -60,7 +60,7 @@ export function SwatchItemCard({
   const label = itemLabel(item);
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: item.id,
-    data: itemDragData(item.id, label),
+    data: itemDragData(item.id, label, item.projectIds),
   });
   const onTable = placement === "table";
   const ref = useCallback(

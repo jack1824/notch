@@ -9,12 +9,20 @@ import { PALETTE_CARD } from "./model";
 // item but a view of the book's main colors. It moves like the other cards and is never
 // selected; it has no drag data, so the sidebar offers no projects to drop it on.
 
-/** Four stripes in the book's main colors (Swatchbook.dc.html:67). */
+/**
+ * Four stripes in the book's main colors (Swatchbook.dc.html:67), named for screen readers as
+ * one picture and, on hover, stripe by stripe, so the colors are never told apart by hue alone.
+ */
 export function PaletteStripes({ colors }: { colors: readonly PaletteColor[] }) {
   return (
-    <span className="flex size-full">
+    <span role="img" aria-label={`Palette: ${colors.map((color) => color.name).join(", ")}`} className="flex size-full">
       {colors.map((color) => (
-        <span key={color.hex} className="flex-1 forced-color-adjust-none" style={{ backgroundColor: color.hex }} />
+        <span
+          key={color.hex}
+          title={color.name}
+          className="flex-1 forced-color-adjust-none"
+          style={{ backgroundColor: color.hex }}
+        />
       ))}
     </span>
   );

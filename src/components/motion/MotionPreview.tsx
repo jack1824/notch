@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { GARMENT_PATHS, type Garment } from "@/components/ui/GarmentPlaceholder";
 import { relativeLuminance } from "@/lib/color";
 import { cx } from "@/lib/cx";
@@ -32,6 +32,11 @@ import { CAMERA_MOVES } from "./moves";
 // the default, is the mockup's poses). The square format frames the scene at 300 x 300
 // with the garment centered above the text, while the text and the credit keep to the
 // square's own edges, as an overlay on a video would.
+//
+// The text is the student's own, up to 40 characters, so it keeps to a safe area: a 200px
+// column that stays inside the frame at every move and depth (Push in scales it 1.32 from
+// its bottom-left corner, Drift moves it 32px right), set as large as fits (34, 28, then
+// 22px) in two lines for 9:16 and in the band under the garment for the square.
 
 /** Ad lengths in seconds (SCREENS.md §9). */
 export type MotionLength = 6 | 10 | 15;
@@ -74,6 +79,20 @@ const DEFAULT_DEPTH = 60;
 function depthFactor(depth: number): number {
   const clamped = Math.min(100, Math.max(0, depth));
   return 0.1 + (0.9 * clamped) / DEFAULT_DEPTH;
+}
+
+/**
+ * In the square the garment is framed close to the top edge and the credit, so its own
+ * moves stop at this multiple of the mockup's poses (a depth strength of about 66): at 100,
+ * Push in and Float would lift its shoulders to the frame's edge. The background and the
+ * text keep the full depth.
+ */
+const SQUARE_GARMENT_MAX_FACTOR = 1.1;
+
+/** The depth factor of one layer (0 background, 1 garment, 2 text). */
+function layerFactor(depth: number, layer: number, square: boolean): number {
+  const factor = depthFactor(depth);
+  return square && layer === 1 ? Math.min(factor, SQUARE_GARMENT_MAX_FACTOR) : factor;
 }
 
 /** A pose moved `factor` times as far from rest. */
@@ -175,6 +194,42 @@ const TITLE_COLOR = "#F4EDE4";
 const SUBTITLE_COLOR = "#E9D9C8";
 const CREDIT_COLOR = "rgba(255, 255, 255, 0.75)";
 
+/**
+ * The title's sizes, largest first, and their type tokens. It takes the largest that fits:
+ * two lines in 9:16, and in the square no taller than SQUARE_TITLE_MAX.
+ */
+const TITLE_SIZES = [34, 28, 22] as const;
+type TitleSize = (typeof TITLE_SIZES)[number];
+const TITLE_TYPE: Record<TitleSize, string> = { 34: "text-34", 28: "text-28", 22: "text-22" };
+/** The text column's width (w-[200px], 20px in from the left): 20 + 1.32 x 200 is 284. */
+const TEXT_COLUMN = "left-5 w-[200px]";
+/**
+ * The square's title height, in px: one line at 34 or 28, two at 22. Taller, it would reach
+ * the hem, which Push in brings down to about 196 of the 300px square.
+ */
+const SQUARE_TITLE_MAX = 44;
+
+function titleSize(lines: readonly number[], square: boolean): TitleSize {
+  const fits = TITLE_SIZES.findIndex((size, i) => {
+    const count = lines[i] ?? 1;
+    return square ? count * size <= SQUARE_TITLE_MAX : count <= 2;
+  });
+  return TITLE_SIZES[fits < 0 ? TITLE_SIZES.length - 1 : fits];
+}
+
+/** How many lines the title takes at each size, from its hidden copies (line height 1). */
+function readTitleLines(box: HTMLElement | null): number[] | null {
+  if (!box) return null;
+  return TITLE_SIZES.map((size, i) => {
+    const copy = box.children[i];
+    return copy instanceof HTMLElement ? Math.max(1, Math.round(copy.offsetHeight / size)) : 1;
+  });
+}
+
+function sameLines(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((count, i) => count === b[i]);
+}
+
 export interface MotionPreviewProps
   extends Omit<ComponentProps<"div">, "children" | "color" | "title"> {
   garment: Garment;
@@ -190,8 +245,9 @@ export interface MotionPreviewProps
   /** One loop, out and back, takes about this long. Default 10. */
   lengthSeconds?: MotionLength;
   /**
-   * `md` is the mockup's 300 x 533 frame (default), `sm` 216 x 384, and `fit` steps from
-   * 300 down to 150 wide as the viewport gets shorter or narrower, for MotionPreviewDialog.
+   * `md` is the mockup's 300 x 533 frame (default), `sm` 216 x 384, `xs` 150 x 267 (120 wide
+   * on short screens) for a preview pinned over settings, and `fit` steps from 300 down to
+   * 150 wide as the viewport gets shorter or narrower, for MotionPreviewDialog.
    */
   size?: MotionPreviewSize;
   /**
@@ -206,6 +262,14 @@ export interface MotionPreviewProps
    * and captions it 1:1.
    */
   format?: AdFormat;
+  /**
+   * Holds the loop where it is (WCAG 2.2.2); false plays it again from there. A new move
+   * still eases to its end pose and holds it, and a new depth or format shows at once.
+   * Default false.
+   */
+  paused?: boolean;
+  /** The mono "Preview | 9:16 | 10 s" line under the frame. Default true. */
+  caption?: boolean;
 }
 
 /**
@@ -228,9 +292,12 @@ export function MotionPreview({
   size = "md",
   depth = DEFAULT_DEPTH,
   format = "reel",
+  paused = false,
+  caption = true,
   className,
   ...props
 }: MotionPreviewProps) {
+  const square = format === "square";
   const frameRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
   const midRef = useRef<HTMLDivElement>(null);
@@ -239,12 +306,21 @@ export function MotionPreview({
   // a new length can change its speed.
   const motionRef = useRef<gsap.MatchMedia | null>(null);
   const loopRef = useRef<gsap.core.Timeline | null>(null);
+  // The ease to a new move's end pose, while it runs; the loop carries on after it.
+  const introRef = useRef<gsap.core.Timeline | null>(null);
   const lengthRef = useRef<number>(lengthSeconds);
-  // The depth factor the modifiers read on every frame, and the modifiers themselves. Both
-  // stay the same object for the component's life, so a tween can ease the factor's value
-  // under a running loop. Never read during render.
-  const [factor] = useState(() => ({ value: depthFactor(depth) }));
+  const pausedRef = useRef(paused);
+  // The depth factors the modifiers read on every frame (one for the background and text,
+  // one for the garment, which the square caps), and the modifiers themselves. They stay
+  // the same objects for the component's life, so a tween can ease a factor's value under a
+  // running loop. Never read during render.
+  const [factor] = useState(() => ({ value: layerFactor(depth, 0, square) }));
+  const [garmentFactor] = useState(() => ({ value: layerFactor(depth, 1, square) }));
   const [modifiers] = useState(() => depthModifiers(factor));
+  const [garmentModifiers] = useState(() => depthModifiers(garmentFactor));
+  // How many lines the title takes at each of TITLE_SIZES, measured from hidden copies.
+  const titleCopiesRef = useRef<HTMLDivElement>(null);
+  const [titleLines, setTitleLines] = useState<readonly number[]>(() => TITLE_SIZES.map(() => 1));
 
   useGSAP(
     () => {
@@ -253,12 +329,14 @@ export function MotionPreview({
       const fg = fgRef.current;
       if (!bg || !mid || !fg) return;
       const layers = [bg, mid, fg];
+      const factors = [factor, garmentFactor, factor];
+      const layerModifiers = [modifiers, garmentModifiers, modifiers];
 
       // On a change of move, take the current pose before reverting the old loop (which
       // puts the layers back to rest) and set it again at once, in the same frame. The
       // layers show the pose scaled by the depth factor, so it is read back unscaled.
       let from: Pose[] | null = motionRef.current
-        ? layers.map((layer) => scalePose(readPose(layer), 1 / factor.value))
+        ? layers.map((layer, i) => scalePose(readPose(layer), 1 / factors[i].value))
         : null;
       motionRef.current?.revert();
 
@@ -277,31 +355,50 @@ export function MotionPreview({
           defaults: { duration: 0.5, ease: "sine.inOut", immediateRender: false },
         });
         layers.forEach((layer, i) =>
-          loop.fromTo(layer, poseVars(REST), { ...poseVars(endPose(move, i)), modifiers }, 0),
+          loop.fromTo(
+            layer,
+            poseVars(REST),
+            { ...poseVars(endPose(move, i)), modifiers: layerModifiers[i] },
+            0,
+          ),
         );
         loop.timeScale(1 / lengthRef.current);
         loopRef.current = loop;
 
         if (!from) {
-          loop.play(0);
+          // Paused from the start (a second preview opened while the first is paused), it
+          // holds the move's end pose, as reduced motion does.
+          if (pausedRef.current) loop.totalTime(0.5);
+          else loop.play(0);
         } else {
           // Ease to the new end pose on the Notch ease, as the mockup's layers do, then
-          // carry on from there with the loop heading back to rest. fromTo renders the
-          // start at once, where the old move left the layers.
+          // carry on from there with the loop heading back to rest, or hold there while
+          // paused. fromTo renders the start at once, where the old move left the layers.
           const start = from;
           const intro = gsap.timeline({
             defaults: { duration: RETARGET_SECONDS, ease: NOTCH_EASE },
-            onComplete: () => void loop.totalTime(0.5).play(),
+            onComplete: () => {
+              introRef.current = null;
+              loop.totalTime(0.5);
+              if (!pausedRef.current) loop.play();
+            },
           });
           layers.forEach((layer, i) => {
-            intro.fromTo(layer, poseVars(start[i]), { ...poseVars(endPose(move, i)), modifiers }, 0);
+            intro.fromTo(
+              layer,
+              poseVars(start[i]),
+              { ...poseVars(endPose(move, i)), modifiers: layerModifiers[i] },
+              0,
+            );
           });
+          introRef.current = intro;
           // If reduced motion is switched off later, the loop starts again from rest.
           from = null;
         }
 
         return () => {
           loopRef.current = null;
+          introRef.current = null;
         };
       });
 
@@ -332,21 +429,63 @@ export function MotionPreview({
 
   useGSAP(
     () => {
-      const next = depthFactor(depth);
-      if (factor.value !== next) {
-        gsap.to(factor, { value: next, duration: RETARGET_SECONDS, ease: NOTCH_EASE, overwrite: true });
-      }
+      // A paused loop does not render by itself, so it is drawn again as the factor eases.
+      const redrawPaused = () => {
+        const loop = loopRef.current;
+        if (loop?.paused() && !introRef.current) loop.render(loop.totalTime(), true, true);
+      };
+      [factor, garmentFactor].forEach((target, i) => {
+        const next = layerFactor(depth, i, square);
+        if (target.value !== next) {
+          gsap.to(target, {
+            value: next,
+            duration: RETARGET_SECONDS,
+            ease: NOTCH_EASE,
+            overwrite: true,
+            onUpdate: redrawPaused,
+          });
+        }
+      });
     },
-    { dependencies: [depth] },
+    { dependencies: [depth, square] },
   );
 
+  // Pause and play. A move change in progress finishes first and then follows the setting.
+  useEffect(() => {
+    pausedRef.current = paused;
+    const loop = loopRef.current;
+    if (!loop || introRef.current) return;
+    if (paused) loop.pause();
+    else loop.play();
+  }, [paused]);
+
+  // Measure the title before paint whenever it changes, and again when its copies change
+  // size for another reason (the serif font arriving).
+  useLayoutEffect(() => {
+    const lines = readTitleLines(titleCopiesRef.current);
+    if (lines) setTitleLines((current) => (sameLines(current, lines) ? current : lines));
+  }, [title]);
+
+  useEffect(() => {
+    const box = titleCopiesRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => {
+      const lines = readTitleLines(box);
+      if (lines) setTitleLines((current) => (sameLines(current, lines) ? current : lines));
+    });
+    Array.from(box.children).forEach((copy) => observer.observe(copy));
+    return () => observer.disconnect();
+  }, []);
+
   const { wall, frame, floor } = backdrop(color);
-  const square = format === "square";
   const ratio = square ? "1:1" : "9:16";
   const moveLabel = CAMERA_MOVES.find((option) => option.value === move)?.label ?? move;
   const layerClass = "will-change-transform motion-reduce:transform-(--pose)";
   const poseStyle = (layer: number) =>
-    ({ "--pose": poseTransform(scalePose(endPose(move, layer), depthFactor(depth))) }) as CSSProperties;
+    ({
+      "--pose": poseTransform(scalePose(endPose(move, layer), layerFactor(depth, layer, square))),
+    }) as CSSProperties;
+  const titleType = TITLE_TYPE[titleSize(titleLines, square)];
 
   return (
     <div {...props} className={cx(FRAME_STACK, FRAME_SIZES[size], className)}>
@@ -404,19 +543,33 @@ export function MotionPreview({
             </svg>
           </div>
 
+          {/* Copies of the title at each size, to measure how many lines it takes. */}
+          <div
+            ref={titleCopiesRef}
+            aria-hidden="true"
+            className={cx("invisible absolute top-0 flex flex-col items-start", TEXT_COLUMN)}
+          >
+            {TITLE_SIZES.map((size) => (
+              <span key={size} className={cx("w-full font-serif leading-none wrap-break-word", TITLE_TYPE[size])}>
+                {title || " "}
+              </span>
+            ))}
+          </div>
+
           {/* The text scales from its bottom-left corner, not its center as in the mockup:
               Push in's scale(1.2) about the center pushed the first letters past the frame's
               left edge. */}
           <div
             ref={fgRef}
             className={cx(
-              "absolute right-5 left-5 flex origin-bottom-left flex-col gap-1",
+              "absolute flex origin-bottom-left flex-col gap-1",
+              TEXT_COLUMN,
               square ? "bottom-[143px]" : "bottom-7",
               layerClass,
             )}
             style={poseStyle(2)}
           >
-            <span className="font-serif text-34 leading-none" style={{ color: TITLE_COLOR }}>
+            <span className={cx("font-serif leading-none wrap-break-word", titleType)} style={{ color: TITLE_COLOR }}>
               {title}
             </span>
             {subtitle ? (
@@ -438,9 +591,11 @@ export function MotionPreview({
       </div>
 
       {/* The frame's label already says all of this, so screen readers skip the caption. */}
-      <p aria-hidden="true" className={cx(FRAME_CAPTION, "text-ink-2")}>
-        {square ? <>Preview | 1:1 | {lengthSeconds} s</> : <>Preview | 9:16 | {lengthSeconds} s</>}
-      </p>
+      {caption ? (
+        <p aria-hidden="true" className={cx(FRAME_CAPTION, "text-ink-2")}>
+          {square ? <>Preview | 1:1 | {lengthSeconds} s</> : <>Preview | 9:16 | {lengthSeconds} s</>}
+        </p>
+      ) : null}
     </div>
   );
 }

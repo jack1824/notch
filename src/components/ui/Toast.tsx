@@ -8,10 +8,12 @@ import { cx } from "@/lib/cx";
 
 // Short confirmations after an action ("Added to Monsoon, reworked in khadi", "Published"),
 // with at most one link ("View page"). Built on Radix Toast: announced politely to screen
-// readers, paused while hovered or focused, dismissed with Escape or a swipe, and reachable
-// with F8. A night bar with light text, square like the panels; no shadow. A 1px chalk-fixed
-// border gives it an edge where it lands on a dark area (the motion ad's stage). Bottom center on desktop, clear of the capture button; on phones at
-// the top, clear of the tab bar and the capture button.
+// readers (a status, as type "background"), paused while hovered or focused, dismissed with
+// Escape or a swipe, and reachable with F8, which shows a focus ring around the stack. One
+// with a link stays 8 seconds, time to reach it; the rest 5. A night bar with light text,
+// square like the panels; no shadow. A 1px chalk-fixed border gives it an edge where it
+// lands on a dark area (the motion ad's stage). Bottom center on desktop, clear of the
+// capture button; on phones at the top, clear of the tab bar and the capture button.
 
 export interface ToastOptions {
   /** One plain sentence: what just happened. */
@@ -27,6 +29,10 @@ interface ToastEntry extends ToastOptions {
 }
 
 const ToastContext = createContext<((options: ToastOptions) => void) | null>(null);
+
+/** How long a toast stays, in ms: longer when it carries a link to reach. */
+const DURATION = 5000;
+const DURATION_WITH_ACTION = 8000;
 
 /** Holds the toasts for everything inside it. The Studio shell renders one. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -47,11 +53,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={show}>
-      <RadixToast.Provider duration={5000} swipeDirection="right" label="Notifications">
+      <RadixToast.Provider duration={DURATION} swipeDirection="right" label="Notifications">
         {children}
         {toasts.map((toast) => (
           <RadixToast.Root
             key={toast.id}
+            type="background"
+            duration={toast.action ? DURATION_WITH_ACTION : undefined}
             open={toast.open}
             onOpenChange={(open) => {
               if (!open) close(toast.id);
@@ -63,14 +71,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               "data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-transform data-[swipe=end]:animate-fade-out",
             )}
           >
+            {/* The spaces between the parts keep the announcement's words apart ("Published
+                View page"); in a flex row they take no room. */}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
-              <RadixToast.Title className="font-semibold">{toast.title}</RadixToast.Title>
+              <RadixToast.Title className="font-semibold">{toast.title}</RadixToast.Title>{" "}
               {toast.description ? (
                 <RadixToast.Description className="text-13 text-ink-2">{toast.description}</RadixToast.Description>
               ) : null}
-            </div>
+            </div>{" "}
             {toast.action ? (
-              <RadixToast.Action altText={`${toast.action.label}: ${toast.action.href}`} asChild>
+              // Read out after the title in place of the link: how to reach it, not its address.
+              <RadixToast.Action altText={`${toast.action.label}, press F8 to reach it`} asChild>
                 <Link
                   href={toast.action.href}
                   className="touch-target shrink-0 text-14 font-semibold whitespace-nowrap text-indigo-hover hover:underline"
@@ -89,7 +100,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ))}
         <RadixToast.Viewport
           className={cx(
-            "fixed left-1/2 z-50 flex w-[400px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col gap-2 outline-none",
+            // F8 focuses the stack: the global focus ring shows around it (none while empty).
+            "fixed left-1/2 z-50 flex w-[400px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col gap-2 empty:outline-none",
             "top-[calc(env(safe-area-inset-top)+68px)] lg:top-auto lg:bottom-7",
           )}
         />

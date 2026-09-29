@@ -12,9 +12,10 @@ export interface PortfolioViewsProps {
   className?: string;
 }
 
+// The tape swatch has the chart line's 1px ink edge (ViewsChart), so it reads on the card.
 const LEGEND = [
   { label: "All views", swatch: "bg-indigo" },
-  { label: "Recruiters and brands", swatch: "bg-tape" },
+  { label: "Recruiters and brands", swatch: "bg-tape outline outline-ink/55" },
 ] as const;
 
 export function PortfolioViews({ totals, series, className }: PortfolioViewsProps) {
@@ -27,11 +28,11 @@ export function PortfolioViews({ totals, series, className }: PortfolioViewsProp
       titleSize={17}
       padding={20}
       gap={10}
-      // Under 390px the totals drop under the title instead of squeezing it.
+      // In a narrow panel (phones) the totals drop under the title instead of squeezing it.
       headerClassName="flex-wrap gap-y-1"
       action={
-        <span className="font-mono text-12 whitespace-pre text-ink-2">
-          <span aria-hidden="true">{`${views} views  |  ${recruiters} by recruiters`}</span>
+        <span className="font-mono text-12 whitespace-nowrap text-ink-2">
+          <span aria-hidden="true">{`${views} views | ${recruiters} by recruiters`}</span>
           <span className="sr-only">{`${views} views, ${recruiters} by recruiters and brands`}</span>
         </span>
       }

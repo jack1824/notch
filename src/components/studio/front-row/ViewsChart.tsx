@@ -6,6 +6,11 @@ import { cx } from "@/lib/cx";
 // mockup's 700 x 200 stretched to the panel (preserveAspectRatio none); strokes do not
 // scale, so lines stay 2.5px at any width. The marker label is HTML over the chart, since
 // SVG text would stretch with the drawing.
+//
+// Tape yellow is 1.8:1 on the card, under the 3:1 a line needs to be seen (WCAG 1.4.11),
+// so the recruiter line runs over a slightly wider ink casing: a 1px edge each side that
+// holds 3.9:1 on the card, while the line itself stays tape as drawn. The legend swatch
+// (PortfolioViews) carries the same edge.
 
 export type ViewSeries = FrontRowView["series"];
 
@@ -47,6 +52,10 @@ function linePath(values: number[], top: number): string {
     .join(" ");
 }
 
+/** The casing: 1px of ink at this opacity each side of the 2.5px line, #7c7c7f on the card. */
+const CASING_WIDTH = 4.5;
+const CASING_OPACITY = 0.55;
+
 const lineProps = {
   fill: "none",
   strokeWidth: 2.5,
@@ -61,6 +70,7 @@ export function ViewsChart({ series, className }: ViewsChartProps) {
   const count = all.length;
   const markerX = marker && count > 0 ? xAt(Math.min(marker.index, count - 1), count) : null;
   const markerShare = markerX === null ? 0 : markerX / WIDTH;
+  const recruiterPath = linePath(recruiters, top);
 
   return (
     <div className={cx("relative h-40 sm:h-50", className)}>
@@ -74,7 +84,14 @@ export function ViewsChart({ series, className }: ViewsChartProps) {
       >
         <path d={GRIDLINES} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" className="stroke-line-soft" />
         <path d={linePath(all, top)} {...lineProps} className="stroke-indigo" />
-        <path d={linePath(recruiters, top)} {...lineProps} className="stroke-tape" />
+        <path
+          d={recruiterPath}
+          {...lineProps}
+          strokeWidth={CASING_WIDTH}
+          strokeOpacity={CASING_OPACITY}
+          className="stroke-ink"
+        />
+        <path d={recruiterPath} {...lineProps} className="stroke-tape" />
         {markerX !== null ? (
           <path
             d={`M${round(markerX)} ${MARKER_TOP} L${round(markerX)} ${MARKER_BOTTOM}`}

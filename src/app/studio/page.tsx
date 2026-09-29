@@ -30,8 +30,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/studio">) 
         <h1 className="min-w-0 flex-1 font-serif text-34 leading-none md:text-44">
           {greeting}, {today.user.firstName}
         </h1>
-        {/* Phones and tablets search from the top bar. */}
-        <div className="hidden shrink-0 lg:block lg:w-[300px] xl:w-[420px]">
+        {/* Phones and tablets search from the top bar. From xl the bar is the mockup's
+            450px (a 420px content box plus its padding and border), so the whole
+            placeholder shows; between 1024 and 1279 it is narrower and cuts off. */}
+        <div className="hidden shrink-0 lg:block lg:w-[300px] xl:w-[450px]">
           <CommandBar className="w-full" />
         </div>
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
+import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
-import { MotionPreview } from "@/components/motion/MotionPreview";
+import { MotionPreview, type MotionPreviewProps } from "@/components/motion/MotionPreview";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet, SheetClose } from "@/components/ui/Sheet";
@@ -23,7 +24,13 @@ import { SourcePane, type ChosenPhoto } from "./SourcePane";
 // be 216px wide at 1024), so the source sits over the stage as a compact block, the two
 // scroll together on short screens (the preview is never cut), and the settings keep their
 // column. Below lg everything stacks: the source, the preview, then "Edit settings", which
-// opens the settings in a sheet, and "Render video".
+// opens the settings in a sheet, and "Render video". The sheet covers the stage, so a small
+// copy of the preview is pinned at its top: every setting still shows at once while the
+// settings scroll under it (SCREENS.md §9, "preview stays on top").
+//
+// The preview loops for as long as the page is open, so it can be paused (WCAG 2.2.2); the
+// sheet's copy follows the same setting and has its own control. With reduced motion the
+// preview is already still and the controls are hidden.
 
 type Mode = "photo" | "lookbook";
 
@@ -43,7 +50,23 @@ export function MotionAdTool({ view, className }: MotionAdToolProps) {
   const [settings, setSettings] = useState<AdSettingsState>(() => initialSettings(view.defaultText));
   // Held here, not in the source pane, so it survives a look at "Reel from lookbook".
   const [photo, setPhoto] = useState<ChosenPhoto | null>(null);
+  const [paused, setPaused] = useState(false);
   const { project } = view;
+  const pauseLabel = paused ? "Play preview" : "Pause preview";
+
+  // What both previews show: the project and every setting.
+  const preview: MotionPreviewProps = {
+    garment: project.garment,
+    color: project.color,
+    title: settings.text.trim(),
+    subtitle: view.subtitle,
+    move: settings.move,
+    credit: settings.credit,
+    lengthSeconds: settings.length,
+    depth: settings.depth,
+    format: settings.format,
+    paused,
+  };
 
   // Release the chosen photo's object URL when it is replaced and when the tool goes (the
   // page, or a switch to another project, which remounts it).
@@ -78,20 +101,18 @@ export function MotionAdTool({ view, className }: MotionAdToolProps) {
 
             <div
               data-surface="dark"
-              className="flex justify-center bg-night px-4 py-6 sm:py-8 lg:flex-1 lg:flex-col lg:items-center lg:justify-center-safe lg:px-6 xl:min-h-0 xl:overflow-auto"
+              className="flex flex-col items-center gap-4 bg-night px-4 py-6 sm:py-8 lg:flex-1 lg:justify-center-safe lg:px-6 xl:min-h-0 xl:overflow-auto"
             >
-              <MotionPreview
-                garment={project.garment}
-                color={project.color}
-                title={settings.text.trim()}
-                subtitle={view.subtitle}
-                move={settings.move}
-                credit={settings.credit}
-                lengthSeconds={settings.length}
-                depth={settings.depth}
-                format={settings.format}
-                size="fit"
-              />
+              <MotionPreview {...preview} size="fit" />
+              <Button
+                variant="onDarkOutline"
+                size="sm"
+                icon={paused ? Play : Pause}
+                onClick={() => setPaused((on) => !on)}
+                className="shrink-0 motion-reduce:hidden"
+              >
+                {pauseLabel}
+              </Button>
             </div>
 
             <div className="flex flex-col gap-3 px-4 pt-4 sm:mx-auto sm:w-full sm:max-w-[400px] sm:px-0 sm:pt-5 lg:hidden">
@@ -103,6 +124,25 @@ export function MotionAdTool({ view, className }: MotionAdToolProps) {
                   </Button>
                 }
               >
+                {/* Pinned to the sheet's top edge as the settings scroll under it: sticky
+                    offsets count from inside the sheet's padding (12px on top and 20px at the
+                    sides on phones, 24px all round from md), so the band reaches past it. */}
+                <div
+                  data-surface="dark"
+                  className="sticky -top-3 z-10 -mx-5 flex justify-center bg-night px-14 py-3 md:-top-6 md:-mx-6"
+                >
+                  <MotionPreview {...preview} size="xs" caption={false} />
+                  {/* The wrapper places it; the button keeps touch-target's own positioning. */}
+                  <span className="absolute right-3 bottom-3 motion-reduce:hidden">
+                    <Button
+                      variant="onDarkOutline"
+                      size="sm"
+                      icon={paused ? Play : Pause}
+                      aria-label={pauseLabel}
+                      onClick={() => setPaused((on) => !on)}
+                    />
+                  </span>
+                </div>
                 <AdSettings settings={settings} onChange={update} />
                 <SheetClose asChild>
                   <Button variant="primary" size="lg" className="mt-2 w-full">

@@ -35,13 +35,23 @@ import {
 export interface WorkbenchProjectProps {
   view: WorkbenchProjectView;
   initialStage: StageKey;
+  /**
+   * The portfolio generator and the motion ad can open this project: one in progress. Not a
+   * finished project or a draft made with "New project"; links to the tools would open
+   * another project there.
+   */
+  toolsOpen: boolean;
+  /** The student's portfolio, for a project whose own page does not exist yet. */
+  portfolioHref: string;
 }
+
+type Blocked = "publish" | "preview";
 
 /** Stages whose content publishing needs (docs/SCREENS.md §6, Publish). */
 const BRIEF: StageKey = "brief";
 const FINAL: StageKey = "final";
 
-export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) {
+export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref }: WorkbenchProjectProps) {
   const { toast } = useToast();
   const baseId = useId();
   const tabId = (key: StageKey) => `${baseId}-tab-${key}`;
@@ -53,7 +63,8 @@ export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) 
   const [live, setLive] = useState<LiveStages>(() => initialLiveStages(view.stages));
   const [brief, setBrief] = useState("");
   const [uploads, setUploads] = useState<Partial<Record<StageKey, UploadedPicture[]>>>({});
-  const [publishTried, setPublishTried] = useState(false);
+  // What was tried while the brief or a final look was missing, for the message that says so.
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
   const statuses = useMemo(() => liveStatuses(view.stages, live), [view.stages, live]);
@@ -107,17 +118,49 @@ export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) 
     setUploads((current) => ({ ...current, [stage.key]: [...(current[stage.key] ?? []), ...added] }));
   }
 
+  // Publishing here is kept in this page's state until the project tables exist (M6), so it
+  // makes no public page: only a project published in the data has one. Until then the
+  // generator shows how the page will look, and a draft, which the tools cannot open, points
+  // to the portfolio.
+  const publicHref = view.project.published ? view.publicHref : null;
+  const generatorHref = toolsOpen
+    ? `/studio/tools/portfolio-generator?project=${encodeURIComponent(view.project.id)}`
+    : null;
+  // A finished project the generator cannot open keeps its public page even when unpublished
+  // here; only a draft has nothing to preview yet.
+  const previewHref = (published ? publicHref : null) ?? generatorHref ?? publicHref;
+
   function publish() {
     if (missing.length > 0) {
-      setPublishTried(true);
+      setBlocked("publish");
       return;
     }
-    setPublishTried(false);
+    setBlocked(null);
     toast({
       title: published ? "Portfolio page updated" : "Published",
-      action: { label: "View page", href: view.publicHref },
+      action: publicHref
+        ? { label: "View page", href: publicHref }
+        : generatorHref
+          ? { label: "Preview page", href: generatorHref }
+          : { label: "View portfolio", href: portfolioHref },
     });
     setPublished(true);
+  }
+
+  /**
+   * "Preview portfolio page" where there is no page to preview yet: a draft, or a finished
+   * project that was never published (the generator opens projects in progress only).
+   */
+  function preview() {
+    if (missing.length > 0) {
+      setBlocked("preview");
+      return;
+    }
+    setBlocked(null);
+    toast({
+      title: "Previewing this project is coming soon",
+      description: "Once projects are saved, the portfolio generator can open any of them.",
+    });
   }
 
   function unpublish() {
@@ -132,10 +175,7 @@ export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) 
     window.requestAnimationFrame(() => document.getElementById(tabId(key))?.focus({ preventScroll: true }));
   }
 
-  const showMissing = publishTried && missing.length > 0;
-  const previewHref = published
-    ? view.publicHref
-    : `/studio/tools/portfolio-generator?project=${encodeURIComponent(view.project.id)}`;
+  const showMissing = blocked !== null && missing.length > 0;
 
   return (
     <>
@@ -157,6 +197,7 @@ export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) 
         <PublishActions
           published={published}
           previewHref={previewHref}
+          onPreview={preview}
           onPublish={publish}
           onUnpublish={unpublish}
         />
@@ -166,7 +207,9 @@ export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) 
       <div role="status" className={showMissing ? "-mt-1.5" : "sr-only"}>
         {showMissing ? (
           <div className="flex flex-col gap-3 border border-line bg-card px-4 py-3 md:flex-row md:items-center">
-            <p className="flex-1 text-14 text-ink">{missingSentence(missing.map((item) => item.key))}</p>
+            <p className="flex-1 text-14 text-ink">
+              {missingSentence(missing.map((item) => item.key), blocked ?? "publish")}
+            </p>
             <div className="flex flex-wrap gap-2">
               {missing.map((item) => (
                 <Button key={item.key} variant="quiet" size="sm" onClick={() => goTo(item.key)}>
@@ -229,6 +272,8 @@ export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) 
         >
           <ProjectSidePanels
             projectId={view.project.id}
+            toolsOpen={toolsOpen}
+            publicHref={publicHref}
             madeFrom={view.madeFrom}
             materials={view.materials}
             collaborators={view.collaborators}
@@ -243,10 +288,9 @@ export function WorkbenchProject({ view, initialStage }: WorkbenchProjectProps) 
   );
 }
 
-function missingSentence(keys: StageKey[]): string {
+function missingSentence(keys: StageKey[], tried: Blocked): string {
   const brief = keys.includes(BRIEF);
   const final = keys.includes(FINAL);
-  if (brief && final) return "Add a brief and a final look before you publish.";
-  if (brief) return "Add a brief before you publish.";
-  return "Add a final look before you publish.";
+  const what = brief && final ? "a brief and a final look" : brief ? "a brief" : "a final look";
+  return tried === "preview" ? `Add ${what} to preview the page.` : `Add ${what} before you publish.`;
 }

@@ -53,28 +53,32 @@ export function ProjectTitle({ title, onRename }: ProjectTitleProps) {
 
   if (editing) {
     return (
-      <input
-        ref={inputRef}
-        type="text"
-        aria-label="Project name"
-        value={value}
-        maxLength={120}
-        onChange={(event) => setValue(event.target.value)}
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            returnFocus.current = true;
-            save();
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            cancelled.current = true;
-            returnFocus.current = true;
-            setEditing(false);
-          }
-        }}
-        className={cx(TYPE, "w-full min-w-0 border-0 border-b border-ink bg-transparent p-0 text-ink")}
-      />
+      <>
+        {/* The page keeps its one heading while the name is being edited. */}
+        <h1 className="sr-only">{title}</h1>
+        <input
+          ref={inputRef}
+          type="text"
+          aria-label="Project name"
+          value={value}
+          maxLength={120}
+          onChange={(event) => setValue(event.target.value)}
+          onBlur={save}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              returnFocus.current = true;
+              save();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              cancelled.current = true;
+              returnFocus.current = true;
+              setEditing(false);
+            }
+          }}
+          className={cx(TYPE, "w-full min-w-0 border-0 border-b border-ink bg-transparent p-0 text-ink")}
+        />
+      </>
     );
   }
 

@@ -207,10 +207,10 @@ Body text line length under about 70 characters.
 | `CaptureButton` | Floating, bottom-right, 56px tall pill in `--accent`, plus icon + "Capture" |
 | `Avatar` | Circle, 32–36px, a color fill with the student's initials (no avatar images yet) |
 | `Badge` | 24px pill, `indigo-soft` fill, indigo text, 12px 600 ("Recruiter", "Brand") |
-| `Field` | Native controls, square: text field 44px with a 1px ink border on `card` (MotionAd.dc.html:73), 48px with a `line` border (MobileCapture.dc.html:46); select 44px, ink border, `paper` fill, chevron (Swatchbook.dc.html:98); 18px checkbox in `--accent` (Workbench checklist) or indigo; range in indigo. Label 13px ink-2 over the control, or 14px 600 for tool settings. Added at M3 |
+| `Field` | Native controls, square: text field 44px with a 1px ink border on `card` (MotionAd.dc.html:73), 48px with a `line` border (MobileCapture.dc.html:46); select 44px, ink border, `paper` fill, chevron, a long choice ending in an ellipsis (Swatchbook.dc.html:98); 18px checkbox in `--accent` (Workbench checklist) or indigo; range in indigo. Label 13px ink-2 over the control, or 14px 600 for tool settings; a hint line under it sits outside the label and describes the control (`hintId` + `aria-describedby`). Added at M3 |
 | `OptionGroup` | Separate 44px pills where one is chosen (camera move, length, format; MotionAd.dc.html:108-109): off `card` with a `line` border, on ink with `on-ink` text at 600. Radio behavior on Radix ToggleGroup, like SegmentedControl. The larger choice pill M1 left open, added at M3 |
 | `Sheet` | A modal panel: a bottom sheet on phones (paper, 20px top corners, grab handle; MobileCapture.dc.html:24-25), a centered square panel with a `line` border from md. Capture, "More", "New project". Added at M3 |
-| `Toast` | A night bar with light text and at most one link ("Published", "View page"), square, no shadow; bottom center on desktop, top on phones, clear of the capture button and tab bar. Radix Toast. Added at M3 |
+| `Toast` | A night bar with light text and at most one link ("Published", "View page"), square, no shadow; bottom center on desktop, top on phones, clear of the capture button and tab bar. Radix Toast, announced politely; 5 seconds, 8 with a link; F8 focuses the stack. Added at M3 |
 
 Touch targets: a component whose mockup size is under 44px keeps that visual size and gets
 a 44px hit area on touch screens with the `touch-target` utility (or `min-h-11` when it can

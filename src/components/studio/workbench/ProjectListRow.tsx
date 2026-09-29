@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Fragment, useId } from "react";
+import { useId } from "react";
 import { Tag } from "@/components/ui/Chip";
 import { Tape } from "@/components/ui/Tape";
 import { cx } from "@/lib/cx";
 import type { ProjectRowView } from "@/lib/data/studio";
+import { MetaLine } from "../MetaLine";
 
 // A project on the Workbench list, built from the Today rows (Studio.dc.html:40-48) at the
 // list's larger size: the whole row links to the project. In progress: a 72px color tile,
@@ -65,9 +66,7 @@ export function ProjectListRow({ project, finished = false }: ProjectListRowProp
             <span className="text-14 leading-[1.3] text-ink-2">{project.stageText}</span>
           </span>
           <Tape size="sm" value={project.progress} label={`${project.title} progress`} />
-          <span className="font-mono text-12 leading-[1.3] text-chalk">
-            <MetaLine parts={project.meta} />
-          </span>
+          <MetaLine parts={project.meta} />
         </span>
         <span id={descriptionId} className="sr-only">
           {[project.published ? "Published" : null, `${percent}% done`, ...project.meta]
@@ -79,18 +78,3 @@ export function ProjectListRow({ project, finished = false }: ProjectListRowProp
   );
 }
 
-/**
- * "5 references  |  6 looks  |  due Oct 14", with the double spaces kept. On a narrow row it
- * wraps only after a separator, never inside a part.
- */
-function MetaLine({ parts }: { parts: string[] }) {
-  return parts.map((part, index) => {
-    const last = index === parts.length - 1;
-    return (
-      <Fragment key={index}>
-        <span className="whitespace-pre">{last ? part : `${part}  |`}</span>
-        {last ? null : <span className="whitespace-pre-wrap">{"  "}</span>}
-      </Fragment>
-    );
-  });
-}

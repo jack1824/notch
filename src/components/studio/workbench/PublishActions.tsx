@@ -10,10 +10,14 @@ import { Button } from "@/components/ui/Button";
 // (outline) and "Publish to portfolio" in the project color. Once published the button
 // updates the page instead, and a small menu beside it can take the page down again.
 // On phones the two sit side by side at full width with shorter labels, which fit at 390.
+// A project with nowhere to preview it yet (one just made with "New project", or a finished
+// one that was never published) gets a preview button that says why instead of a link.
 
 export interface PublishActionsProps {
   published: boolean;
-  previewHref: string;
+  /** Where "Preview portfolio page" leads, or null to call onPreview instead. */
+  previewHref: string | null;
+  onPreview: () => void;
   onPublish: () => void;
   onUnpublish: () => void;
 }
@@ -28,7 +32,7 @@ function Label({ full, short }: { full: string; short: string }) {
   );
 }
 
-export function PublishActions({ published, previewHref, onPublish, onUnpublish }: PublishActionsProps) {
+export function PublishActions({ published, previewHref, onPreview, onPublish, onUnpublish }: PublishActionsProps) {
   const publishRef = useRef<HTMLButtonElement>(null);
   // Unpublishing removes the menu and its trigger, so focus moves to the publish button
   // instead of falling back to the page.
@@ -49,11 +53,17 @@ export function PublishActions({ published, previewHref, onPublish, onUnpublish 
           : "grid grid-cols-2 gap-2 md:flex md:shrink-0 md:gap-4"
       }
     >
-      <Button asChild variant="outline" size="md" className="max-md:px-3">
-        <Link href={previewHref}>
+      {previewHref ? (
+        <Button asChild variant="outline" size="md" className="max-md:px-3">
+          <Link href={previewHref}>
+            <Label full="Preview portfolio page" short="Preview page" />
+          </Link>
+        </Button>
+      ) : (
+        <Button variant="outline" size="md" onClick={onPreview} className="max-md:px-3">
           <Label full="Preview portfolio page" short="Preview page" />
-        </Link>
-      </Button>
+        </Button>
+      )}
       {/* The mockup pads the filled button 20px, 2px more than the outline one. */}
       <Button ref={publishRef} variant="accent" size="md" onClick={onPublish} className="max-md:px-3 md:px-5">
         {published ? (

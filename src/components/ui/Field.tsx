@@ -40,23 +40,38 @@ export interface FieldProps {
    * (MotionAd.dc.html:69, :72). Default "caption".
    */
   labelStyle?: "caption" | "strong";
-  /** A short line under the control. */
+  /**
+   * A short line under the control. It sits outside the label, so it is not part of the
+   * control's name: give it a `hintId` and point the control's `aria-describedby` at it.
+   */
   hint?: ReactNode;
+  /** The id of the hint line, for the control's `aria-describedby`. */
+  hintId?: string;
   className?: string;
   /** The control. The label wraps it, so it is named without an id. */
   children: ReactNode;
 }
 
-/** A label stacked over its control: `<Field label="Add to project"><Select>…</Select></Field>`. */
-export function Field({ label, labelStyle = "caption", hint, className, children }: FieldProps) {
+/**
+ * A label stacked over its control: `<Field label="Add to project"><Select>…</Select></Field>`.
+ * With a hint: `<Field label="Username" hint="…" hintId={id}><TextInput aria-describedby={id} /></Field>`.
+ */
+export function Field({ label, labelStyle = "caption", hint, hintId, className, children }: FieldProps) {
+  const gap = labelStyle === "strong" ? "gap-2" : "gap-1.5";
   return (
-    <label className={cx("flex flex-col", labelStyle === "strong" ? "gap-2" : "gap-1.5", className)}>
-      <span className={labelStyle === "strong" ? "text-14 font-semibold text-ink" : "text-13 text-ink-2"}>
-        {label}
-      </span>
-      {children}
-      {hint ? <span className="text-13 text-ink-2">{hint}</span> : null}
-    </label>
+    <div className={cx("flex flex-col", gap, className)}>
+      <label className={cx("flex flex-col", gap)}>
+        <span className={labelStyle === "strong" ? "text-14 font-semibold text-ink" : "text-13 text-ink-2"}>
+          {label}
+        </span>
+        {children}
+      </label>
+      {hint ? (
+        <span id={hintId} className="text-13 text-ink-2">
+          {hint}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -93,12 +108,15 @@ export interface SelectProps extends Omit<ComponentProps<"select">, "size"> {
   ref?: Ref<HTMLSelectElement>;
 }
 
-/** A native select with the Notch box and a chevron. */
+/**
+ * A native select with the Notch box and a chevron. A choice too long for the box ends in
+ * an ellipsis before the chevron (the tools' 220px project switchers).
+ */
 export function Select({ size, border, fill = "paper", className, children, ...props }: SelectProps) {
   return (
     <span className={cx("relative block", className)}>
       <select
-        className={cx(controlClasses({ size, border, fill }), "cursor-pointer appearance-none pr-10")}
+        className={cx(controlClasses({ size, border, fill }), "cursor-pointer appearance-none truncate pr-10")}
         {...props}
       >
         {children}

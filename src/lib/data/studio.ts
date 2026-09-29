@@ -328,12 +328,15 @@ const TABLE_SCALE = 6;
 /**
  * Where an item that was never placed lands the first time: a loose grid right of the
  * mockup's cards. Cells are 310 x 390, room for the largest card (a 1600 x 2000 photo is
- * 267 x 333 on the table, plus its padding and caption) with a gap.
+ * 267 x 333 on the table, plus its padding and caption) with a gap. Five to a row, so the
+ * rows run off to the right, where the pane edge cuts them as a cue to pan, and two rows
+ * hold them all: on a 1440 x 1000 screen at the default zoom the second row ends just above
+ * the zoom controls and the drag hint, and no card starts in that band.
  */
 function firstPlacement(index: number, id: UUID): { x: number; y: number; rotation: number } {
   const hash = [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 997, 7);
-  const column = index % 3;
-  const row = Math.floor(index / 3);
+  const column = index % 5;
+  const row = Math.floor(index / 5);
   return {
     x: 720 + column * 310 + (hash % 16),
     y: 40 + row * 390 + (hash % 16),
@@ -419,7 +422,10 @@ export interface WorkbenchStageView {
   title: string | null;
   /** The stage's text (the Brief's rich text, a stage summary). */
   body: string | null;
-  /** The panel's hint sentence: the stage summary when there is one, else STAGE_GUIDE. */
+  /**
+   * The panel's hint sentence: for a stage in progress, its "what is in, what is left" line
+   * when there is one; else the stage summary (body) when there is one; else STAGE_GUIDE.
+   */
   hint: string;
   completedAt: string | null;
   /** The stage's own checklist, or DEFAULT_CHECKLIST while it has none and is not done. */
@@ -491,9 +497,12 @@ function stageViews(projectId: UUID | null, stages: ProjectStage[]): WorkbenchSt
       statusLabel: status === "done" ? "Done" : status === "current" ? "In progress" : "Not started",
       title: stage?.title ?? null,
       body,
-      // The Brief's text is its content, shown in the panel; every other stage's text is its
-      // summary line (Workbench.dc.html:110-113).
-      hint: key !== "brief" && body ? body : STAGE_GUIDE[key],
+      // A stage in progress says what is in and what is left, when the student has that
+      // line (Workbench.dc.html:114). Otherwise: the Brief's text is its content, shown in
+      // the panel; every other stage's text is its summary line (Workbench.dc.html:110-113).
+      hint:
+        (stage && !done ? studioMock.STAGE_SUMMARY[stage.id] : undefined) ??
+        (key !== "brief" && body ? body : STAGE_GUIDE[key]),
       completedAt: stage?.completed_at ?? null,
       checklist:
         own.length > 0 || done ? own : DEFAULT_CHECKLIST[key].map((item) => ({ label: item, done: false })),

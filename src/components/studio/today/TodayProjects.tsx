@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useId } from "react";
+import { useId } from "react";
 import { useStudioAccent } from "@/components/studio/StudioAccent";
 import { ColorDot } from "@/components/ui/ColorDot";
 import { Tape } from "@/components/ui/Tape";
 import { cx } from "@/lib/cx";
 import type { ProjectRowView } from "@/lib/data/studio";
+import { MetaLine } from "../MetaLine";
 
 // The rows of the "On the workbench" panel on Today and the palette strip under them
 // (Studio.dc.html:40-57, script :121-149). Clicking a row makes its project the active one,
@@ -124,9 +125,7 @@ function ProjectRow({ project, selected, onSelect, onOpen }: ProjectRowProps) {
           </span>
           <Tape size="sm" value={project.progress} label={`${project.title} progress`} />
           {/* Room on the right for the "Open" link, which sits over this line's end. */}
-          <span className="pr-12 font-mono text-12 leading-[1.3] text-chalk">
-            <MetaLine parts={project.meta} />
-          </span>
+          <MetaLine parts={project.meta} className="pr-12" />
         </span>
         <span id={descriptionId} className="sr-only">
           {[`${percent}% done`, ...project.meta].join(", ")}
@@ -146,18 +145,3 @@ function ProjectRow({ project, selected, onSelect, onOpen }: ProjectRowProps) {
   );
 }
 
-/**
- * "42 references  |  6 looks  |  due Oct 14", with the double spaces kept. On a narrow row it
- * wraps only after a separator, never inside a part.
- */
-function MetaLine({ parts }: { parts: string[] }) {
-  return parts.map((part, index) => {
-    const last = index === parts.length - 1;
-    return (
-      <Fragment key={index}>
-        <span className="whitespace-pre">{last ? part : `${part}  |`}</span>
-        {last ? null : <span className="whitespace-pre-wrap">{"  "}</span>}
-      </Fragment>
-    );
-  });
-}

@@ -40,6 +40,8 @@ export const projectItems: ProjectItem[] = [
 
   ...place(project.kolam, null, [item.kolamThreshold, item.turmericYarn]),
   ...place(project.kolam, "moodboard", [item.kolamThreshold, item.turmericYarn]),
+  // The yarn swatch its Sketches checklist ticks (projects.ts).
+  ...place(project.kolam, "sketches", [item.turmericYarn]),
 
   ...place(project.indigo, null, [item.denimShare, item.workwearBoard]),
   ...place(project.indigo, "research", [item.workwearBoard]),

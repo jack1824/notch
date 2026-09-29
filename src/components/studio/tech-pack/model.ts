@@ -43,22 +43,47 @@ export function nextFreeLetter(used: readonly string[]): string {
   }
 }
 
-/** A blank pack for a project that has none yet ("Start a tech pack"). */
-export function startTechPack(projectId: UUID, garment: Garment, now: string): TechPack {
+/** Where a front measure line's letter goes: which starter point it shows, and its spot. */
+export interface MeasureCallout {
+  /** An index into the garment's STARTER_POINTS. */
+  point: number;
+  /** 0-1 of the flat's box, as FlatCallout. */
+  x: number;
+  y: number;
+}
+
+/**
+ * A blank pack for a project that has none yet ("Start a tech pack"). `measureLines` are
+ * the front flat's measure lines (FLAT_DRAWINGS in ./flats): each gets a callout with the
+ * letter of the point of measure it shows, so the flat opens labeled like the table.
+ */
+export function startTechPack(
+  projectId: UUID,
+  garment: Garment,
+  now: string,
+  measureLines: readonly MeasureCallout[] = [],
+): TechPack {
+  const points = STARTER_POINTS[garment];
   return {
     id: `new-${projectId}`,
     project_id: projectId,
     look_name: "Look 1",
     sizes: [...DEFAULT_SIZES],
     sample_size: DEFAULT_SAMPLE_SIZE,
-    measurements: STARTER_POINTS[garment].map((name, index) => ({
+    measurements: points.map((name, index) => ({
       code: letterAt(index),
       name,
       values: {},
       tolerance: STARTER_TOLERANCE,
     })),
     bom: [emptyBomLine()],
-    flats: { front: null, back: null, callouts: [] },
+    flats: {
+      front: null,
+      back: null,
+      callouts: measureLines
+        .filter((line) => line.point >= 0 && line.point < points.length)
+        .map((line) => ({ flat: "front", x: clampUnit(line.x), y: clampUnit(line.y), label: letterAt(line.point) })),
+    },
     updated_at: now,
   };
 }

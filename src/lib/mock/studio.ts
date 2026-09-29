@@ -80,6 +80,22 @@ export const ASSET_DISPLAY: Record<UUID, { workbench: string; frontRow: string; 
   [mockId(702)]: { workbench: "Lookbook Reel", frontRow: "Lookbook Reel", color: "#6F7479" },
 };
 
+/**
+ * The Workbench's line for a stage in progress, saying what is in and what is left
+ * (Workbench.dc.html:114 for Monsoon's tech pack), where the stage guide (STAGE_GUIDE) would
+ * ask for work that is already ticked. Keyed by stage id. Studio only: a stage's `body` is
+ * its public chapter text, so this cannot live there. No column holds it yet; M6 decides
+ * whether the student writes it or it is built from the checklist.
+ */
+export const STAGE_SUMMARY: Record<UUID, string> = {
+  // Monsoon, 06 Tech pack
+  [mockId(ID.stageBase.monsoon + 5)]:
+    "Flats and measurements are in. Add the bill of materials and print placement, then this stage is complete.",
+  // Kolam, 04 Sketches
+  [mockId(ID.stageBase.kolam + 3)]:
+    "Swatches and yarn colors are in. Draw the line-up, then choose the four looks you will make.",
+};
+
 /** Workbench side panels. Mock until the Material library and Collaborators exist. */
 export const materials: Record<UUID, { color: Hex; label: string }[]> = {
   [ID.project.monsoon]: [

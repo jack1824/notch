@@ -228,6 +228,20 @@
     scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 80px);
   }
 
+  /* The Studio shell (its tab bar exists only there): focus moves, the skip link and
+     scrollIntoView stop clear of the fixed bars. Below lg, the 56px top bar at the top, and
+     the tab bar with the capture button 72px up and 56px tall at the bottom, each plus 8px of
+     air. From lg, the capture button in the bottom right corner (28px up, 56px tall). */
+  html:has(nav[aria-label="Studio sections"]) {
+    scroll-padding-top: 64px;
+    scroll-padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+
+    @media (width >= 64rem) {
+      scroll-padding-top: 0;
+      scroll-padding-bottom: 92px;
+    }
+  }
+
   html {
     background-color: var(--paper);
     -webkit-text-size-adjust: 100%;

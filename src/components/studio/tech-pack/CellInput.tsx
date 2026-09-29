@@ -6,6 +6,12 @@ import { cx } from "@/lib/cx";
 // ring drawn inside the cell. A hidden copy of the text sizes the cell, so the table's
 // columns take their widths from what is written in them, as the mockup's plain cells do,
 // and grow while the student types. Inputs are one line, so the text never wraps.
+//
+// Where the table fixes its column widths instead (the bill of materials on phones), the
+// copy is clipped to the cell, so a long value neither widens the table nor runs into the
+// next cell: the input scrolls its text while focused and ends it with an ellipsis when not.
+// On touch screens every cell is at least 44px tall, so rows keep their remove buttons'
+// 44px tap areas apart.
 
 export interface CellInputProps extends Omit<ComponentProps<"input">, "value" | "onChange" | "size"> {
   value: string;
@@ -32,7 +38,7 @@ export function CellInput({
   ...props
 }: CellInputProps) {
   return (
-    <span className={cx("relative block", className)}>
+    <span className={cx("relative block overflow-hidden pointer-coarse:min-h-11", className)}>
       {/* Sizes the cell like the text it holds; a space keeps an empty cell one line tall. */}
       <span aria-hidden="true" className={cx("invisible block whitespace-pre", padding)}>
         {value || placeholder || " "}
@@ -46,7 +52,7 @@ export function CellInput({
         placeholder={placeholder}
         onChange={(event) => onValueChange(event.target.value)}
         className={cx(
-          "absolute inset-0 size-full min-w-0 bg-transparent text-ink transition-colors",
+          "absolute inset-0 size-full min-w-0 bg-transparent text-ellipsis text-ink transition-colors",
           "hover:bg-ink/5 focus-visible:-outline-offset-2",
           align === "right" ? "text-right" : "text-left",
           padding,

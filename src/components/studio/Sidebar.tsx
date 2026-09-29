@@ -20,6 +20,12 @@ import { useNavHref } from "./useNavHref";
 //
 // While a Swatchbook card is being dragged, the active projects appear under Workbench as
 // drop targets (SidebarProjects).
+//
+// The mockup is 1000px tall; laptops are often 768 or 800. Below 840px of height the rows
+// tighten to 38px with 4px gaps (the v2 sidebar's metrics, docs/SCREENS.md §3) and the
+// padding above the lists shrinks, so the footer stays on screen. Shorter still, the lists
+// scroll under a footer that sticks to the bottom edge, and scroll padding keeps a focused
+// item clear of it.
 
 export interface SidebarProps {
   user: StudioUserView;
@@ -38,13 +44,13 @@ export function Sidebar({ user, projects, className }: SidebarProps) {
     <nav
       aria-label="Studio"
       className={cx(
-        "sticky top-0 flex h-dvh w-[248px] shrink-0 flex-col gap-1.5 overflow-y-auto overscroll-contain border-r border-line bg-paper-2 px-4 py-6 max-lg:hidden",
+        "sticky top-0 flex h-dvh w-[248px] shrink-0 flex-col gap-1.5 overflow-y-auto overscroll-contain scroll-pb-24 border-r border-line bg-paper-2 px-4 pt-6 max-lg:hidden [@media(max-height:840px)]:gap-1 [@media(max-height:840px)]:pt-4",
         className,
       )}
     >
-      <Logo size="app" markColor="accent" className="px-2 pb-5" />
+      <Logo size="app" markColor="accent" className="px-2 pb-5 [@media(max-height:840px)]:pb-3" />
 
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-1.5 [@media(max-height:840px)]:gap-1">
         {STUDIO_NAV.map((item) => (
           <SidebarItem key={item.key} label={item.label} href={hrefFor(item)} active={active === item.key}>
             {item.key === "workbench" ? <SidebarProjects projects={projects} /> : null}
@@ -53,16 +59,18 @@ export function Sidebar({ user, projects, className }: SidebarProps) {
       </ul>
 
       {/* A list label, not a heading: the sidebar has no outline of its own. */}
-      <span id={TOOLS_LABEL_ID} className="px-3 pt-5 pb-1.5 text-13 text-chalk">
+      <span id={TOOLS_LABEL_ID} className="px-3 pt-5 pb-1.5 text-13 text-chalk [@media(max-height:840px)]:pt-3">
         Tools
       </span>
-      <ul aria-labelledby={TOOLS_LABEL_ID} className="flex flex-col gap-1.5">
+      <ul aria-labelledby={TOOLS_LABEL_ID} className="flex flex-col gap-1.5 [@media(max-height:840px)]:gap-1">
         {TOOLS_NAV.map((item) => (
           <SidebarItem key={item.key} label={item.label} href={hrefFor(item)} active={active === item.key} />
         ))}
       </ul>
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-line px-2 py-3">
+      {/* The footer carries the sidebar's bottom padding (12px of its own plus the 24px, or
+          16px, edge), so when it sticks nothing shows through below it. */}
+      <div className="sticky bottom-0 mt-auto flex items-center gap-2.5 border-t border-line bg-paper-2 px-2 pt-3 pb-9 [@media(max-height:840px)]:pb-7">
         <Avatar name={user.fullName} color={user.avatarColor} size={36} decorative />
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-14 font-semibold">{user.fullName}</span>

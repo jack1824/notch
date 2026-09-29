@@ -11,10 +11,17 @@ import type { PaletteColor } from "@/lib/types";
 import { needsEdge } from "./stage-state";
 
 // The content of an image stage (Research, Mood board, Sketches, Fabric, Final looks;
-// docs/SCREENS.md §6): the stage's pictures as 4:5 tiles, three to a row, each captioned.
-// Color tiles stand in for photos until real images exist; a picture with a garment shows
-// its flat. The mood board also shows the project's named palette. Images the student
-// uploads here show straight away from the chosen files.
+// docs/SCREENS.md §6): the stage's pictures as 4:5 tiles, three to a row, each captioned,
+// laid on the dotted work canvas the tech pack stage uses (Workbench.dc.html:57), with
+// "Upload images" at its bottom right. The canvas fills the content area down to the
+// references strip where the stage panel is stretched (from xl), so a stage with a picture
+// or two reads as a board with room on it rather than a half-empty panel. Color tiles stand
+// in for photos until real images exist; a picture with a garment shows its flat. The mood
+// board also shows the project's named palette. Images the student uploads here show
+// straight away from the chosen files.
+
+/** The work canvas, as TechPackPreview draws it. */
+const CANVAS = "flex flex-1 flex-col border border-line bg-canvas pattern-dots";
 
 export interface UploadedPicture {
   id: string;
@@ -80,15 +87,14 @@ export function PictureBoard({
         }}
       />
       {empty ? (
-        // A lighter dash than the references strip below it, so the two boxes read apart.
-        <div className="flex min-h-60 flex-1 flex-col items-center justify-center gap-3 border border-dashed border-line bg-paper px-6 py-10 text-center">
+        <div className={cx(CANVAS, "min-h-60 items-center justify-center gap-3 px-6 py-10 text-center")}>
           <p className="max-w-90 text-14 text-balance text-ink-2">
             Add images from your Swatchbook, or upload them.
           </p>
           {upload}
         </div>
       ) : (
-        <>
+        <div className={cx(CANVAS, "gap-4 p-3.5")}>
           <ul className="grid grid-cols-3 gap-2.5">
             {pictures.map((picture, index) => (
               <li key={picture.id} className="flex min-w-0 flex-col gap-1.5">
@@ -127,8 +133,8 @@ export function PictureBoard({
               </li>
             ))}
           </ul>
-          <div className="flex">{upload}</div>
-        </>
+          <div className="mt-auto flex justify-end">{upload}</div>
+        </div>
       )}
 
       {palette && palette.length > 0 ? (

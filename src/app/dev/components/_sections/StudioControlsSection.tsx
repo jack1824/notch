@@ -66,8 +66,8 @@ function FieldsDemo() {
           </Field>
         </Example>
         <Example label="Disabled, with a hint">
-          <Field label="Username" hint="Your portfolio address. Set when you sign up.">
-            <TextInput border="line" defaultValue="aditirao" disabled />
+          <Field label="Username" hint="Your portfolio address. Set when you sign up." hintId="dev-username-hint">
+            <TextInput border="line" defaultValue="aditirao" disabled aria-describedby="dev-username-hint" />
           </Field>
         </Example>
       </div>
@@ -272,8 +272,9 @@ function ToastDemo() {
   return (
     <Group title="Toast">
       <p className="max-w-[620px] text-14 text-ink-2">
-        Bottom center from 1024px, at the top on phones. Each stays five seconds, pauses while
-        hovered or focused, and closes with Escape or a swipe. F8 moves focus to the latest one.
+        Bottom center from 1024px, at the top on phones. Each stays five seconds, eight with a
+        link, pauses while hovered or focused, and closes with Escape or a swipe. F8 moves focus
+        to the stack, and Tab then reaches its link and Dismiss.
       </p>
       <div className="flex flex-wrap gap-4">
         <Button variant="outline" onClick={() => toast({ title: "Saved to Swatchbook" })}>

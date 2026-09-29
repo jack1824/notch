@@ -8,6 +8,9 @@ import { cx } from "@/lib/cx";
 export const FRAME_SIZES = {
   md: "[--motion-scale:1]",
   sm: "[--motion-scale:0.72]",
+  // 150 x 267, pinned over the motion ad's settings in the phone sheet; 120 x 213 on
+  // screens under 780px tall, so the settings keep room under it.
+  xs: "[--motion-scale:0.5] [@media(max-height:779px)]:[--motion-scale:0.4]",
   // Steps down with the viewport so the preview fits in MotionPreviewDialog with its header
   // and camera moves, which take about 270px around the frame from 640px wide and 360px
   // below (the title and text wrap and the label stacks). By height the frame goes to 252,

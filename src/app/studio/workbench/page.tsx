@@ -18,8 +18,9 @@ export default async function WorkbenchPage({ searchParams }: PageProps<"/studio
   return (
     // The capture button floats over the bottom right from lg; the page ends 96px up.
     <div className="flex flex-col gap-6 px-4 py-5 md:px-8 md:py-6 lg:pb-24">
-      <header className="flex items-center gap-4">
-        <h1 className="flex-1 font-serif text-44 leading-none">Workbench</h1>
+      {/* Wraps where the title and the button do not fit side by side (320px, or 400% zoom). */}
+      <header className="flex flex-wrap items-center gap-4">
+        <h1 className="flex-1 font-serif text-34 leading-none md:text-44">Workbench</h1>
         <NewProjectSheet />
       </header>
 

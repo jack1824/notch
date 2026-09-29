@@ -177,6 +177,7 @@ export function SwatchDetail({
                 <button
                   type="button"
                   aria-label={`Show ${itemLabel(other)}`}
+                  title={itemLabel(other)}
                   onClick={() => onSelectSimilar(other.id)}
                   className="block h-16 w-full cursor-pointer bg-paper-2 transition-shadow forced-color-adjust-none hover:ring-2 hover:ring-ink"
                   style={other.color ? { backgroundColor: other.color } : undefined}

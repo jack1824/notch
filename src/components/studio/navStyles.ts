@@ -8,8 +8,9 @@ import { cx } from "@/lib/cx";
 export function navItemClasses({ active, row }: { active: boolean; row: "sidebar" | "sheet" }): string {
   return cx(
     "flex items-center rounded-nav px-3 text-15 transition-colors",
-    // Sidebar rows stay 40px with a 44px tap area on touch screens; the sheet's are 48px.
-    row === "sidebar" ? "h-10 touch-target" : "min-h-12",
+    // Sidebar rows are 40px (38px on screens under 840px tall, see Sidebar) with a 44px tap
+    // area on touch screens; the sheet's are 48px.
+    row === "sidebar" ? "h-10 touch-target [@media(max-height:840px)]:h-[38px]" : "min-h-12",
     active
       ? "bg-ink font-semibold text-on-ink shadow-[inset_3px_0_0_var(--accent)]"
       : cx("text-ink-2 hover:text-ink", row === "sidebar" ? "hover:bg-paper" : "hover:bg-paper-2"),

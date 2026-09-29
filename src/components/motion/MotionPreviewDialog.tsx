@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactElement } from "react";
-import { X } from "lucide-react";
+import { Pause, Play, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { Button } from "@/components/ui/Button";
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
@@ -27,6 +27,10 @@ import { CAMERA_MOVES } from "./moves";
 // caption line, the control's 42px), so it does not change size, and a failed download
 // leaves that space and is tried again on the next open. The title, the text and Close are
 // part of the dialog, so Radix still focuses Close on open.
+//
+// The preview loops while the dialog is open, so a small control in the stage's corner
+// pauses it (WCAG 2.2.2); it takes no height, so the frame's fitted sizes still hold. With
+// reduced motion the preview is still and the control is hidden.
 //
 // They load into state rather than through next/dynamic or React.lazy: Turbopack gives an
 // import() inside next/dynamic chunks of its own, so the preload would fetch everything
@@ -105,6 +109,7 @@ export function MotionPreviewDialog({
   children,
 }: MotionPreviewDialogProps) {
   const [move, setMove] = useState<CameraMove>(defaultMove);
+  const [paused, setPaused] = useState(false);
   const [parts, setParts] = useState(() => loadedParts);
   const moveLabelId = useId();
 
@@ -140,16 +145,29 @@ export function MotionPreviewDialog({
             </Dialog.Close>
           </div>
 
-          <div data-surface="dark" className="flex justify-center bg-night p-6">
+          <div data-surface="dark" className="relative flex justify-center bg-night p-6">
             {parts ? (
-              <parts.MotionPreview
-                garment={garment}
-                color={color}
-                title={title}
-                subtitle={subtitle}
-                move={move}
-                size="fit"
-              />
+              <>
+                <parts.MotionPreview
+                  garment={garment}
+                  color={color}
+                  title={title}
+                  subtitle={subtitle}
+                  move={move}
+                  paused={paused}
+                  size="fit"
+                />
+                {/* The wrapper places it; the button keeps touch-target's own positioning. */}
+                <span className="absolute right-4 bottom-4 motion-reduce:hidden">
+                  <Button
+                    variant="onDarkOutline"
+                    size="sm"
+                    icon={paused ? Play : Pause}
+                    aria-label={paused ? "Play preview" : "Pause preview"}
+                    onClick={() => setPaused((on) => !on)}
+                  />
+                </span>
+              </>
             ) : (
               <FramePlaceholder />
             )}

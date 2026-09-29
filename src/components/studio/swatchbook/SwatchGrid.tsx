@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent, ReactNode } from "react";
+import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 import type { BookItem } from "./model";
 import { SwatchItemCard } from "./SwatchItemCard";
 
@@ -15,11 +15,21 @@ export interface SwatchGridProps {
   onSelect: (id: string) => void;
   onCardKeyDown: (event: KeyboardEvent<HTMLElement>, item: BookItem) => void;
   register: (id: string, node: HTMLElement | null) => void;
+  /** Placed just after the selected card, in the tab order: the "Skip to details" button from xl. */
+  afterSelected?: ReactNode;
   /** Shown instead of the cards when none match the filters. */
   children?: ReactNode;
 }
 
-export function SwatchGrid({ items, selectedId, onSelect, onCardKeyDown, register, children }: SwatchGridProps) {
+export function SwatchGrid({
+  items,
+  selectedId,
+  onSelect,
+  onCardKeyDown,
+  register,
+  afterSelected,
+  children,
+}: SwatchGridProps) {
   return (
     <div
       role="region"
@@ -31,15 +41,20 @@ export function SwatchGrid({ items, selectedId, onSelect, onCardKeyDown, registe
       {items.length > 0 ? (
         <div className="columns-2 gap-4 md:columns-3 xl:columns-4">
           {items.map((item) => (
-            <SwatchItemCard
-              key={item.id}
-              item={item}
-              placement="grid"
-              selected={selectedId === item.id}
-              onSelect={onSelect}
-              onKeyDown={onCardKeyDown}
-              register={register}
-            />
+            <Fragment key={item.id}>
+              <SwatchItemCard
+                item={item}
+                placement="grid"
+                selected={selectedId === item.id}
+                onSelect={onSelect}
+                onKeyDown={onCardKeyDown}
+                register={register}
+              />
+              {/* Takes no room: it floats over the top of the next card while it has focus. */}
+              {afterSelected && selectedId === item.id ? (
+                <div className="relative z-10 h-0">{afterSelected}</div>
+              ) : null}
+            </Fragment>
           ))}
         </div>
       ) : null}

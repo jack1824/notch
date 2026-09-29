@@ -28,10 +28,7 @@ export interface FlatsCanvasProps {
   className?: string;
 }
 
-const SIDES: readonly { side: Side; caption: string }[] = [
-  { side: "front", caption: "Front" },
-  { side: "back", caption: "Back" },
-];
+const SIDES: readonly Side[] = ["front", "back"];
 
 /** A callout's identity: labels are unique across both flats. */
 function keyOf(callout: FlatCallout): string {
@@ -141,13 +138,13 @@ export function FlatsCanvas({ garment, callouts, onCalloutsChange, className }: 
       </p>
 
       <div className="flex flex-1 items-center justify-around px-2 pt-16 pb-6 sm:px-4 lg:px-0 lg:py-20">
-        {SIDES.map(({ side, caption }) => (
+        {SIDES.map((side) => (
           <figure key={side} className="flex flex-col items-center gap-2">
             <div data-flat-box="" className="relative h-[196px] w-[140px] sm:h-[266px] sm:w-[190px]">
               {side === "front" ? (
                 <GarmentFlat garment={garment} tone="ink" strokeWidth={0.8} className="size-full">
                   {drawing.measureLines.map((line) => (
-                    <path key={line} d={line} className="stroke-indigo" strokeWidth={0.7} />
+                    <path key={line.d} d={line.d} className="stroke-indigo" strokeWidth={0.7} />
                   ))}
                 </GarmentFlat>
               ) : (
@@ -197,7 +194,9 @@ export function FlatsCanvas({ garment, callouts, onCalloutsChange, className }: 
                 />
               ) : null}
             </div>
-            <figcaption className="text-13 text-ink-2">{caption}</figcaption>
+            <figcaption className="text-center text-13 text-ink-2">
+              {side === "front" ? "Front" : drawing.backCaption}
+            </figcaption>
           </figure>
         ))}
       </div>

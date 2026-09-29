@@ -1,6 +1,7 @@
 "use client";
 
 import { DragOverlay, useDndMonitor } from "@dnd-kit/core";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -12,7 +13,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { isProjectDrop, type ProjectDropData } from "@/components/studio/StudioDnd";
+import { isProjectDrop, isTableDrop, type ProjectDropData } from "@/components/studio/StudioDnd";
+import { useCaptures } from "@/components/studio/StudioUI";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
@@ -76,13 +78,59 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
-/** Removes shared parameters the student has just undone, so a reload does not bring them back. */
-function dropParams(...names: string[]) {
+/** The search parameters the Swatchbook takes from other screens (see the note above). */
+const SHARED_PARAMS = ["q", "color", "item", "view"] as const;
+
+/** Those parameters as one string, to tell when the address has changed them. */
+function paramsKey(params: Pick<URLSearchParams, "get">): string {
+  return SHARED_PARAMS.map((name) => params.get(name) ?? "").join("\n");
+}
+
+/** The address's parameters in the shape the page is opened with. */
+function paramsInitial(params: Pick<URLSearchParams, "get">): SwatchbookInitial {
+  const view = params.get("view");
+  return {
+    q: params.get("q") ?? undefined,
+    color: params.get("color") ?? undefined,
+    item: params.get("item") ?? undefined,
+    view: view === "grid" || view === "table" ? view : undefined,
+  };
+}
+
+/**
+ * Removes shared parameters the student has just undone, so a reload does not bring them
+ * back. Returns the address's parameters after that, or null when there was nothing to remove.
+ */
+function dropParams(...names: string[]): URLSearchParams | null {
   const url = new URL(window.location.href);
-  if (!names.some((name) => url.searchParams.has(name))) return;
+  if (!names.some((name) => url.searchParams.has(name))) return null;
   for (const name of names) url.searchParams.delete(name);
   window.history.replaceState(null, "", url);
+  return url.searchParams;
 }
+
+/** The ?q search, trimmed. */
+function initialQuery(initial: SwatchbookInitial): string {
+  return initial.q?.trim() ?? "";
+}
+
+/** The color cluster that ?color falls in (or is nearest to), as the active color filter. */
+function initialColorIds(data: SwatchbookView, initial: SwatchbookInitial): string[] {
+  const cluster = clusterForHex(data.clusters, initial.color);
+  return cluster ? [cluster.id] : [];
+}
+
+/** The ?item card, when it is one of the saved items. */
+function initialItemId(items: readonly BookItem[], initial: SwatchbookInitial): string | null {
+  return initial.item && items.some((item) => item.id === initial.item) ? initial.item : null;
+}
+
+const NUDGED: Record<string, string> = {
+  ArrowLeft: "Moved left",
+  ArrowRight: "Moved right",
+  ArrowUp: "Moved up",
+  ArrowDown: "Moved down",
+};
 
 /** Reads a dropped image's size and makes it a card, shown from an object URL. */
 function imageItem(file: File, index: number, at: { x: number; y: number }): Promise<BookItem> {
@@ -124,6 +172,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const { toast } = useToast();
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const sheetTitleRef = useRef<HTMLSpanElement>(null);
   const nodes = useRef(new Map<string, HTMLElement>());
   const register = useCallback((id: string, node: HTMLElement | null) => {
     if (node) nodes.current.set(id, node);
@@ -135,9 +184,11 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const isXl = useMediaQuery(XL, false);
 
   // --- Items and the student's edits -------------------------------------------------------
+  // What the capture sheet saved this session comes first, so ?item= finds it too.
+  const { items: captured } = useCaptures();
   const baseItems = useMemo(
-    () => (initial.empty ? [] : data.items.map(toBookItem)),
-    [data.items, initial.empty],
+    () => [...captured, ...(initial.empty ? [] : data.items.map(toBookItem))],
+    [captured, data.items, initial.empty],
   );
   const [uploads, setUploads] = useState<BookItem[]>([]);
   const [moved, setMoved] = useState<Record<string, { x: number; y: number }>>({});
@@ -163,19 +214,54 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const [chosenView, setChosenView] = useState<SwatchView | null>(initial.view ?? null);
   const view: SwatchView = chosenView ?? (isLg ? "table" : "grid");
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
-  const [query, setQuery] = useState(() => initial.q?.trim() ?? "");
-  const [colorIds, setColorIds] = useState<string[]>(() => {
-    const cluster = clusterForHex(data.clusters, initial.color);
-    return cluster ? [cluster.id] : [];
-  });
+  const [query, setQuery] = useState(() => initialQuery(initial));
+  const [colorIds, setColorIds] = useState<string[]>(() => initialColorIds(data, initial));
   const [tags, setTags] = useState<string[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(() =>
-    initial.item && baseItems.some((item) => item.id === initial.item) ? initial.item : null,
-  );
+  const [selectedId, setSelectedId] = useState<string | null>(() => initialItemId(baseItems, initial));
   // Below xl the details open in a sheet (a preselected card opens it on arrival, below).
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [fileOver, setFileOver] = useState(false);
+  // A card to bring into view (and, below xl, open in the sheet) once it is on the page: the
+  // ?item the page was opened with, or one a later navigation asks for.
+  const [arrival, setArrival] = useState<{ id: string | null }>(() => ({ id: selectedId }));
+
+  // The address can change while the page is showing: the command menu searches the
+  // Swatchbook (?q=) or opens it plain, and Back and Forward move between those. When the
+  // shared parameters change other than by the page's own undoing (forgetParams), the
+  // filters and the selection start over from them, as on a fresh load; the table itself
+  // (moved cards, dropped images, the zoom and the chosen view) is kept. The server's props
+  // cannot be relied on for this: going back to an address shown before can reuse them.
+  const searchParams = useSearchParams();
+  const urlKey = paramsKey(searchParams);
+  const [seenKey, setSeenKey] = useState(urlKey);
+  // The address forgetParams has just written. The router reports it a render or two later.
+  const [ownKey, setOwnKey] = useState<string | null>(null);
+  if (urlKey !== seenKey) {
+    setSeenKey(urlKey);
+    if (urlKey === ownKey) {
+      setOwnKey(null);
+    } else {
+      applyParams(paramsInitial(searchParams));
+    }
+  }
+
+  function applyParams(next: SwatchbookInitial) {
+    const item = initialItemId(baseItems, next);
+    setQuery(initialQuery(next));
+    setColorIds(initialColorIds(data, next));
+    setTags([]);
+    if (next.view) setChosenView(next.view);
+    setSelectedId(item);
+    setSheetOpen(false);
+    setArrival({ id: item });
+  }
+
+  /** dropParams, noting the new address as the page's own doing. */
+  function forgetParams(...names: string[]) {
+    const params = dropParams(...names);
+    if (params) setOwnKey(paramsKey(params));
+  }
 
   const activeClusters = data.clusters.filter((cluster) => colorIds.includes(cluster.id));
   const matched = filterItems(items, { colors: activeClusters, tags }).filter((item) => matchesQuery(item, query));
@@ -184,6 +270,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const paletteColors = data.clusters.slice(0, 4).map(({ name, hex }) => ({ name, hex }));
   const palettePosition = moved[PALETTE_CARD.id] ?? { x: PALETTE_CARD.x, y: PALETTE_CARD.y };
   const isEmpty = items.length === 0;
+  const detailOpen = selected !== null;
   const scale = tableScale(zoom);
 
   function moveCard(id: string, x: number, y: number) {
@@ -203,9 +290,14 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   function selectCard(id: string) {
     // A ?item the student has moved on from should not come back on a reload.
-    dropParams("item");
+    forgetParams("item");
     if (isXl) {
-      setSelectedId(selectedId === id ? null : id);
+      const next = selectedId === id ? null : id;
+      flipIfColumnToggles(next);
+      // The first selection opens the detail column, which narrows the canvas: keep the card
+      // in view.
+      if (selectedId === null) revealId.current = id;
+      setSelectedId(next);
     } else {
       // Below xl a tap always shows the card's details.
       setSelectedId(id);
@@ -234,12 +326,17 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   function clearSelection() {
     if (selectedId === null) return;
+    flipIfColumnToggles(null);
     setSelectedId(null);
-    dropParams("item");
+    forgetParams("item");
   }
 
   // --- Keyboard: nudge the selected card, Escape to let go ---------------------------------
   const refocusId = useRef<string | null>(null);
+  const revealId = useRef<string | null>(null);
+  // Read out politely after each nudge. The count makes a repeated message a new one, so
+  // it is read again.
+  const [nudged, setNudged] = useState({ text: "", count: 0 });
 
   function onCardKeyDown(event: KeyboardEvent<HTMLElement>, item: BookItem) {
     if (event.key === "Escape") {
@@ -255,8 +352,16 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     }
     event.preventDefault();
     const step = event.shiftKey ? NUDGE.large : NUDGE.step;
-    moveCard(item.id, item.x + arrow[0] * step, item.y + arrow[1] * step);
+    const x = item.x + arrow[0] * step;
+    const y = item.y + arrow[1] * step;
+    // The table ends at its top and left edges; moveCard stops a card there.
+    const stuck = Math.max(0, Math.round(x)) === item.x && Math.max(0, Math.round(y)) === item.y;
+    moveCard(item.id, x, y);
     refocusId.current = item.id;
+    setNudged((current) => ({
+      text: stuck ? "At the edge of the table" : NUDGED[event.key],
+      count: current.count + 1,
+    }));
   }
 
   // A nudge can change the reading order, and React moves the card's node to its new place
@@ -269,6 +374,17 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     if (!node) return;
     if (document.activeElement !== node) node.focus({ preventScroll: true });
     node.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+
+  // Once the detail column has opened beside the table, bring the selected card back into
+  // view if the narrower canvas has hidden part of it.
+  useLayoutEffect(() => {
+    const id = revealId.current;
+    if (!id) return;
+    revealId.current = null;
+    nodes.current
+      .get(id)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: motionOk.current ? "smooth" : "auto" });
   });
 
   // --- Drag and drop (the shell's DndContext) ----------------------------------------------
@@ -284,7 +400,8 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
         if (project && id !== PALETTE_CARD.id) link(id, project.projectId);
         return;
       }
-      if (view !== "table") return;
+      // Only a card let go over the visible table moves; anywhere else it goes back.
+      if (view !== "table" || !isTableDrop(event)) return;
       const start = id === PALETTE_CARD.id ? palettePosition : items.find((item) => item.id === id);
       if (!start) return;
       moveCard(id, start.x + event.delta.x / scale, start.y + event.delta.y / scale);
@@ -314,6 +431,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   // The cards keep their identity across the views (data-flip-id): record where they are,
   // switch, then move each from there to its new place. Reduced motion switches instantly.
+  // The same runs when the detail column opens or closes beside the grid.
   useGSAP(
     () => {
       const state = pendingFlip.current;
@@ -328,8 +446,18 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
         onEnter: (elements) => gsap.fromTo(elements, { opacity: 0 }, { opacity: 1, duration: DURATION.base }),
       });
     },
-    { dependencies: [view], scope: rootRef },
+    { dependencies: [view, detailOpen], scope: rootRef },
   );
+
+  // From xl the detail column opens with the first selection and closes when it is let go.
+  // In the grid that changes the column width, and the masonry settles differently: let the
+  // cards glide to their new places too. (On the table the cards stay where they are.)
+  function flipIfColumnToggles(next: string | null) {
+    if (view !== "grid" || !isXl || (next === null) === (selectedId === null)) return;
+    if (!motionOk.current || !rootRef.current) return;
+    pendingFlip.current = Flip.getState(rootRef.current.querySelectorAll("[data-flip-id]"));
+    runningFlip.current?.kill();
+  }
 
   function changeView(next: SwatchView) {
     if (next === view) return;
@@ -342,22 +470,20 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   }
 
   // --- Arriving with ?item: bring the card into view; below xl, open its details ----------
-  const initialItem = useRef(selectedId);
   useEffect(() => {
-    const id = initialItem.current;
-    const node = id ? nodes.current.get(id) : undefined;
-    if (!node) return;
-    node.scrollIntoView({ block: "center", inline: "center" });
+    const id = arrival.id;
+    if (!id) return;
+    nodes.current.get(id)?.scrollIntoView({ block: "center", inline: "center" });
     if (window.matchMedia(XL).matches) return;
     // After the first paint, so the sheet slides up over the page rather than arriving open.
     const frame = requestAnimationFrame(() => setSheetOpen(true));
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [arrival]);
 
   // --- Filters -----------------------------------------------------------------------------
   function toggleColor(id: string) {
     setColorIds((current) => (current.includes(id) ? current.filter((other) => other !== id) : [...current, id]));
-    dropParams("color");
+    forgetParams("color");
   }
 
   function toggleTag(tag: string) {
@@ -366,14 +492,14 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   function clearQuery() {
     setQuery("");
-    dropParams("q");
+    forgetParams("q");
   }
 
   function clearFilters() {
     setColorIds([]);
     setTags([]);
     setQuery("");
-    dropParams("q", "color");
+    forgetParams("q", "color");
   }
 
   // --- Details: add to a project, look at a similar card -----------------------------------
@@ -396,12 +522,18 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   }
 
   function showSimilar(id: string) {
+    forgetParams("item");
     setSelectedId(id);
     nodes.current
       .get(id)
       ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: motionOk.current ? "smooth" : "auto" });
-    // The tile that was clicked goes away with the old card's list; carry on from the title.
-    if (isXl) headingRef.current?.focus();
+    // The tile that was clicked goes away with the old card's list; carry on from the title
+    // (the column's heading from xl, the sheet's title below), once it names the new card.
+    requestAnimationFrame(() => (isXl ? headingRef : sheetTitleRef).current?.focus());
+  }
+
+  function skipToDetails() {
+    headingRef.current?.focus();
   }
 
   // --- Images dropped on the page ----------------------------------------------------------
@@ -487,6 +619,20 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     onSelectSimilar: showSimilar,
   };
 
+  // From xl, a way past the rest of the table to the details: right after the selected card
+  // in the tab order, and shown only while it has focus.
+  const skip =
+    isXl && selected ? (
+      <Button
+        variant="dark"
+        size="sm"
+        onClick={skipToDetails}
+        className="pointer-events-none whitespace-nowrap opacity-0 focus:pointer-events-auto focus:opacity-100"
+      >
+        Skip to details
+      </Button>
+    ) : null;
+
   return (
     <div
       ref={rootRef}
@@ -529,6 +675,8 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
                   onZoomChange={setZoom}
                   front={front}
                   register={register}
+                  afterSelected={skip}
+                  detailOpen={detailOpen}
                 >
                   {noMatches}
                 </CuttingTable>
@@ -539,6 +687,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
                   onSelect={selectCard}
                   onCardKeyDown={onCardKeyDown}
                   register={register}
+                  afterSelected={skip}
                 >
                   {noMatches}
                 </SwatchGrid>
@@ -546,25 +695,29 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
               {dropHint}
             </div>
 
-            {/* Swatchbook.dc.html:76-107. The bottom padding keeps "Looks similar" clear of the
-                floating capture button. */}
-            <aside
-              aria-label="Selected item"
-              className="hidden w-[340px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-card px-5.5 pt-5.5 pb-24 xl:flex"
-            >
-              {selected ? (
+            {/* Swatchbook.dc.html:76-107. Selecting a card opens the column (docs/SCREENS.md
+                §5); until then the canvas has the full width. The bottom padding keeps "Looks
+                similar" clear of the floating capture button. */}
+            {selected ? (
+              <aside
+                aria-label="Selected item"
+                className="hidden w-[340px] shrink-0 animate-fade-in flex-col gap-4 overflow-y-auto border-l border-line bg-card px-5.5 pt-5.5 pb-24 xl:flex"
+              >
                 <SwatchDetail item={selected} showHeading headingRef={headingRef} {...detailProps} />
-              ) : (
-                <p className="text-14 text-ink-2">Select a card to see its palette, tags and projects.</p>
-              )}
-            </aside>
+              </aside>
+            ) : null}
           </div>
 
           {selected ? (
             <Sheet
               open={hydrated && !isXl && sheetOpen}
               onOpenChange={onSheetOpenChange}
-              title={detailTitle(selected)}
+              // Focusable from script only: "Looks similar" moves focus here after switching cards.
+              title={
+                <span ref={sheetTitleRef} tabIndex={-1} className="outline-offset-2">
+                  {detailTitle(selected)}
+                </span>
+              }
               description={detailSource(selected)}
               size="md"
             >
@@ -573,6 +726,12 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
           ) : null}
         </>
       )}
+
+      {/* Nudges on the cutting table, read out politely. */}
+      <p className="sr-only" aria-live="polite">
+        {nudged.text}
+        {nudged.count % 2 === 1 ? "\u00a0" : ""}
+      </p>
 
       {/* Portaled to the body so no transformed or scrolling ancestor clips or offsets it. */}
       {hydrated

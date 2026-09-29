@@ -10,6 +10,7 @@ import type { TechPackView } from "@/lib/data/studio";
 import type { FlatCallout, TechPack } from "@/lib/types";
 import { BomTable } from "./BomTable";
 import { FlatsCanvas } from "./FlatsCanvas";
+import { FLAT_DRAWINGS } from "./flats";
 import { LookTitle } from "./LookTitle";
 import { MeasurementTable, type PackEdit } from "./MeasurementTable";
 import { startTechPack } from "./model";
@@ -109,7 +110,9 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
 
   function start() {
     focusHeading.current = true;
-    setPack(startTechPack(project.id, project.garment, new Date().toISOString()));
+    setPack(
+      startTechPack(project.id, project.garment, new Date().toISOString(), FLAT_DRAWINGS[project.garment].measureLines),
+    );
     markEdited();
   }
 

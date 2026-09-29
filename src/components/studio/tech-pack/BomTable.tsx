@@ -13,6 +13,10 @@ import { RowRemoveButton } from "./RowRemoveButton";
 // cell editable in place. A bracketed quantity in the data ("[qty]") is a value still to
 // come, so it shows as the empty cell's placeholder. Rows are added under the table and
 // removed with the control at the end of their first cell.
+//
+// Below sm the table fixes its columns to the screen (item, the details in what is left, a
+// narrow quantity), so all three show at 390 instead of the quantity sitting off-screen; a
+// long value ends in an ellipsis until its cell is focused.
 
 export interface BomTableProps {
   bom: BomLine[];
@@ -61,8 +65,16 @@ export function BomTable({ bom, onEdit, className }: BomTableProps) {
         Bill of materials
       </h2>
       <div className="relative overflow-x-auto">
-        <table ref={tableRef} className="w-full border-collapse border border-line bg-card text-14 leading-[1.3]">
+        <table
+          ref={tableRef}
+          className="w-full border-collapse border border-line bg-card text-14 leading-[1.3] max-sm:table-fixed"
+        >
           <caption className="sr-only">Bill of materials: each item, its details and the quantity per garment.</caption>
+          <colgroup>
+            <col className="max-sm:w-[36%]" />
+            <col />
+            <col className="max-sm:w-20" />
+          </colgroup>
           <thead>
             <tr>
               <th scope="col" className={cx(HEAD, "text-left")}>
@@ -71,7 +83,7 @@ export function BomTable({ bom, onEdit, className }: BomTableProps) {
               <th scope="col" className={cx(HEAD, "text-left")}>
                 Details
               </th>
-              <th scope="col" className={cx(HEAD, "text-right")}>
+              <th scope="col" className={cx(HEAD, "text-right max-sm:whitespace-normal")}>
                 Qty per garment
               </th>
             </tr>

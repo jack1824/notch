@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { ActivateProject } from "@/components/studio/StudioAccent";
 import { WorkbenchProject } from "@/components/studio/workbench/WorkbenchProject";
 import { accentStyle } from "@/lib/color";
-import { draftProjectView, getWorkbenchProject, type WorkbenchProjectView } from "@/lib/data/studio";
+import {
+  draftProjectView,
+  getStudioShell,
+  getWorkbenchProject,
+  type WorkbenchProjectView,
+} from "@/lib/data/studio";
 
 // A Workbench project (docs/SCREENS.md §6, Workbench.dc.html): the stage track, the stage
 // being worked on and the project's references, assets, materials and collaborators.
@@ -42,8 +47,10 @@ export default async function WorkbenchProjectPage({
 }: PageProps<"/studio/workbench/[projectId]">) {
   const { projectId } = await params;
   const query = await searchParams;
-  const view = await loadView(projectId, query);
+  const [view, shell] = await Promise.all([loadView(projectId, query), getStudioShell()]);
   if (!view) notFound();
+  // The tools open the projects in progress, the ones the shell lists.
+  const toolsOpen = shell.projects.some((project) => project.id === view.project.id);
 
   const stage = first(query.stage);
   const initialStage = view.stages.find((candidate) => candidate.key === stage)?.key ?? view.initialStage;
@@ -63,6 +70,8 @@ export default async function WorkbenchProjectPage({
         key={`${view.project.id}:${view.project.title}:${view.project.color}`}
         view={view}
         initialStage={initialStage}
+        toolsOpen={toolsOpen}
+        portfolioHref={shell.user.portfolioHref}
       />
     </div>
   );

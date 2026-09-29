@@ -19,11 +19,14 @@ import type { UUID } from "@/lib/types";
 // One DndContext wraps the whole shell so the sidebar's drop targets and the Swatchbook's
 // cards share it.
 //
-// - A draggable Swatchbook card: useDraggable({ id, data: itemDragData(...) }).
+// - A draggable Swatchbook card: useDraggable({ id, data: itemDragData(...) }), with the
+//   projects the item is already in (the session's links included).
 // - A project drop target (the sidebar): useDroppable({ id, data: projectDropData(...) }).
-// - Dropping a card on a project is handled here (a toast; the link is saved from M6).
-//   Anything else a page does on drop (moving a card on the table) it does with
-//   useDndMonitor({ onDragEnd }) and isProjectDrop() to skip project drops.
+// - The cutting table's visible area: useDroppable({ id: TABLE_DROP_ID, data: tableDropData() }).
+// - Dropping a card on a project is handled here: "Added to ..." or, when the card is there
+//   already, "Already in ..." (the link is saved from M6). Moving a card on the table is the
+//   page's job, with useDndMonitor({ onDragEnd }), and only when isTableDrop(): a card let go
+//   anywhere else (the sidebar between its rows, the detail panel) goes back where it was.
 //
 // Pointer only. On a keyboard the same jobs are done without dragging: "Add to project" in
 // the Swatchbook's detail panel, and arrow keys to nudge the selected card on the table.
@@ -33,6 +36,8 @@ export interface ItemDragData {
   itemId: UUID;
   /** Read out while dragging: the item title or its caption. */
   label: string;
+  /** Projects the item is already in, the ones added this session included. */
+  projectIds: readonly UUID[];
 }
 
 export interface ProjectDropData {
@@ -41,12 +46,23 @@ export interface ProjectDropData {
   title: string;
 }
 
-export function itemDragData(itemId: UUID, label: string): ItemDragData {
-  return { kind: "item", itemId, label };
+export interface TableDropData {
+  kind: "table";
+}
+
+/** The droppable id of the cutting table's visible area. */
+export const TABLE_DROP_ID = "swatchbook-table";
+
+export function itemDragData(itemId: UUID, label: string, projectIds: readonly UUID[] = []): ItemDragData {
+  return { kind: "item", itemId, label, projectIds };
 }
 
 export function projectDropData(projectId: UUID, title: string): ProjectDropData {
   return { kind: "project", projectId, title };
+}
+
+export function tableDropData(): TableDropData {
+  return { kind: "table" };
 }
 
 function asItem(data: unknown): ItemDragData | null {
@@ -62,6 +78,16 @@ export function isProjectDrop(event: Pick<DragEndEvent, "over">): boolean {
   return asProject(event.over?.data.current) !== null;
 }
 
+/** Whether a drag ended on the cutting table, the one place a card is moved to where it was let go. */
+export function isTableDrop(event: Pick<DragEndEvent, "over">): boolean {
+  return (event.over?.data.current as TableDropData | undefined)?.kind === "table";
+}
+
+/** Whether the dragged card is already in the project it was dropped on. */
+function alreadyIn(item: ItemDragData | null, project: ProjectDropData): boolean {
+  return item?.projectIds.includes(project.projectId) ?? false;
+}
+
 const announcements: Announcements = {
   onDragStart: ({ active }) => `Picked up ${asItem(active.data.current)?.label ?? "the card"}.`,
   onDragOver: ({ active, over }) => {
@@ -70,9 +96,15 @@ const announcements: Announcements = {
     return project ? `${label} is over ${project.title}.` : undefined;
   },
   onDragEnd: ({ active, over }) => {
+    const item = asItem(active.data.current);
     const project = asProject(over?.data.current);
-    const label = asItem(active.data.current)?.label ?? "The card";
-    return project ? `${label} added to ${project.title}.` : `${label} moved.`;
+    const label = item?.label ?? "The card";
+    if (project) {
+      return alreadyIn(item, project)
+        ? `${label} is already in ${project.title}.`
+        : `${label} added to ${project.title}.`;
+    }
+    return isTableDrop({ over }) ? `${label} moved.` : `${label} put back.`;
   },
   onDragCancel: ({ active }) => `${asItem(active.data.current)?.label ?? "The card"} put back.`,
 };
@@ -87,7 +119,7 @@ export function StudioDnd({ children }: { children: ReactNode }) {
     const project = asProject(over?.data.current);
     if (item && project) {
       toast({
-        title: `Added to ${project.title}`,
+        title: alreadyIn(item, project) ? `Already in ${project.title}` : `Added to ${project.title}`,
         action: { label: "Open project", href: workbenchHref(project.projectId) },
       });
     }

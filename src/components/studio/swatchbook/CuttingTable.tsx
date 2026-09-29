@@ -1,8 +1,11 @@
 "use client";
 
+import { useDroppable } from "@dnd-kit/core";
 import { Minus, Plus } from "lucide-react";
-import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { TABLE_DROP_ID, tableDropData } from "@/components/studio/StudioDnd";
 import { Button } from "@/components/ui/Button";
+import { cx } from "@/lib/cx";
 import type { PaletteColor } from "@/lib/types";
 import {
   cardSize,
@@ -38,6 +41,13 @@ export interface CuttingTableProps {
   /** Stacking order: cards moved last sit on top. */
   front: Readonly<Record<string, number>>;
   register: (id: string, node: HTMLElement | null) => void;
+  /**
+   * Placed just after the selected card, in the tab order and under the card on the table:
+   * the "Skip to details" button from xl.
+   */
+  afterSelected?: ReactNode;
+  /** The detail column is open beside the table (from xl, while a card is selected). */
+  detailOpen: boolean;
   /** Shown over the table when no card matches the filters. */
   children?: ReactNode;
 }
@@ -53,6 +63,8 @@ export function CuttingTable({
   onZoomChange,
   front,
   register,
+  afterSelected,
+  detailOpen,
   children,
 }: CuttingTableProps) {
   const scale = tableScale(zoom);
@@ -65,12 +77,20 @@ export function CuttingTable({
   const maxZoom = ZOOM_STEPS[ZOOM_STEPS.length - 1];
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
-    if (!(event.target as Element).closest("[data-flip-id]")) onBackgroundClick();
+    // A card, or the control that follows the selected one, is not the bare table.
+    if (!(event.target as Element).closest("[data-flip-id], [data-after-selected]")) onBackgroundClick();
   }
 
   // Zooming keeps the point at the middle of the view where it is, as drawing tools do.
   const scrollerRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ x: number; y: number } | null>(null);
+  // The visible table is where a dragged card may land; let go anywhere else (the detail
+  // panel, the toolbar) and it goes back to where it was.
+  const { setNodeRef: setDropRef } = useDroppable({ id: TABLE_DROP_ID, data: tableDropData() });
+  function setScroller(node: HTMLDivElement | null) {
+    scrollerRef.current = node;
+    setDropRef(node);
+  }
 
   function zoomBy(direction: 1 | -1) {
     const next = nextZoom(zoom, direction);
@@ -105,9 +125,10 @@ export function CuttingTable({
       {/* The dots scroll with the cards (background-attachment: local), so the paper pans too.
           Scroll padding keeps a focused card's ring and check badge clear of the edge. */}
       <div
-        ref={scrollerRef}
+        ref={setScroller}
         onClick={handleClick}
-        className="absolute inset-0 overflow-auto overscroll-contain bg-canvas bg-local pattern-dots scroll-p-3"
+        // scroll-pb-16 keeps a card focused near the bottom clear of the zoom controls.
+        className="absolute inset-0 overflow-auto overscroll-contain bg-canvas bg-local pattern-dots scroll-p-3 scroll-pb-16"
       >
         <div className="relative" style={{ width: extent.width * scale, height: extent.height * scale }}>
           <div
@@ -116,16 +137,26 @@ export function CuttingTable({
             style={{ width: extent.width, height: extent.height, transform: `scale(${scale})` }}
           >
             {ordered.map((item) => (
-              <SwatchItemCard
-                key={item.id}
-                item={item}
-                placement="table"
-                selected={selectedId === item.id}
-                onSelect={onSelect}
-                onKeyDown={onCardKeyDown}
-                zIndex={front[item.id]}
-                register={register}
-              />
+              <Fragment key={item.id}>
+                <SwatchItemCard
+                  item={item}
+                  placement="table"
+                  selected={selectedId === item.id}
+                  onSelect={onSelect}
+                  onKeyDown={onCardKeyDown}
+                  zIndex={front[item.id]}
+                  register={register}
+                />
+                {afterSelected && selectedId === item.id ? (
+                  <div
+                    data-after-selected=""
+                    className="absolute z-1000"
+                    style={{ left: item.x, top: item.y + cardSize(item).height + 12 }}
+                  >
+                    {afterSelected}
+                  </div>
+                ) : null}
+              </Fragment>
             ))}
             {palette ? (
               <PaletteCard colors={palette.colors} x={palette.x} y={palette.y} zIndex={front[PALETTE_CARD.id]} />
@@ -163,11 +194,16 @@ export function CuttingTable({
         />
       </div>
 
-      {/* Swatchbook.dc.html:73. Only where the sidebar is. Between lg and xl there is no detail
-          column, so the floating capture button sits over the table's corner: the hint moves
-          left of it. */}
+      {/* Swatchbook.dc.html:73. Only where the sidebar is. Without the detail column beside the
+          table (below xl, or while no card is selected) the floating capture button sits over
+          the table's corner, so the hint moves left of it. */}
       {/* A canvas-colored backing keeps it legible when a card slides under it. */}
-      <p className="pointer-events-none absolute right-3 bottom-[22px] hidden bg-canvas px-2 py-0.5 text-13 text-ink-2 lg:block lg:max-xl:right-[180px]">
+      <p
+        className={cx(
+          "pointer-events-none absolute right-[180px] bottom-[22px] hidden bg-canvas px-2 py-0.5 text-13 text-ink-2 lg:block",
+          detailOpen && "xl:right-3",
+        )}
+      >
         Drag any swatch onto a project in the sidebar
       </p>
     </div>

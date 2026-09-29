@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useId, useRef, type MouseEvent } from "react";
 import { Chip } from "@/components/ui/Chip";
 import { ColorDot } from "@/components/ui/ColorDot";
 import type { ColorCluster } from "@/lib/swatchbook";
@@ -12,8 +12,11 @@ import type { ColorCluster } from "@/lib/swatchbook";
 // new count.
 //
 // From lg one row that wraps its tags when it runs out of room (at 1440 it fits, as drawn).
-// Below lg (phones and tablets) the dots and chips scroll sideways in one line and the count
-// sits on its own line under them; the scroller's vertical padding leaves room for the 44px
+// Below lg (phones and tablets) three lines: the colors, the tags, the count. The colors do
+// not scroll, so the name label a dot shows above itself on hover, focus or a tap is never
+// clipped; where the label and all seven dots do not fit on one line (under 375px) the dots
+// move under the label. The tags scroll sideways from edge to edge, so a chip cut off at the
+// right shows there are more; the scroller's vertical padding leaves room for the 44px
 // touch areas.
 
 export interface SwatchFiltersProps {
@@ -52,11 +55,18 @@ export function SwatchFilters({
   const anyActive = activeColorIds.length > 0 || activeTags.length > 0 || query !== "";
   const colorNames = activeColors.map((cluster) => cluster.name).join(", ");
 
+  function onDotClick(event: MouseEvent<HTMLButtonElement>, id: string) {
+    // iOS Safari does not focus a tapped button, so the dot's name label (shown while a
+    // tapped dot has focus on touch screens) would never appear there. Focus it ourselves.
+    if (window.matchMedia("(pointer: coarse)").matches) event.currentTarget.focus();
+    onToggleColor(id);
+  }
+
   return (
     // From lg the items align to the first line of chips, so a second line of tags hangs under
     // the first rather than pushing the dots down to the middle.
-    <div className="flex flex-col border-b border-line px-4 pb-3 md:px-7 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-4 lg:gap-y-2.5 lg:pb-3.5">
-      <div className="-mx-4 flex items-center gap-4 overflow-x-auto px-4 py-2.5 md:-mx-7 md:px-7 lg:contents">
+    <div className="flex flex-col border-b border-line px-4 pb-1 md:px-7 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-4 lg:gap-y-2.5 lg:pb-3.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 pb-2 lg:contents">
         <span id={colorLabelId} className="shrink-0 text-13 text-ink-2 lg:leading-7.5">
           Color
         </span>
@@ -65,7 +75,7 @@ export function SwatchFilters({
           ref={colorsRef}
           role="group"
           aria-labelledby={colorLabelId}
-          className="flex shrink-0 items-center gap-1.5 pointer-coarse:gap-[18px] lg:h-7.5"
+          className="flex shrink-0 items-center gap-1.5 pointer-coarse:gap-4.5 lg:h-7.5"
         >
           {clusters.map((cluster) => (
             <ColorDot
@@ -73,11 +83,14 @@ export function SwatchFilters({
               name={cluster.name}
               hex={cluster.hex}
               selected={activeColorIds.includes(cluster.id)}
-              onClick={() => onToggleColor(cluster.id)}
+              onClick={(event) => onDotClick(event, cluster.id)}
             />
           ))}
         </div>
-        <span aria-hidden="true" className="h-6 w-px shrink-0 bg-line lg:mt-0.75" />
+      </div>
+      {/* The divider between colors and tags is drawn only where they share the row. */}
+      <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line lg:mt-0.75 lg:block" />
+      <div className="-mx-4 flex overflow-x-auto px-4 py-2 md:-mx-7 md:px-7 lg:contents">
         <div
           ref={tagsRef}
           role="group"
@@ -106,8 +119,8 @@ export function SwatchFilters({
 
       <div className="flex min-h-11 items-center gap-3 lg:ml-auto lg:min-h-7.5">
         <p className="text-13 whitespace-pre-wrap text-chalk">
-          {total} saved  |  {matched} match
-          {colorNames ? `  |  ${colorNames}` : null}
+          {total} saved | {matched} match
+          {colorNames ? ` | ${colorNames}` : null}
         </p>
         {anyActive ? (
           <button

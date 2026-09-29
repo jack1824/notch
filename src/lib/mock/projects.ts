@@ -139,12 +139,14 @@ export const projectStages: ProjectStage[] = [
     brief: { completed_at: "2026-08-08T17:00:00+05:30" },
     research: { completed_at: "2026-08-25T17:00:00+05:30" },
     moodboard: { completed_at: "2026-09-14T17:00:00+05:30" },
+    // What is ticked is on the stage: the turmeric yarn swatch (project-items.ts). The
+    // line-up is still to draw.
     sketches: {
       checklist: [
-        { label: "Line-up of all looks", done: true },
         { label: "Stitch and pattern swatches", done: true },
+        { label: "Yarn colors matched to the palette", done: true },
+        { label: "Line-up of all looks", done: false },
         { label: "Choose the final looks", done: false },
-        { label: "Review with your mentor", done: false },
       ],
     },
   }),

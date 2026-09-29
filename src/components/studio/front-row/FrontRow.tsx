@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { SegmentedControl, type SegmentedControlOption } from "@/components/ui/SegmentedControl";
 import type { FrontRowPeriod, FrontRowView } from "@/lib/data/studio";
@@ -14,7 +13,8 @@ import { WhoLooked } from "./WhoLooked";
 
 // Front Row (docs/mockups/FrontRow.dc.html, docs/SCREENS.md §7): who looked at the
 // portfolio and what to do next. All three periods arrive at once, so switching is instant;
-// the choice is kept in the URL (?period=) so a reload or a shared link opens on it.
+// the choice is kept in the URL (?period=) so a reload or a shared link opens on it. Before
+// anyone has looked there is nothing to show per period, so the control is left out.
 
 const PERIODS: readonly SegmentedControlOption<FrontRowPeriod>[] = [
   { value: "7d", label: "7 days" },
@@ -35,16 +35,16 @@ function shortTitle(title: string): string {
 }
 
 export function FrontRow({ views, initialPeriod, empty = false }: FrontRowProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const [period, setPeriod] = useState(initialPeriod);
   const view = views[period];
 
   function choosePeriod(next: FrontRowPeriod) {
     setPeriod(next);
-    const params = new URLSearchParams(window.location.search);
-    params.set("period", next);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    // The native history call updates the URL without asking the server for the page
+    // again: every period is already here.
+    const url = new URL(window.location.href);
+    url.searchParams.set("period", next);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
   }
 
   const lead = view.projects[0];
@@ -56,13 +56,15 @@ export function FrontRow({ views, initialPeriod, empty = false }: FrontRowProps)
     <div className="flex flex-col gap-4.5 px-4 py-5 md:px-8 md:py-6.5 lg:min-h-dvh lg:pb-24">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-4">
         <h1 className="grow font-serif text-44">Front Row</h1>
-        <SegmentedControl
-          size="sm"
-          aria-label="Period"
-          options={PERIODS}
-          value={period}
-          onValueChange={choosePeriod}
-        />
+        {empty ? null : (
+          <SegmentedControl
+            size="sm"
+            aria-label="Period"
+            options={PERIODS}
+            value={period}
+            onValueChange={choosePeriod}
+          />
+        )}
       </div>
 
       {empty ? (

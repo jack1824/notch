@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
@@ -25,6 +25,11 @@ import { RowRemoveButton } from "./RowRemoveButton";
 // size, with the tolerance, the sample size column in indigo-soft, the grading rule
 // "+N per size on girth" that fills the girth rows from the sample size, and the controls to
 // add points of measure and sizes. Mono throughout, as measurements are.
+//
+// When the sizes do not fit (a phone, or XL and XXL added), the table scrolls sideways under
+// its point-of-measure column, which stays put with a rule on its right edge, and a fade on
+// the right edge says there is more until the last column is in view. On phones that column
+// is capped at 168px and a long name ends in an ellipsis until its cell is focused.
 
 export type PackEdit = (recipe: (pack: TechPack) => TechPack) => void;
 
@@ -36,11 +41,53 @@ export interface MeasurementTableProps {
 
 const HEAD = "whitespace-nowrap border-b border-ink px-2.5 py-2 font-sans text-13 font-semibold";
 
+/** The point-of-measure column: it stays at the left edge while the sizes scroll. */
+const STICKY = "sticky left-0 z-1 bg-card";
+
+/**
+ * Whether the table is wider than its scroller, and whether columns are still hidden past
+ * its right edge. Observers only, no scroll listener: a ResizeObserver for the widths and an
+ * IntersectionObserver on the last column's header for the scroll position.
+ */
+function useSideScroll(
+  scrollerRef: RefObject<HTMLDivElement | null>,
+  tableRef: RefObject<HTMLTableElement | null>,
+  lastRef: RefObject<HTMLTableCellElement | null>,
+) {
+  const [overflows, setOverflows] = useState(false);
+  const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const table = tableRef.current;
+    const last = lastRef.current;
+    if (!scroller || !table || !last) return;
+    const resize = new ResizeObserver(() => setOverflows(scroller.scrollWidth > scroller.clientWidth + 1));
+    resize.observe(scroller);
+    resize.observe(table);
+    // 0.99, not 1: a column with a fractional width can stop a hair short of 1.
+    const visible = new IntersectionObserver(([entry]) => setMore(entry.intersectionRatio < 0.99), {
+      root: scroller,
+      threshold: [0, 0.99, 1],
+    });
+    visible.observe(last);
+    return () => {
+      resize.disconnect();
+      visible.disconnect();
+    };
+  }, [scrollerRef, tableRef, lastRef]);
+
+  return { overflows, more: overflows && more };
+}
+
 export function MeasurementTable({ pack, onEdit, className }: MeasurementTableProps) {
   const { toast } = useToast();
   const headingId = useId();
   const [stepText, setStepText] = useState(String(DEFAULT_GRADING_STEP));
   const tableRef = useRef<HTMLTableElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const lastHeadRef = useRef<HTMLTableCellElement>(null);
+  const { overflows, more } = useSideScroll(scrollerRef, tableRef, lastHeadRef);
   const addSizeRef = useRef<HTMLButtonElement>(null);
   const addPointRef = useRef<HTMLButtonElement>(null);
   // Focus to move once the edit has rendered (a new row, a new column, a removed row).
@@ -143,101 +190,116 @@ export function MeasurementTable({ pack, onEdit, className }: MeasurementTablePr
         </div>
       </div>
 
-      <div className="relative overflow-x-auto">
-        <table ref={tableRef} className="w-full border-collapse border border-line bg-card font-mono text-13 leading-[1.3]">
-          <caption className="sr-only">
-            Measurements in cm by size, with the tolerance. The sample size, {sample}, is highlighted.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" className={cx(HEAD, "text-left")}>
-                Point of measure
-              </th>
-              {sizes.map((size) => (
-                <th key={size} scope="col" className={cx(HEAD, "text-right")}>
-                  {isRemovableSize(size, sample) ? (
-                    <span className="inline-flex items-center gap-1 align-middle">
-                      {size}
-                      <RowRemoveButton
-                        reveal="always"
-                        label={`Remove size ${size}`}
-                        onClick={() => removeSize(size)}
-                        compact
-                        className="-my-1"
-                      />
-                    </span>
-                  ) : (
-                    size
-                  )}
-                </th>
-              ))}
-              <th scope="col" className={cx(HEAD, "text-right")}>
-                Tol. +/-
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {measurements.length === 0 ? (
+      <div className="relative">
+        <div ref={scrollerRef} className="overflow-x-auto overscroll-x-contain">
+          <table
+            ref={tableRef}
+            className="w-full border-collapse border border-line bg-card font-mono text-13 leading-[1.3]"
+          >
+            <caption className="sr-only">
+              Measurements in cm by size, with the tolerance. The sample size, {sample}, is highlighted.
+            </caption>
+            <thead>
               <tr>
-                <td colSpan={sizes.length + 2} className="px-2.5 py-3 font-sans text-13 text-ink-2">
-                  No points of measure yet. Add the first one below.
-                </td>
+                <th scope="col" className={cx(HEAD, STICKY, "text-left")}>
+                  Point of measure
+                  {overflows ? <EdgeRule /> : null}
+                </th>
+                {sizes.map((size) => (
+                  <th key={size} scope="col" className={cx(HEAD, "text-right")}>
+                    {isRemovableSize(size, sample) ? (
+                      <span className="inline-flex items-center gap-1 align-middle">
+                        {size}
+                        <RowRemoveButton
+                          reveal="always"
+                          label={`Remove size ${size}`}
+                          onClick={() => removeSize(size)}
+                          compact
+                          className="-my-1"
+                        />
+                      </span>
+                    ) : (
+                      size
+                    )}
+                  </th>
+                ))}
+                <th ref={lastHeadRef} scope="col" className={cx(HEAD, "text-right")}>
+                  Tol. +/-
+                </th>
               </tr>
-            ) : null}
-            {measurements.map((measurement, index) => {
-              const name = measurement.name.trim() || "Point of measure";
-              return (
-                <tr key={measurement.code} className="group border-b border-line-soft last:border-b-0">
-                  <td className="relative p-0">
-                    <span className="flex items-center pl-2.5">
-                      <span className="shrink-0 text-ink">{measurement.code}</span>
-                      <CellInput
-                        aria-label={`Point of measure ${measurement.code}, name`}
-                        value={measurement.name}
-                        placeholder="Name it"
-                        onValueChange={(value) => updateRow(index, (row) => ({ ...row, name: value }))}
-                        padding="py-2 pr-8 pl-2"
-                        className="min-w-0 flex-1"
-                      />
-                    </span>
-                    <span className="absolute top-1/2 right-1 -translate-y-1/2">
-                      <RowRemoveButton
-                        label={`Remove point of measure ${measurement.code}`}
-                        onClick={() => removePoint(index)}
-                      />
-                    </span>
+            </thead>
+            <tbody>
+              {measurements.length === 0 ? (
+                <tr>
+                  <td colSpan={sizes.length + 2} className="px-2.5 py-3 font-sans text-13 text-ink-2">
+                    No points of measure yet. Add the first one below.
                   </td>
-                  {sizes.map((size) => (
-                    <td key={size} className={cx("p-0", size === sample && "bg-indigo-soft")}>
+                </tr>
+              ) : null}
+              {measurements.map((measurement, index) => {
+                const name = measurement.name.trim() || "Point of measure";
+                return (
+                  <tr key={measurement.code} className="group border-b border-line-soft last:border-b-0">
+                    <td className={cx(STICKY, "p-0")}>
+                      {overflows ? <EdgeRule /> : null}
+                      <span className="flex items-center pl-2.5 max-sm:w-[168px]">
+                        <span className="shrink-0 text-ink">{measurement.code}</span>
+                        <CellInput
+                          aria-label={`Point of measure ${measurement.code}, name`}
+                          value={measurement.name}
+                          placeholder="Name it"
+                          onValueChange={(value) => updateRow(index, (row) => ({ ...row, name: value }))}
+                          padding="py-2 pr-8 pl-2"
+                          className="min-w-0 flex-1"
+                        />
+                      </span>
+                      <span className="absolute top-1/2 right-1 -translate-y-1/2">
+                        <RowRemoveButton
+                          label={`Remove point of measure ${measurement.code}`}
+                          onClick={() => removePoint(index)}
+                        />
+                      </span>
+                    </td>
+                    {sizes.map((size) => (
+                      <td key={size} className={cx("p-0", size === sample && "bg-indigo-soft")}>
+                        <DecimalCell
+                          aria-label={`${measurement.code} ${name}, size ${size}`}
+                          value={measurement.values[size]}
+                          onValueChange={(value) =>
+                            updateRow(index, (row) => {
+                              const values = { ...row.values };
+                              if (value === undefined) delete values[size];
+                              else values[size] = value;
+                              return { ...row, values };
+                            })
+                          }
+                        />
+                      </td>
+                    ))}
+                    <td className="p-0">
                       <DecimalCell
-                        aria-label={`${measurement.code} ${name}, size ${size}`}
-                        value={measurement.values[size]}
+                        required
+                        aria-label={`${measurement.code} ${name}, tolerance plus or minus`}
+                        value={measurement.tolerance}
                         onValueChange={(value) =>
-                          updateRow(index, (row) => {
-                            const values = { ...row.values };
-                            if (value === undefined) delete values[size];
-                            else values[size] = value;
-                            return { ...row, values };
-                          })
+                          updateRow(index, (row) => ({ ...row, tolerance: value ?? row.tolerance }))
                         }
                       />
                     </td>
-                  ))}
-                  <td className="p-0">
-                    <DecimalCell
-                      required
-                      aria-label={`${measurement.code} ${name}, tolerance plus or minus`}
-                      value={measurement.tolerance}
-                      onValueChange={(value) =>
-                        updateRow(index, (row) => ({ ...row, tolerance: value ?? row.tolerance }))
-                      }
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {/* More sizes to the right. The table's own border stays visible beside it. */}
+        <span
+          aria-hidden="true"
+          className={cx(
+            "pointer-events-none absolute inset-y-px right-px w-10 bg-linear-to-l from-card transition-opacity",
+            more ? "opacity-100" : "opacity-0",
+          )}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
@@ -270,4 +332,9 @@ export function MeasurementTable({ pack, onEdit, className }: MeasurementTablePr
       </div>
     </section>
   );
+}
+
+/** The rule on the right edge of the point-of-measure column while the table scrolls. */
+function EdgeRule() {
+  return <span aria-hidden="true" className="absolute inset-y-0 right-0 w-px bg-line" />;
 }
