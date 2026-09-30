@@ -1,42 +1,43 @@
 import type { Metadata } from "next";
-import { BrandBand } from "@/components/marketing/BrandBand";
-import { GraduateShow } from "@/components/marketing/GraduateShow";
-import { Hero } from "@/components/marketing/Hero";
-import { SiteFooter } from "@/components/marketing/SiteFooter";
-import { SiteHeader } from "@/components/marketing/SiteHeader";
-import { Steps } from "@/components/marketing/Steps";
-import { ToolsGrid } from "@/components/marketing/ToolsGrid";
-import { RulerDrawIn } from "@/components/ui/RulerDrawIn";
-import { getShowcase } from "@/lib/data/public";
+import { AssistantBand } from "@/components/landing/AssistantBand";
+import { BranchTags } from "@/components/landing/BranchTags";
+import { HeroSew } from "@/components/landing/HeroSew";
+import { LandingCta } from "@/components/landing/LandingCta";
+import { LandingFooter } from "@/components/landing/LandingFooter";
+import { LandingNav } from "@/components/landing/LandingNav";
+import { LandingRoot } from "@/components/landing/LandingRoot";
+import { LoopSteps } from "@/components/landing/LoopSteps";
+import { PrintBolt } from "@/components/landing/PrintBolt";
+import { RepeatDemo } from "@/components/landing/RepeatDemo";
+import { WeaveDemo } from "@/components/landing/WeaveDemo";
 
-// The homepage (docs/mockups/Main.dc.html; docs/SCREENS.md, 1): header, hero, ruler,
-// steps, graduate show, tools, the brand band and the footer. Content sits in 1440px with
-// 64px margins (20px on phones); the tools and brand bands run full width.
+// The homepage (docs/LANDING.md; source of truth docs/mockups/landing.html): the sticky nav
+// with its scroll tape, the hero whose pattern pieces sew into a dress, the loop, the branch
+// hang tags, the Repeat Maker and Weave Draft demos, the Assistant band, Print Studio, the
+// closing call to action and the footer. LandingRoot holds the page frame: body styles, the
+// saved theme and Lenis smooth scrolling.
 
 export const metadata: Metadata = {
-  // The title is the root default, "Notch".
+  title: { absolute: "Notch, the studio for fashion and textile students" },
   description:
-    "Collect inspiration, build your projects, publish a portfolio that reads like an editorial, and get found by the brands hiring designers.",
+    "Collect inspiration, build your projects stage by stage, and publish a portfolio that shows your whole process.",
 };
 
-export default async function HomePage() {
-  const entries = await getShowcase();
-  const feature = entries.at(0);
-
+export default function HomePage() {
   return (
-    <>
-      <SiteHeader />
-      <main id="main">
-        {feature && <Hero feature={feature} />}
-        <div className="mx-auto max-w-[1440px] px-5 md:px-16">
-          <RulerDrawIn />
-        </div>
-        <Steps />
-        <GraduateShow entries={entries} />
-        <ToolsGrid />
-        <BrandBand />
+    <LandingRoot>
+      <LandingNav />
+      <main id="top">
+        <HeroSew />
+        <LoopSteps />
+        <BranchTags />
+        <RepeatDemo />
+        <WeaveDemo />
+        <AssistantBand />
+        <PrintBolt />
+        <LandingCta />
       </main>
-      <SiteFooter />
-    </>
+      <LandingFooter />
+    </LandingRoot>
   );
 }

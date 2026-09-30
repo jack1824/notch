@@ -60,6 +60,10 @@ Keep the SVG path data, coordinates and copy exactly as in landing.html.
 - Mobile: hang tags become a horizontal scroll-snap row along the thread; repeat switcher
   fits one line; hero stacks.
 - Real `<button>` and `<a>` elements, visible focus, 44px targets, aria labels as in the file.
+- Parts marked `data-draw-in` are hidden before first paint. If the page's scripts never take
+  over (a chunk fails to load, hydration throws), they show after 4s (`globals.css`), so
+  the hero copy, its buttons and the tags are never lost. A running page's GSAP states win
+  over that safety net.
 - Fonts via `next/font/google`: Instrument Serif, Hanken Grotesk, IBM Plex Mono.
 - Colors from the existing design tokens; add any missing ones from landing.html
   (for example manila #D9C8A5 for tags) to `tokens.css`.

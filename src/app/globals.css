@@ -279,6 +279,26 @@
     [data-draw-in] {
       visibility: hidden;
     }
+
+    /* The landing page's safety net: if its scripts never take over (a chunk fails to load,
+       or hydration throws), what data-draw-in hid shows after 4s, so the hero copy, its
+       links and the tags are never lost for good. The animation sets only a custom
+       property, never visibility itself, so the inline visibility GSAP gives every part of
+       a running page (its start states, autoAlpha) still wins over it. A page root marked
+       data-ready (hydrated) skips it altogether. */
+    [data-landing]:not([data-ready]) [data-draw-in] {
+      visibility: var(--draw-in-fallback, hidden);
+      animation: draw-in-fallback 0s 4s forwards;
+    }
+  }
+
+  @keyframes draw-in-fallback {
+    from {
+      --draw-in-fallback: hidden;
+    }
+    to {
+      --draw-in-fallback: visible;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

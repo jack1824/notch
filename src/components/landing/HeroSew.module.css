@@ -1,0 +1,25 @@
+/* The "Scroll to sew" hint line (docs/mockups/landing.html:102-103, :254): it grows down from
+   the top, then fades, on a loop. Only the keyframes live here; layout is Tailwind. */
+
+.hint {
+  animation: hint 1.8s var(--ease-notch) infinite;
+}
+
+@keyframes hint {
+  0% {
+    transform: scaleY(0);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    animation: none;
+  }
+}

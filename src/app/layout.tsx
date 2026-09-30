@@ -44,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${instrumentSerif.variable} ${hankenGrotesk.variable} ${plexMono.variable} antialiased`}
     >
       <body className="min-h-dvh bg-paper font-sans text-ink">{children}</body>
