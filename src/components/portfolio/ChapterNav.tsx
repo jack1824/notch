@@ -6,6 +6,7 @@ import { cx } from "@/lib/cx";
 import type { ChapterView } from "@/lib/data/public";
 import { MOTION_QUERIES, useGSAP } from "@/lib/gsap";
 import { ScrollTrigger } from "@/lib/gsap/scroll-trigger";
+import { widestLine } from "@/lib/label-lines";
 
 export interface ChapterNavProps extends Omit<ComponentProps<"nav">, "children" | "ref"> {
   /** The project's chapters, only those with content (getProjectPage already filters). */
@@ -16,15 +17,65 @@ export interface ChapterNavProps extends Omit<ComponentProps<"nav">, "children" 
 const ACTIVE_LINE = 40;
 
 /**
+ * The classes that turn the phone's chip row into the desktop columns: from 768px for up to
+ * seven chapters (M2, Portfolio.dc.html), from 1280px for more (a Textile project's eight, a
+ * Fashion Design project's nine). Eight columns, none wider than a seventh, hold every
+ * template label in two lines at 15px only from about 1140px ("Repeats, colorways" is 131px
+ * in semibold), so below 1280 a longer project keeps the chip row. Written out for each
+ * breakpoint, since Tailwind only builds the classes it finds whole.
+ */
+const COLUMNS = {
+  md: {
+    // Phones: the rule shows only while stuck. It is drawn inside the 16px padding under
+    // the chips, so the bar keeps its height and nothing below it moves when it sticks. A
+    // border, not a fill, so it stays visible in forced colors.
+    nav: "max-md:after:absolute max-md:after:inset-x-0 max-md:after:bottom-0 max-md:data-stuck:after:border-t max-md:data-stuck:after:border-line-soft md:mx-20 md:mt-10 md:border-t md:border-b md:border-t-ink md:border-b-line-soft",
+    row: "md:snap-none md:gap-0 md:overflow-visible md:p-0",
+    item: "md:max-w-[calc(100%/7)] md:flex-1",
+    // Number over label, 16px above and below. The mockup sets no line height, so both
+    // lines use the font's own (normal). Labels are 14px until 1024, 15px from there.
+    link: "md:relative md:h-auto md:w-full md:flex-col md:items-start md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:py-4 md:pr-2 md:pl-0 md:text-14 md:leading-[normal] md:whitespace-normal md:text-ink md:hover:text-indigo lg:text-15",
+    // The 3px indigo bar inside the top edge and a 600 label.
+    current:
+      "md:font-semibold md:before:absolute md:before:inset-x-0 md:before:top-0 md:before:h-0.75 md:before:bg-indigo",
+    // Forced colors drop fills, which would hide the active chapter. It keeps the system
+    // highlight pair instead (system color keywords, not brand colors), as a pressed Chip does.
+    forced:
+      "max-md:forced-colors:bg-[Highlight] max-md:forced-colors:text-[HighlightText] max-md:forced-colors:forced-color-adjust-none md:forced-colors:before:bg-[Highlight] md:forced-colors:before:forced-color-adjust-none",
+    number: "md:block md:leading-[normal]",
+    sizer: "md:block",
+  },
+  xl: {
+    // Tablets and small laptops keep the chips, lined up with the chapters' 80px margins
+    // and 16px further from the description above than on phones.
+    nav: "max-xl:after:absolute max-xl:after:inset-x-0 max-xl:after:bottom-0 max-xl:data-stuck:after:border-t max-xl:data-stuck:after:border-line-soft md:mt-4 xl:mx-20 xl:mt-10 xl:border-t xl:border-b xl:border-t-ink xl:border-b-line-soft",
+    row: "md:scroll-px-20 md:px-20 xl:snap-none xl:gap-0 xl:overflow-visible xl:p-0",
+    item: "xl:max-w-[calc(100%/7)] xl:flex-1",
+    link: "xl:relative xl:h-auto xl:w-full xl:flex-col xl:items-start xl:gap-1 xl:rounded-none xl:border-0 xl:bg-transparent xl:py-4 xl:pr-2 xl:pl-0 xl:text-15 xl:leading-[normal] xl:whitespace-normal xl:text-ink xl:hover:text-indigo",
+    current:
+      "xl:font-semibold xl:before:absolute xl:before:inset-x-0 xl:before:top-0 xl:before:h-0.75 xl:before:bg-indigo",
+    forced:
+      "max-xl:forced-colors:bg-[Highlight] max-xl:forced-colors:text-[HighlightText] max-xl:forced-colors:forced-color-adjust-none xl:forced-colors:before:bg-[Highlight] xl:forced-colors:before:forced-color-adjust-none",
+    number: "xl:block xl:leading-[normal]",
+    sizer: "xl:block",
+  },
+} as const;
+
+/**
  * The chapter nav on a project page (docs/SCREENS.md, 2). Sticky at the top of the window
  * while the chapters scroll under it, one link per chapter.
  *
- * - From 768px (Portfolio.dc.html:51-59): an ink rule above, a line-soft rule below, each
- *   chapter a seventh of the width, a mono number over its label. The active one has a 3px
- *   indigo bar inside its top edge, an indigo number and a 600 label.
- * - On phones (MobilePortfolio.dc.html:31-36): a row of 36px chips that scrolls sideways,
- *   the active chip filled with ink. The row keeps the active chip in view. While the row is
- *   stuck at the top, a line-soft rule under it divides it from the text scrolling beneath.
+ * - Desktop (Portfolio.dc.html:51-59): an ink rule above, a line-soft rule below, a mono
+ *   number over each label. The chapters share the width, none wider than a seventh, so a
+ *   project with fewer than seven keeps the mockup's columns instead of stretching them,
+ *   and eight or nine fit side by side. A label wraps to two lines at most: no column is
+ *   narrower than its label's longer line when set in two (a hidden copy holds it open,
+ *   src/lib/label-lines.ts). The numbers sit on one line across the top. The active chapter
+ *   has a 3px indigo bar inside its top edge, an indigo number and a 600 label.
+ * - Phones (MobilePortfolio.dc.html:31-36), and up to 1280px when there are more than seven
+ *   chapters: a row of 36px chips that scrolls sideways, the active chip filled with ink.
+ *   The row keeps the active chip in view. While the row is stuck at the top, a line-soft
+ *   rule under it divides it from the text scrolling beneath.
  *
  * The active chapter follows the scroll (ScrollTrigger): the last chapter whose top has passed
  * 40% of the window; the chapter a link just brought up under the bar, even a short one; and
@@ -32,7 +83,9 @@ const ACTIVE_LINE = 40;
  * smoothly (instantly with reduced motion); each chapter's scroll margin (Chapter) clears this
  * bar. Without JavaScript the links are plain anchors.
  *
- * Render it in one wrapper with the chapters, so it stops sticking after the last one.
+ * Render it in one wrapper with the chapters, so it stops sticking after the last one. It
+ * keeps its height in --chapter-nav-height on that wrapper, where each chapter's scroll margin
+ * (Chapter) reads it: two-line labels and the tablet chips change it.
  */
 export function ChapterNav({ chapters, className, ...props }: ChapterNavProps) {
   const [active, setActive] = useState(0);
@@ -40,6 +93,23 @@ export function ChapterNav({ chapters, className, ...props }: ChapterNavProps) {
   const navRef = useRef<HTMLElement>(null);
   const rowRef = useRef<HTMLOListElement>(null);
   const anchors = chapters.map((chapter) => chapter.anchor).join(" ");
+  const layout = COLUMNS[chapters.length > 7 ? "xl" : "md"];
+
+  // The nav's height, for the chapters' scroll margins, kept current through resizes, font
+  // loads and the switch between chips and columns.
+  useEffect(() => {
+    const nav = navRef.current;
+    const wrapper = nav?.parentElement;
+    if (!nav || !wrapper) return;
+    const observer = new ResizeObserver(() => {
+      wrapper.style.setProperty("--chapter-nav-height", `${nav.offsetHeight}px`);
+    });
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      wrapper.style.removeProperty("--chapter-nav-height");
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -122,34 +192,19 @@ export function ChapterNav({ chapters, className, ...props }: ChapterNavProps) {
       ref={navRef}
       aria-label="Project chapters"
       data-stuck={stuck ? "" : undefined}
-      className={cx(
-        "sticky top-0 z-10 bg-portfolio print:hidden",
-        // Phones: the rule shows only while stuck. It is drawn inside the 16px padding under
-        // the chips, so the bar keeps its height and nothing below it moves when it sticks.
-        // A border, not a fill, so it stays visible in forced colors.
-        "max-md:after:absolute max-md:after:inset-x-0 max-md:after:bottom-0",
-        "max-md:data-stuck:after:border-t max-md:data-stuck:after:border-line-soft",
-        "md:mx-20 md:mt-10 md:border-t md:border-b md:border-t-ink md:border-b-line-soft",
-        className,
-      )}
+      className={cx("sticky top-0 z-10 bg-portfolio print:hidden", layout.nav, className)}
     >
       <ol
         ref={rowRef}
         className={cx(
-          "flex snap-x gap-2 overflow-x-auto scroll-px-5 px-5 py-4",
-          "scrollbar-none",
-          "md:snap-none md:gap-0 md:overflow-visible md:p-0",
+          "flex snap-x gap-2 overflow-x-auto scroll-px-5 px-5 py-4 scrollbar-none",
+          layout.row,
         )}
       >
         {chapters.map((chapter, index) => {
           const current = index === active;
           return (
-            <li
-              key={chapter.anchor}
-              // From 768px each chapter takes a seventh of the width, as in the mockup, so a
-              // project with fewer chapters keeps the same columns instead of stretching them.
-              className="flex shrink-0 snap-start md:max-w-[calc(100%/7)] md:min-w-0 md:flex-1"
-            >
+            <li key={chapter.anchor} className={cx("flex shrink-0 snap-start", layout.item)}>
               <a
                 href={`#${chapter.anchor}`}
                 aria-current={current ? "true" : undefined}
@@ -158,28 +213,34 @@ export function ChapterNav({ chapters, className, ...props }: ChapterNavProps) {
                   // Phones: a 36px chip, 1px line-soft border, 13px. Active: ink fill.
                   "touch-target inline-flex h-9 items-center rounded-full border px-3.5 text-13 whitespace-nowrap transition-colors",
                   current ? "border-ink bg-ink text-on-ink" : "border-line-soft text-ink",
-                  // 768 and up: number over label, 16px above and below, the 3px bar on top. The
-                  // mockup sets no line height, so both lines use the font's own (normal). Labels
-                  // are 14px until 1024, where a seventh of the width fits "Mood board" at 15.
-                  "md:relative md:h-auto md:w-full md:flex-col md:items-start md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:py-4 md:pr-2 md:pl-0 md:text-14 md:leading-[normal] md:text-ink md:hover:text-indigo lg:text-15",
-                  current &&
-                    "md:font-semibold md:before:absolute md:before:inset-x-0 md:before:top-0 md:before:h-0.75 md:before:bg-indigo",
-                  // Forced colors drop fills, which would hide the active chapter. It keeps the
-                  // system highlight pair instead (system color keywords, not brand colors),
-                  // as a pressed Chip does.
-                  current &&
-                    "max-md:forced-colors:bg-[Highlight] max-md:forced-colors:text-[HighlightText] max-md:forced-colors:forced-color-adjust-none md:forced-colors:before:bg-[Highlight] md:forced-colors:before:forced-color-adjust-none",
+                  layout.link,
+                  current && layout.current,
+                  current && layout.forced,
                 )}
               >
                 <span
                   className={cx(
-                    "hidden font-mono text-12 font-normal md:block md:leading-[normal]",
+                    "hidden font-mono text-12 font-normal",
+                    layout.number,
                     current ? "text-indigo" : "text-chalk",
                   )}
                 >
                   {chapter.number}
                 </span>
-                <span>{chapter.label}</span>
+                {/* Never wider than its column: a label longer than two lines can hold there
+                    (a long custom one) wraps to a third rather than run into the next. */}
+                <span className="max-w-full text-balance">
+                  {chapter.label}
+                  {/* The label's longer line when set in two, unseen: the column is never
+                      narrower, so the label never needs a third line. Semibold, as when
+                      active. Columns only; a chip keeps its label on one line. */}
+                  <span
+                    aria-hidden="true"
+                    className={cx("invisible hidden h-0 overflow-hidden font-semibold whitespace-nowrap", layout.sizer)}
+                  >
+                    {widestLine(chapter.label)}
+                  </span>
+                </span>
               </a>
             </li>
           );

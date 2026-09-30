@@ -1,4 +1,5 @@
 import { ID } from "@/lib/mock/ids";
+import { SHOWCASE_ID } from "@/lib/mock/showcase";
 
 // Every route in the CLAUDE.md folder structure, with mock params filled in, so the
 // placeholder pages can link to each other. Temporary: goes when the real screens land.
@@ -44,6 +45,12 @@ export const ROUTE_GROUPS: { title: string; routes: RouteLink[] }[] = [
       { label: "Front Row", href: "/studio/front-row", milestone: "M3" },
       { label: "Front Row, empty", href: "/studio/front-row?empty=1", milestone: "M3" },
       { label: "Someday (coming soon)", href: "/studio/someday", milestone: "M3" },
+      { label: "Material library (coming soon)", href: "/studio/materials", milestone: "M3" },
+      {
+        label: "Indigo workwear, on the Workbench (view as Kabir first)",
+        href: `/studio/workbench/${SHOWCASE_ID.project.kabirIndigo}`,
+        milestone: "B0",
+      },
     ],
   },
   {
@@ -63,6 +70,29 @@ export const ROUTE_GROUPS: { title: string; routes: RouteLink[] }[] = [
         milestone: "M3",
       },
       { label: "Components (development)", href: "/dev/components", milestone: "M1" },
+    ],
+  },
+  {
+    // Coming-soon pages until each tool is built (docs/BRANCH_AI_PLAN.md §4 to §7).
+    title: "Branch tools",
+    routes: [
+      { label: "Repeat Maker", href: "/studio/tools/repeat-maker", milestone: "N2" },
+      { label: "Colorway Studio", href: "/studio/tools/colorways", milestone: "N2" },
+      { label: "Sample Log", href: "/studio/samples", milestone: "N2" },
+      { label: "Weave Draft Studio", href: "/studio/tools/weave-studio", milestone: "N5" },
+      { label: "Craft studies", href: "/studio/crafts", milestone: "N5" },
+      { label: "Motif Tracer", href: "/studio/tools/motif-tracer", milestone: "N5" },
+      { label: "Croqui library", href: "/studio/tools/croquis", milestone: "N4" },
+      { label: "Range Planner, Monsoon", href: `/studio/workbench/${ID.project.monsoon}/range`, milestone: "N4" },
+      { label: "Fit Log, Monsoon", href: `/studio/workbench/${ID.project.monsoon}/fit`, milestone: "N4" },
+      {
+        label: "Fabric and trims, Monsoon",
+        href: `/studio/workbench/${ID.project.monsoon}/materials`,
+        milestone: "N4",
+      },
+      { label: "Research boards, Monsoon", href: `/studio/workbench/${ID.project.monsoon}/boards`, milestone: "N4" },
+      { label: "Mock jury, Monsoon", href: `/studio/workbench/${ID.project.monsoon}/mock-jury`, milestone: "N3" },
+      { label: "Print Studio", href: "/studio/print", milestone: "N6" },
     ],
   },
 ];

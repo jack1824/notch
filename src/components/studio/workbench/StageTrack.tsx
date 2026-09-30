@@ -4,16 +4,25 @@ import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react
 import { Tape } from "@/components/ui/Tape";
 import { cx } from "@/lib/cx";
 import type { StageStatus, WorkbenchStageView } from "@/lib/data/studio";
+import { widestLine } from "@/lib/label-lines";
 import type { StageKey } from "./stage-state";
 
 // The stage track (Workbench.dc.html:34-47, script :103-130): the 30px tape across the full
 // width and, 8px under it, one tab per stage (mono number and label). Done stages are ink,
-// upcoming ones chalk, the selected one an ink fill. It renders however many stages the
-// project has (docs/BRANCH_AI_PLAN.md §3): the column count comes from the data.
+// upcoming and skipped ones chalk (a skipped one says so under its label), the selected one
+// an ink fill. It renders however many stages the project has (docs/BRANCH_AI_PLAN.md §3):
+// the column count comes from the data. A track of more than seven stages sets its labels
+// at 13px, as the Textile track in Assistant.dc.html:38-47 does; seven or fewer keep 14px.
+//
+// Columns share the width, and none is narrower than its label set in two lines (a hidden
+// copy of the label's longer line holds it open, src/lib/label-lines.ts): a long label such
+// as "Repeats, colorways and weaves" takes the room it needs and never wraps to a third
+// line. The tabs start at the top of the row, so the numbers line up whatever the labels do.
+// Where the tabs cannot all fit (phones, tablets) the row scrolls sideways, each tab at
+// least 96px on phones, and the selected one is kept in view.
 //
 // Tabs: one tab stop, the arrow keys move and select (wrapping), Home and End jump. Each tab
-// says its status in hidden text, since color and weight alone carry it on screen. On phones
-// the tabs scroll sideways, at least 96px each, and the selected one is kept in view.
+// says its status in hidden text, since color and weight alone carry it on screen.
 
 const SR_STATUS: Record<StageStatus, string> = {
   done: "done",
@@ -48,6 +57,7 @@ export function StageTrack({
   className,
 }: StageTrackProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const dense = stages.length > 7;
   const tabRefs = useRef(new Map<StageKey, HTMLButtonElement>());
 
   // Keep the selected tab inside the sideways scroller (phones), scrolling the track only,
@@ -101,19 +111,21 @@ export function StageTrack({
         aria-label="Stages"
         data-allow-scroll=""
         onKeyDown={move}
-        // The column count is the stage count (--stage-count). Phones: at least 96px a
-        // tab, scrolling sideways past the page padding; the vertical padding keeps focus
-        // rings clear of the scroller's clip.
+        // The column count is the stage count (--stage-count); each column is at least its
+        // tab's narrowest width and they share what is left. The row scrolls sideways past
+        // the page padding when the tabs do not fit; the vertical padding keeps focus rings
+        // clear of the scroller's clip.
         style={{ "--stage-count": stages.length } as CSSProperties}
         className={cx(
           "relative grid snap-x gap-1",
-          "grid-cols-[repeat(var(--stage-count),minmax(96px,1fr))] md:grid-cols-[repeat(var(--stage-count),minmax(0,1fr))]",
-          "max-md:-mx-4 max-md:-my-1.5 max-md:scroll-px-4 max-md:overflow-x-auto max-md:px-4 max-md:py-1.5",
+          "grid-cols-[repeat(var(--stage-count),minmax(min-content,1fr))]",
+          "-mx-4 -my-1.5 scroll-px-4 overflow-x-auto px-4 py-1.5 md:-mx-8 md:scroll-px-8 md:px-8",
         )}
       >
         {stages.map((stage) => {
           const isSelected = stage.key === selected;
           const status = statuses[stage.key];
+          const skipped = status === "skipped";
           return (
             <button
               key={stage.key}
@@ -129,7 +141,7 @@ export function StageTrack({
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(stage.key)}
               className={cx(
-                "flex min-h-11 cursor-pointer snap-start flex-col items-start last:snap-end gap-0.5 px-1.5 py-2 text-left transition-colors",
+                "flex min-h-11 cursor-pointer snap-start flex-col items-start last:snap-end gap-0.5 px-1.5 py-2 text-left transition-colors max-md:min-w-24",
                 isSelected
                   ? "bg-ink text-on-ink"
                   : status === "done"
@@ -148,10 +160,28 @@ export function StageTrack({
               >
                 {stage.number}
               </span>
-              <span className={cx("text-14 leading-[1.3]", isSelected && "font-semibold")}>
+              <span
+                className={cx(
+                  dense ? "text-13" : "text-14",
+                  "leading-[1.3] text-balance",
+                  isSelected && "font-semibold",
+                )}
+              >
                 {stage.label}
+                {/* The label's longer line when set in two, unseen: the tab is never narrower,
+                    so the label never needs a third line. Semibold, as when selected. */}
+                <span aria-hidden="true" className="invisible block h-0 overflow-hidden font-semibold whitespace-nowrap">
+                  {widestLine(stage.label)}
+                </span>
               </span>
-              <span className="sr-only">, {SR_STATUS[status]}</span>
+              {skipped ? (
+                <span className={cx("text-12 leading-[1.3]", isSelected && "text-on-ink/70")}>
+                  <span className="sr-only">, </span>
+                  Skipped
+                </span>
+              ) : (
+                <span className="sr-only">, {SR_STATUS[status]}</span>
+              )}
             </button>
           );
         })}

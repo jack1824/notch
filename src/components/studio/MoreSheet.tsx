@@ -5,15 +5,18 @@ import { usePathname } from "next/navigation";
 import type { ReactElement } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Sheet, SheetClose } from "@/components/ui/Sheet";
+import { cx } from "@/lib/cx";
 import type { StudioUserView } from "@/lib/data/studio";
-import { activeNavKey, MOBILE_TABS, STUDIO_NAV, TOOLS_NAV, type StudioNavItem } from "@/lib/studio-nav";
-import { navItemClasses } from "./navStyles";
+import { activeNavKey, mobileNavKeys, MORE_STUDIO_NAV, navLabel, sidebarToolGroups } from "@/lib/studio-nav";
+import { NAV_GROUP_LABEL, navItemClasses } from "./navStyles";
 import { useNavHref } from "./useNavHref";
 
 // The phone tab bar's "More" (docs/SCREENS.md §3, Mobile): the Studio items that have no tab
-// (Someday, Calendar, Opportunities, Material library, Collaborators), the Tools group and
-// the portfolio link, as 48px rows with the sidebar's active style. A bottom sheet; every
-// row closes it as it navigates.
+// (Someday, Calendar, Opportunities, and Material library and Collaborators, which left the
+// sidebar in v2), then the tools for the student's discipline in the sidebar's groups
+// ("Textile tools" or "Fashion design tools", then "Shared tools"), and the portfolio link,
+// as 48px rows with the sidebar's active style. The discipline and year sit under the title,
+// as under the sidebar's logo. A bottom sheet; every row closes it as it navigates.
 
 export interface MoreSheetProps {
   user: StudioUserView;
@@ -21,29 +24,36 @@ export interface MoreSheetProps {
   trigger: ReactElement;
 }
 
-const REST = STUDIO_NAV.filter((item) => !MOBILE_TABS.includes(item.key));
-const TOOLS_LABEL_ID = "studio-more-tools";
-
 export function MoreSheet({ user, trigger }: MoreSheetProps) {
-  const active = activeNavKey(usePathname());
+  const pathname = usePathname();
   const hrefFor = useNavHref();
+  const groups = sidebarToolGroups(user.discipline);
+  // Marked as in the tab bar: the most specific of the tabs and the sheet's rows.
+  const active = activeNavKey(pathname, mobileNavKeys(user.discipline));
 
   return (
-    <Sheet title="More" trigger={trigger}>
+    <Sheet title="More" description={user.disciplineLine} trigger={trigger}>
       <nav aria-label="More Studio sections" className="flex flex-col gap-1">
         <ul className="flex flex-col gap-1">
-          {REST.map((item) => (
-            <MoreRow key={item.key} item={item} href={hrefFor(item)} active={active === item.key} />
+          {MORE_STUDIO_NAV.map((item) => (
+            <MoreRow key={item.key} label={item.label} href={item.href} active={active === item.key} />
           ))}
         </ul>
-        <span id={TOOLS_LABEL_ID} className="px-3 pt-4 pb-1.5 text-13 text-chalk">
-          Tools
-        </span>
-        <ul aria-labelledby={TOOLS_LABEL_ID} className="flex flex-col gap-1">
-          {TOOLS_NAV.map((item) => (
-            <MoreRow key={item.key} item={item} href={hrefFor(item)} active={active === item.key} />
-          ))}
-        </ul>
+        {groups.map((group) => {
+          const labelId = `studio-more-${group.key}`;
+          return (
+            <div key={group.key} className="flex flex-col gap-1">
+              <span id={labelId} className={cx(NAV_GROUP_LABEL, "pt-4 pb-1.5")}>
+                {group.label}
+              </span>
+              <ul aria-labelledby={labelId} className="flex flex-col gap-1">
+                {group.tools.map((id) => (
+                  <MoreRow key={id} label={navLabel(id)} href={hrefFor(id)} active={active === id} />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </nav>
       <div className="border-t border-line pt-3">
         <SheetClose asChild>
@@ -60,12 +70,12 @@ export function MoreSheet({ user, trigger }: MoreSheetProps) {
   );
 }
 
-function MoreRow({ item, href, active }: { item: StudioNavItem; href: string; active: boolean }) {
+function MoreRow({ label, href, active }: { label: string; href: string; active: boolean }) {
   return (
     <li>
       <SheetClose asChild>
         <Link href={href} aria-current={active ? "page" : undefined} className={navItemClasses({ active, row: "sheet" })}>
-          {item.label}
+          {label}
         </Link>
       </SheetClose>
     </li>

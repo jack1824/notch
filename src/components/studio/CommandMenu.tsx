@@ -6,13 +6,24 @@ import { Command, defaultFilter } from "cmdk";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StudioProjectRef, StudioUserView } from "@/lib/data/studio";
-import { STUDIO_NAV, TOOLS_NAV, type StudioNavItem } from "@/lib/studio-nav";
-import { useStudioAccent } from "./StudioAccent";
+import {
+  isComingSoon,
+  isToolId,
+  navLabel,
+  reachableToolGroups,
+  REEL_GENERATOR,
+  STUDIO_NAV,
+  type StudioNavKey,
+} from "@/lib/studio-nav";
+import { TOOLS } from "@/lib/tools";
 import { useCapture, useCommandMenu } from "./StudioUI";
-import { useNavHref } from "./useNavHref";
+import { useNavHref, useNavProject } from "./useNavHref";
 
 // The command menu (docs/SCREENS.md §3): Ctrl K or Cmd K anywhere in the Studio, the Today
-// command bar or the phone top bar's search button open it. Go to any Studio page or tool,
+// command bar or the phone top bar's search button open it. Go to any Studio page (Material
+// library and Collaborators too, which left the sidebar in v2) or any tool the student can
+// reach, in the sidebar's groups for their discipline ("Textile tools" or "Fashion design
+// tools", with the tools their stages offer, then "Shared tools" with the reel generator);
 // open a project, start a new one, capture a reference, or search the Swatchbook for what
 // was typed. A Radix Dialog (focus trap, Escape) around cmdk's Command, which moves with the
 // arrow keys. It has no Dialog.Trigger (three openers and a shortcut), so it returns focus
@@ -151,7 +162,7 @@ const ANNOUNCE_DELAY = 600;
 function CommandPanel({ projects, user, onNavigate, onCapture }: CommandPanelProps) {
   const router = useRouter();
   const hrefFor = useNavHref();
-  const { activeProject } = useStudioAccent();
+  const navProject = useNavProject();
   const [search, setSearch] = useState("");
   const query = search.trim();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -162,21 +173,31 @@ function CommandPanel({ projects, user, onNavigate, onCapture }: CommandPanelPro
     router.push(href);
   }
 
-  const packTitle = activeProject?.title ?? projects[0]?.title;
-
-  function navEntry(item: StudioNavItem): Entry {
+  /** A page or tool. The hint says it is not built yet, or which project a project's tool opens. */
+  function navEntry(key: StudioNavKey, keywords: string[]): Entry {
+    const label = navLabel(key);
+    const perProject = isToolId(key) && TOOLS[key].perProject;
     return {
-      value: item.label,
-      keywords: ["go to", "open", "page"],
-      onSelect: () => go(hrefFor(item)),
-      hint: item.soon ? "Coming soon" : item.key === "techpack" ? packTitle : undefined,
-      children: item.label,
+      value: label,
+      keywords: ["go to", "open", ...keywords],
+      onSelect: () => go(hrefFor(key)),
+      hint: isComingSoon(key) ? "Coming soon" : perProject ? navProject?.title : undefined,
+      children: label,
     };
   }
 
+  const toolGroups = reachableToolGroups(user.discipline);
   const sections = matchSections(
     [
-      { heading: "Go to", entries: [...STUDIO_NAV, ...TOOLS_NAV].map(navEntry) },
+      { heading: "Go to", entries: STUDIO_NAV.map((item) => navEntry(item.key, ["page"])) },
+      ...toolGroups.map((group, index) => ({
+        heading: group.label,
+        entries: [
+          ...group.tools.map((id) => navEntry(id, ["tool"])),
+          // The reel generator left the sidebar; it is found here, with the shared tools.
+          ...(index === toolGroups.length - 1 ? [navEntry(REEL_GENERATOR.key, ["tool"])] : []),
+        ],
+      })),
       {
         heading: "Projects",
         entries: projects.map((project) => ({

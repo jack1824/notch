@@ -14,10 +14,19 @@ Updated 2026-09-30.
   `/dev/components`, `/dev/motion` (404 in production unless NOTCH_DEV_PAGES=1).
 - **M3: done** (the Studio and tools on mock data: /studio, /studio/swatchbook,
   /studio/workbench, /studio/front-row, the three tools; ?empty=1 shows empty states).
-- **In progress:** the landing page (M2's reopened task). **Next:** B0 (branch-aware stages,
-  the persona swap and the v2 sidebar), then L0 (the local store behind every Studio edit),
-  then M5–M8 for real on the local store, then N1–N6. Login, auth and Supabase (M4) wait,
-  by the user's call (docs/BUILD_PLAN.md, the order note). Pattern that worked:
+- **Stopped here 2026-09-30 at the user's request** (commit c61653b):
+  - Landing page (M2's reopened task): built from docs/mockups/landing.html and pushed.
+    Still to do: the side-by-side fidelity and motion reviews, and five open accessibility
+    findings (focus after smooth-scroll anchors; tags and assistant cards hidden from screen
+    readers until scrolled; the scroll hint loops; per-scheme theme-color; the AI-log mark's
+    hard-coded tape color). The finishing workflow script is notch-landing-finish-*.js.
+  - B0: the groundwork (templates, flexible stages, personas, data layers) is done and pushed;
+    the screens (v2 sidebar, coming-soon tool pages, onboarding at /onboarding, /dev/persona,
+    8 and 9 stage layouts) are committed but not reviewed, and the stages-ui part was cut off
+    mid-way. Then tick B0.
+  - Next after that: L0 (src/lib/store is written and tested but not wired), then M5–M8 on
+    the local store, then N1–N6. Login, auth and Supabase (M4) wait, by the user's call
+    (docs/BUILD_PLAN.md, the order note). Pattern that worked:
   read the mockups, put shared data and helpers in place first, build in parallel with each
   builder owning its files (exact mockup references in every prompt), check in the browser,
   run a review with a skeptical verifier per finding, fix by area, commit, tick, push to

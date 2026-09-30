@@ -2,9 +2,11 @@ import { DarkPanel } from "@/components/ui/DarkPanel";
 import { cx } from "@/lib/cx";
 import type { TodayView } from "@/lib/data/studio";
 import { InsightAction } from "./InsightAction";
+import { ShareLinkAction } from "./ShareLinkAction";
 
 // The Front Row card on Today (Studio.dc.html:60-72): the one insight that matters most,
-// in serif on night, one action, and up to two lines from this week under a divider.
+// in serif on night, one action, and up to two lines from this week under a divider. Before
+// anyone has looked, the insight is the "share your link" line and its action copies the link.
 
 export interface FrontRowCardProps {
   insight: TodayView["insight"];
@@ -59,8 +61,12 @@ export function FrontRowCard({
           />
         </>
       ) : (
-        // Nothing to say yet (docs/DATA_MODEL.md, insight rule 4).
-        <p className="font-serif text-30 leading-[1.12]">Share your portfolio link to start seeing who looks.</p>
+        // Nothing to say yet (docs/DATA_MODEL.md, insight rule 4), with the one action that
+        // changes that. "This week" is left out above until there is something in it.
+        <>
+          <p className="font-serif text-30 leading-[1.12]">Share your portfolio link to start seeing who looks.</p>
+          <ShareLinkAction portfolioHref={portfolioHref} />
+        </>
       )}
     </DarkPanel>
   );

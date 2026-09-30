@@ -69,8 +69,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/studio">) 
               className="min-w-0 lg:flex-[1.45]"
               footer={
                 <div className="flex flex-col gap-4 sm:flex-row">
-                  <MiniList title="Someday" lines={today.someday} />
-                  <MiniList title="Opportunities for you" lines={today.opportunities} />
+                  <MiniList
+                    title="Someday"
+                    lines={today.someday}
+                    empty="Ideas you save for later show here."
+                  />
+                  <MiniList
+                    title="Opportunities for you"
+                    lines={today.opportunities}
+                    empty="Internships and paid briefs show here."
+                  />
                 </div>
               }
             >
@@ -94,18 +102,25 @@ export default async function TodayPage({ searchParams }: PageProps<"/studio">) 
   );
 }
 
-/** Someday and Opportunities under the saves (Studio.dc.html:90-100). */
-function MiniList({ title, lines }: { title: string; lines: string[] }) {
+/**
+ * Someday and Opportunities under the saves (Studio.dc.html:90-100). An empty list says in
+ * one line what will show up there, so its heading never stands alone.
+ */
+function MiniList({ title, lines, empty }: { title: string; lines: string[]; empty: string }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <h3 className="text-16 leading-[1.3] font-semibold">{title}</h3>
-      <ul className="flex flex-col gap-1.5">
-        {lines.map((line) => (
-          <li key={line} className="text-14 text-ink-2">
-            {line}
-          </li>
-        ))}
-      </ul>
+      {lines.length > 0 ? (
+        <ul className="flex flex-col gap-1.5">
+          {lines.map((line) => (
+            <li key={line} className="text-14 text-ink-2">
+              {line}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-14 text-ink-2">{empty}</p>
+      )}
     </div>
   );
 }

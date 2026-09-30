@@ -16,10 +16,13 @@ export interface ChapterProps extends Omit<ComponentProps<"section">, "children"
 
 // Every chapter is one section, padded rather than spaced with margins, so the chapters
 // touch and ChapterNav's scroll tracking always has exactly one of them under its line.
-// scroll-mt clears the sticky ChapterNav: 36px chips + 2 x 16px on phones; from 768px a 1px
-// rule, 16 + 15 (mono 12) + 4 + 20 (15px label) + 16, and a 1px rule (Portfolio.dc.html:51).
-// Below 1024 the labels are 14px and the nav 71px, so 2px of the section's top padding shows.
-const section = "scroll-mt-[68px] px-5 outline-none md:scroll-mt-[73px] md:px-20";
+// scroll-mt clears the sticky ChapterNav: its measured height (--chapter-nav-height, which
+// ChapterNav keeps on the wrapper they share), since two-line labels and the tablet chips of
+// a long project change it. Until that is measured: 36px chips + 2 x 16px on phones; from
+// 768px a 1px rule, 16 + 15 (mono 12) + 4 + 20 (15px label) + 16, and a 1px rule
+// (Portfolio.dc.html:51).
+const section =
+  "scroll-mt-[var(--chapter-nav-height,68px)] px-5 outline-none md:scroll-mt-[var(--chapter-nav-height,73px)] md:px-20";
 
 // Chapter headings: serif 40 (1.05) as in Portfolio.dc.html:63 and :91; 28 on phones, under
 // the 30px project title.

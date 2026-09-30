@@ -5,14 +5,16 @@ import { usePathname } from "next/navigation";
 import { ChartLine, Ellipsis, House, Scissors, SwatchBook, type LucideIcon } from "lucide-react";
 import { cx } from "@/lib/cx";
 import type { StudioUserView } from "@/lib/data/studio";
-import { activeNavKey, MOBILE_TABS, STUDIO_NAV, type StudioNavKey } from "@/lib/studio-nav";
+import { activeNavKey, MOBILE_TABS, mobileNavKeys, STUDIO_NAV, type StudioNavKey } from "@/lib/studio-nav";
 import { MoreSheet } from "./MoreSheet";
 
 // The phone tab bar (docs/SCREENS.md §3, Mobile): below lg the sidebar becomes Today,
 // Swatchbook, Workbench, Front Row and More. The active tab is ink at 600 with a 2px bar in
-// the Studio accent along its top edge. "More" opens a sheet with everything else; it looks
-// active while one of those pages is open. Fixed to the bottom edge, clear of the home
-// indicator (safe area); the layout pads <main> so it never covers content.
+// the Studio accent along its top edge. "More" opens a sheet with everything else (the other
+// Studio items and the student's tools); it looks active while one of those pages is open.
+// A page neither lists (a tool reached from a stage) marks the tab it belongs under, such as
+// Workbench for a project's tools. Fixed to the bottom edge, clear of the home indicator (safe
+// area); the layout pads <main> so it never covers content.
 
 const ICONS: Partial<Record<StudioNavKey, LucideIcon>> = {
   today: House,
@@ -33,7 +35,7 @@ export interface BottomTabBarProps {
 }
 
 export function BottomTabBar({ user, className }: BottomTabBarProps) {
-  const active = activeNavKey(usePathname());
+  const active = activeNavKey(usePathname(), mobileNavKeys(user.discipline));
   const moreActive = active !== null && !MOBILE_TABS.includes(active);
 
   return (

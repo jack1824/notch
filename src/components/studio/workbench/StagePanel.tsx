@@ -66,7 +66,13 @@ export function StagePanel({
           <span id={neededId} className="text-13 text-ink-2">
             Still needed
           </span>
-          {live.checklist.length > 0 ? (
+          {status === "skipped" ? (
+            // A skipped stage counts for nothing, so it has nothing to tick or finish
+            // (docs/BRANCH_AI_PLAN.md §3).
+            <p className="text-14 text-ink-2">
+              This stage is skipped, so it is left out of your progress and your portfolio page.
+            </p>
+          ) : live.checklist.length > 0 ? (
             live.checklist.map((item, index) => (
               <Checkbox
                 key={`${index}-${item.label}`}
@@ -82,9 +88,11 @@ export function StagePanel({
               {live.done ? "Nothing left for this stage." : "Nothing listed for this stage yet."}
             </p>
           )}
-          <Button variant="outline" size="sm" onClick={onToggleDone} className="mt-1.5 self-start">
-            {live.done ? "Mark as not done" : "Mark stage done"}
-          </Button>
+          {status === "skipped" ? null : (
+            <Button variant="outline" size="sm" onClick={onToggleDone} className="mt-1.5 self-start">
+              {live.done ? "Mark as not done" : "Mark stage done"}
+            </Button>
+          )}
         </div>
       </div>
 
