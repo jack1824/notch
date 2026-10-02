@@ -26,7 +26,9 @@ Updated 2026-10-02 (L0 done).
   at once and keep it over the props while it saves (the Workbench's `usePendingChanges`);
   never await an action inside a transition (it holds back navigation). `/dev` resets the store.
 - **Next: M5–M8 on the local store**, then N1–N6. Login, auth and Supabase (M4) wait, by the
-  user's call (docs/BUILD_PLAN.md, the order note). Pattern that worked:
+  user's call (docs/BUILD_PLAN.md, the order note). Public pages show no picture credits (the
+  user's call, 2026-10-02: students collect many references); an item's source link stays
+  private in the Swatchbook. Pattern that worked:
   read the mockups, put shared data and helpers in place first, build in parallel with each
   builder owning its files (exact mockup references in every prompt), check in the browser,
   run a review with a skeptical verifier per finding, fix by area, commit, tick, push to
@@ -97,12 +99,13 @@ before starting work, and tick off tasks there when they are done.
 - `vitest` (dev only) for unit tests of pure helpers in `src/lib`
 - Node 22+ (`engines` in package.json)
 - Deploy on Vercel
-- From N3 (docs/BRANCH_AI_PLAN.md §7): the Claude API from server routes only
-  (`src/app/api/ai/<capability>/route.ts`). Env: `ANTHROPIC_API_KEY` (server only, never
-  `NEXT_PUBLIC_`), `ANTHROPIC_MODEL` (the model id; never hardcode one, check Anthropic's
-  current docs when N3 starts), `AI_MONTHLY_FREE_ACTIONS` (per-student monthly allowance,
-  set after cost testing). An Anthropic SDK package is not in this list yet: ask before
-  adding it.
+- From N3 (docs/BRANCH_AI_PLAN.md §7): AI from server routes only
+  (`src/app/api/ai/<capability>/route.ts`), on **Google Gemini, Groq or NVIDIA** hosted models,
+  not Anthropic (the user's call, 2026-10-02: cost). The provider and model are researched
+  before building (scratchpad research, then the decision recorded in BRANCH_AI_PLAN §7) and
+  chosen per capability from env vars: provider keys server only (never `NEXT_PUBLIC_`), model
+  ids never hardcoded, `AI_MONTHLY_FREE_ACTIONS` (per-student monthly allowance, set after
+  cost testing). REST with fetch; no SDK package unless the research shows one is needed.
 
 ## Commands
 

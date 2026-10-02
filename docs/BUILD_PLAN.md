@@ -247,8 +247,8 @@ preflight, Range Planner, Brief Decoder, Mock Jury and the AI log.
 
 ### N3: AI assistant v1 (3 weeks)
 
-- [ ] AI server routes, model from env (`ANTHROPIC_MODEL`, checked against Anthropic's
-  current docs), quotas, caching, rate limits
+- [ ] AI server routes on Gemini, Groq or NVIDIA (researched first; provider and model per
+  capability from env, never hardcoded), quotas, caching, rate limits
 - [ ] `ai_actions` log, AI log tab, "How AI was used" on the portfolio
 - [ ] brief_decoder, research_partner (with sources and themes), writing, mock_jury
 

@@ -222,9 +222,11 @@ Fabric sample file, A3 jury board, A2 display board, A4 portfolio, tech pack (A4
 6. Output structured JSON matching the capability's schema so the UI can render it.
 
 ### 7.2 Capabilities
-All run from server routes `src/app/api/ai/<capability>/route.ts` using the Claude API.
-The model id comes from env `ANTHROPIC_MODEL` (check Anthropic's docs for the current
-recommended model; do not hardcode). Vision input is used where images are involved.
+All run from server routes `src/app/api/ai/<capability>/route.ts`. Provider (changed
+2026-10-02, the user's call: Anthropic is too costly for now): Google Gemini, Groq or NVIDIA
+hosted models, compared by research before N3 is built and recorded here; the provider and
+model per capability come from env vars (never hardcoded). Vision input is used where
+images are involved.
 
 | Capability | Stage | Input | Output | Notes |
 |---|---|---|---|---|
