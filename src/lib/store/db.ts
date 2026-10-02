@@ -32,13 +32,30 @@ function seed(): StoreFile {
 
 let cache: { mtimeMs: number; data: StoreFile } | null = null;
 
+let tempCount = 0;
+
 async function writeFileAtomic(data: StoreFile): Promise<void> {
   await mkdir(ROOT, { recursive: true });
-  const temp = `${FILE}.${process.pid}.${Date.now()}.tmp`;
+  // Unique per write: two writes in the same millisecond must not share a temporary file.
+  const temp = `${FILE}.${process.pid}.${Date.now()}.${tempCount++}.tmp`;
   await writeFile(temp, JSON.stringify(data), "utf8");
   await rename(temp, FILE);
   const { mtimeMs } = await stat(FILE);
   cache = { mtimeMs, data };
+}
+
+let seeding: Promise<StoreFile> | null = null;
+
+/** Writes the seed as the store: once, however many requests find it missing at the same time. */
+function reseed(): Promise<StoreFile> {
+  seeding ??= (async () => {
+    const fresh = seed();
+    await writeFileAtomic(fresh);
+    return fresh;
+  })().finally(() => {
+    seeding = null;
+  });
+  return seeding;
 }
 
 async function load(): Promise<StoreFile> {
@@ -46,9 +63,7 @@ async function load(): Promise<StoreFile> {
   try {
     ({ mtimeMs } = await stat(FILE));
   } catch {
-    const fresh = seed();
-    await writeFileAtomic(fresh);
-    return fresh;
+    return reseed();
   }
   if (cache && cache.mtimeMs === mtimeMs && cache.data.version === SEED_VERSION) {
     return cache.data;
@@ -56,9 +71,7 @@ async function load(): Promise<StoreFile> {
   const data = JSON.parse(await readFile(FILE, "utf8")) as StoreFile;
   if (data.version !== SEED_VERSION) {
     // The seed changed shape (a new column, a new table): start again from it.
-    const fresh = seed();
-    await writeFileAtomic(fresh);
-    return fresh;
+    return reseed();
   }
   cache = { mtimeMs, data };
   return data;
