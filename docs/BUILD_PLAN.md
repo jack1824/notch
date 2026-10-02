@@ -174,19 +174,32 @@ the public page, and the Supabase migrations and buckets in M4.
 
 ## M5: Swatchbook for real (on the local store until M4)
 
-- [ ] Migrations: `items` + RLS, `items` storage bucket
-- [ ] Alt text for pictures: an `alt_text` column on `items` (text null; add it to
+- [ ] Migrations: `items` + RLS, `items` storage bucket (M4; the local store migrates in place
+  meanwhile: step 2 added `alt_text`)
+- [x] Alt text for pictures: an `alt_text` column on `items` (text null; add it to
   `docs/DATA_MODEL.md`, `src/lib/types.ts` and the mock items), written where the title is
   edited. Public pages name a picture by its alt text, then its title (`chaptersOf` in
   `src/lib/data/public.ts`); a picture with neither stays decorative
 - [x] Upload (drag and drop, capture sheet) to storage (the local store's uploads from L0; the
   `items` bucket in M4)
-- [ ] Client-side palette extraction + naming (`src/lib/palette.ts`), saved to the item
+- [x] Client-side palette extraction + naming (`src/lib/palette.ts`, `palette-extract.ts`,
+  `image-prep.ts`), saved to the item; pictures saved on the server get theirs from a fill-in
+  pass in the browser
 - [x] Grid and cutting table read real items; cutting table positions persist (local store, L0)
-- [ ] Color and tag filters on real data
-- [ ] PWA manifest + service worker (`@serwist/next`) + `/share-target` saving to the Swatchbook
+- [x] Color and tag filters on real data (palettes and "Looks similar" work by color name)
+- [x] Installable app + `/share-target` saving to the Swatchbook: a manifest and icons
+  (`src/app/app.webmanifest`, `src/app/app-icon`), POST `/share-target/receive` saving before
+  the share page opens. No service worker and no Serwist (removed 2026-10-02: Chrome installs
+  and receives shares without one; Serwist did not build with Turbopack)
+- [x] Link capture (added 2026-10-02, the user's question): paste or share a Pinterest pin,
+  an Instagram post (public) or any page, and the server saves its picture with the source kept
+  privately (`src/lib/link-preview.ts`, SSRF protected); otherwise a link with "Add the picture"
 
 **Accept:** on an Android phone, sharing an image from the gallery or Instagram saves it to the Swatchbook with a named palette.
+Built and checked 2026-10-03 on the desktop (curl, Chrome's installability check, headless
+Chrome at 1440 and 390): three builders and a foundation, each checked by a skeptic, every
+finding fixed. Still to do for acceptance: install and share on a real Android phone (Chrome
+remote debugging port forwarding to localhost:3000).
 
 ## M6: Workbench and publish (on the local store until M4)
 
@@ -207,8 +220,9 @@ the public page, and the Supabase migrations and buckets in M4.
 
 - [ ] Portfolio generator: template saved per project and used by the public page
 - [ ] Background removal in a Web Worker with per-image progress
-- [ ] PDF export of a project (`@react-pdf/renderer`) and of a tech pack
-- [ ] Motion ad: Depth Anything in a Web Worker, three.js displacement, 4 camera paths, `MediaRecorder` export, saved to `generated_assets`
+- [x] PDF export of a project (`@react-pdf/renderer`) and of a tech pack (drawn in the
+  browser, `src/lib/pdf`; OFL fonts with Indian-script fallbacks in `public/fonts/pdf`)
+- [x] Motion ad: Depth Anything in a Web Worker, three.js displacement, 4 camera paths, `MediaRecorder` export, saved to `generated_assets` (`src/lib/depth`, `src/lib/motion`; still to check: the recorded MP4 on a real Instagram upload)
 - [ ] "Made from this project" list reads real assets
 
 **Accept:** a garment photo becomes a 10 second 9:16 video that plays on Instagram, made entirely in the browser.

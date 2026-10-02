@@ -25,7 +25,16 @@ Updated 2026-10-02 (L0 done).
   `src/lib/store/edits.ts`; shared save messages in `src/lib/saving.ts`). Screens show a change
   at once and keep it over the props while it saves (the Workbench's `usePendingChanges`);
   never await an action inside a transition (it holds back navigation). `/dev` resets the store.
-- **Next: M5–M8 on the local store**, then N1–N6. Login, auth and Supabase (M4) wait, by the
+- **M5: built** (2026-10-03; acceptance on a real Android phone still to do): named palettes,
+  link capture (Pinterest, Instagram where public, any page) with SSRF-safe fetching, alt text
+  and the Swatchbook details editor, the installable app and share target (no service worker).
+- **M7: PDF export and the motion ad built** (2026-10-03); background removal and "template
+  used by the public page" are still open.
+- **Toolkit engines** (src/lib/{repeat,preflight,print,weave,colorway,samples,crafts,range,fit,
+  materials}) and the **AI foundation** (src/lib/ai) are built and tested; their screens, the
+  live Assistant and the research agent are being built next.
+- **Next: the toolkit screens, the live Assistant and the research agent on the local store**,
+  then the rest of M6–M8 and N1–N6. Login, auth and Supabase (M4) wait, by the
   user's call (docs/BUILD_PLAN.md, the order note). Public pages show no picture credits (the
   user's call, 2026-10-02: students collect many references); an item's source link stays
   private in the Swatchbook. Pattern that worked:
@@ -43,8 +52,7 @@ Updated 2026-10-02 (L0 done).
   M2 left out links with nowhere to go: "See all work" (no graduate show index), "See
   pricing" (no pricing page), footer "Privacy" (no privacy page). "Start hiring" in the brand
   band is left out too until a brand path exists (/login is the student Studio).
-- **Known for later:** `@serwist/next` does not build with Turbopack (sort out in M5; it also
-  pins a `browserslist` with a high npm audit advisory). `@imgly/background-removal` is AGPL:
+- **Known for later:** `@imgly/background-removal` is AGPL:
   fine for the prototype, needs a license before brands pay. Validate student colors at the
   data boundary in M4 (a malformed hex throws while rendering). The motion-ad option pills
   (MotionAd.dc.html:108-109) need a larger Chip or pill variant in M3.
@@ -126,7 +134,7 @@ npx supabase db reset
 ## Folder structure
 
 This is the target layout. Files appear in the milestone that needs them (for example
-`palette.ts` in M5, `depth.ts` in M7, `supabase/migrations/` from M4). `components/dev/` holds
+`palette.ts` in M5, `depth/` in M7, `supabase/migrations/` from M4). `components/dev/` holds
 temporary M0 scaffolding (placeholder pages, route index) and goes as real screens land.
 
 ```
@@ -146,7 +154,12 @@ src/
       tools/portfolio-generator/page.tsx
       tools/motion-ad/page.tsx
       tools/tech-pack/[projectId]/page.tsx
-    share-target/page.tsx           PWA share sheet capture
+    share-target/page.tsx           the share page (items saved before it opens)
+    share-target/receive/route.ts   POST from the phone's share sheet (manifest share_target)
+    app.webmanifest/route.ts        the manifest, linked from the Studio and the share page only
+    app-icon/[file]/route.tsx       app icons (ImageResponse)
+    api/files/[...path]/route.ts    the local store's uploaded files (images and videos)
+    api/ai/<capability>/route.ts    the AI assistant (N3)
     login/page.tsx
   components/
     ui/          Button, Chip, Panel, Tape, Ruler, SpecLabel, Swatch, GarmentPlaceholder...
@@ -161,8 +174,15 @@ src/
     constants.ts the 7 stages, username rules, reserved usernames
     progress.ts  project progress for the Tape
     gsap/        index.ts (core, Notch ease, defaults) + one file per plugin
-    palette.ts   color extraction and naming
-    depth.ts     depth estimation for the motion ad
+    store/       the local store until M4: db.ts, migrations.ts, seed.ts, tables.ts, edits*.ts, student.ts
+    data/        view builders per screen (pure functions over the tables)
+    palette.ts, palette-extract.ts, image-prep.ts   color extraction (browser) and naming
+    link-preview.ts  server fetch of a link's picture (SSRF protected)
+    pwa.ts, share.ts the manifest and the share form
+    pdf/         the project and tech pack PDFs (browser)
+    depth/, motion/  Depth Anything worker and the motion ad's camera paths and video
+    ai/          the AI assistant: config, providers, run, capabilities, sources, eval
+    repeat/ preflight/ print/ weave/ colorway/ samples/ crafts/ range/ fit/ materials/   toolkit engines
   styles/tokens.css
 supabase/migrations/
 docs/

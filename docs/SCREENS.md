@@ -81,9 +81,11 @@ placeholders or come from real data; never invent facts.
 - **Filter row:** color dots (built from the palettes of all saved items, clustered to about 7 colors), tag chips, count text ("214 saved | 38 match").
 - **Grid view:** masonry of SwatchCards.
 - **Cutting table view:** dotted canvas; cards are freely positioned (store `x`, `y`, `rotation` per item), draggable with dnd-kit, slight random rotation on first placement; sticky notes; zoom controls. Positions persist.
-- **Selecting a card** opens the right panel (340px): large image, title, source, tags, extracted palette (4 chips with names), "Add to project" select, "Looks similar" row (for now: items sharing the most palette colors).
+- **Selecting a card** opens the right panel (340px): large image, title, source (a link to the original page when the item came from one; private, never shown publicly), the student's note, tags, extracted palette (4 chips with names), "Add to project" select, "Looks similar" row (items sharing the most palette color names).
+- **Item details:** a pencil beside the title opens Title, "Describe the picture" (the alt text public pages use) and Note, with "Save details" and "Cancel"; Escape cancels the edit, also inside the detail sheet below xl.
 - **Drag a card onto a Workbench project** in the sidebar to add it to that project (drop target highlights).
-- **Upload:** drag files onto the page, or the capture button. On upload: store image, extract palette client-side with `node-vibrant`, name colors (see `src/lib/palette.ts`), create the item.
+- **Upload:** drag files onto the page, or the capture button. On upload: store image, extract palette client-side with `node-vibrant`, name colors (see `src/lib/palette.ts`), create the item. Pictures saved on the server (shares, links) get their palette from a quiet fill-in pass when the Swatchbook opens.
+- **Links:** the capture sheet's "Paste a link" saves the page's picture when the server can get it (Pinterest pins, public Instagram posts, most pages), with the source kept privately; otherwise the link is saved with "Add the picture".
 - **Privacy:** every item is private. No sharing UI.
 - **Empty state:** dotted canvas with "Save your first reference. Drop images here, or share from Instagram on your phone."
 
@@ -149,11 +151,11 @@ placeholders or come from real data; never invent facts.
 
 ## 11. Save to Notch (share target)
 
-- **Route:** `/share-target` · **Mockup:** `MobileCapture.dc.html`
-- Registered as a PWA Web Share Target (`manifest.json` `share_target`, POST, multipart, accepts images and URLs). Appears in Android's share sheet as "Notch".
-- Bottom sheet over a dimmed background: "Save to Notch", image preview, "Tagged for you" chips (palette color names for now), "Save to" radio list (Swatchbook only, each active project, Someday), optional note, "Save".
-- After saving: confirmation "Saved to Swatchbook" and return to the previous app when possible.
-- Requires login; if logged out, keep the shared file in IndexedDB, send to `/login`, then resume.
+- **Route:** `/share-target` (the page) and POST `/share-target/receive` (the share sheet's target) · **Mockup:** `MobileCapture.dc.html`
+- Registered as a Web Share Target in the app manifest (`/app.webmanifest`, linked from the Studio and this page only; POST, multipart, accepts images, text and URLs). Appears in Android's share sheet as "Notch" once the app is installed from Chrome. No service worker.
+- The receive route saves first (each image, a link with its picture fetched on the server, or plain text as a note) and then opens the page with the saved items, so closing the page never loses a share. A link without a picture is kept with "Add the picture"; a picture refused (type or size) says why and keeps the link.
+- The page is the mockup's bottom sheet over a night page: the saved items, "Tagged for you" (the palette read in the browser), "Save to" (Swatchbook only, each active project, Someday), an optional note, and "Done" (files it, adds the note, closes the page when the browser allows, else opens the Swatchbook on it). States: nothing shared, saving errors by code, saved.
+- Login arrives in M4: until then the share is saved for the development persona. From M4, a logged-out share keeps the file, sends the student to `/login`, then resumes.
 
 ## 12. Login
 
