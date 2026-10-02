@@ -8,6 +8,33 @@ Write each table as a migration in `supabase/migrations/`. Generate TypeScript t
 `npx supabase gen types typescript --local > src/lib/database.types.ts` and build
 app-level types in `src/lib/types.ts` on top of them.
 
+## The local store (L0, until M4)
+
+Until Supabase arrives (docs/BUILD_PLAN.md, the order note), the same tables live in one JSON
+file on the student's own machine, so every feature is built for real first:
+
+- `.data/notch.json` (gitignored) holds the core tables below (`profiles` to
+  `calendar_entries`; the N1–N6 tables join in their milestones) as arrays of rows, keyed by
+  table name (`src/lib/store/tables.ts`). It starts from the mock data (`src/lib/store/seed.ts`) and
+  is rebuilt from it when `SEED_VERSION` changes; bump the version whenever the mock data
+  changes shape. `NOTCH_DATA_DIR` moves it.
+- Uploaded files go to `.data/uploads/{owner_id}/{item_id}.{ext}`, the same path an item's
+  `storage_path` takes in the `items` bucket, and are served from
+  `/api/files/{owner_id}/{item_id}.{ext}` (`src/lib/files.ts`, `fileHref`). Images only:
+  JPEG, PNG, WebP, GIF and AVIF, up to 15 MB.
+- Reads go through `readTables()`; the data layers (`src/lib/data/`) build each page's view
+  from the tables with pure functions, tested on the seed.
+- Every change is a pure function in `src/lib/store/edits.ts` that edits a copy of the tables,
+  checks the rows belong to the signed-in student and keeps the rules RLS will keep (a slug
+  unique per owner, publishing needs a brief and a final look). The server actions in
+  `src/app/studio/actions.ts` validate their input, run one edit through `writeTables()`
+  (queued, written atomically) and revalidate the pages.
+- The signed-in student is a development persona (the `notch-persona` cookie, switched on
+  `/dev`). `/dev` also resets the store to the seed.
+
+M4 moves these tables to Supabase migrations with the same columns, swaps `readTables()` and
+the edits for queries, and moves the files to the storage buckets below.
+
 ## Tables
 
 ### `profiles`

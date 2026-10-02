@@ -4,13 +4,13 @@
 
 ## Current status
 
-Updated 2026-10-02.
+Updated 2026-10-02 (L0 done).
 
 - **M0, M1 and M2: done**, including M2's reopened homepage task: the approved landing page
   (docs/LANDING.md, docs/mockups/landing.html) replaces the Main.dc.html homepage.
   `npm run build`, `npm run lint` and `npm test` pass. The public pages (/aditirao,
-  /aditirao/monsoon-reworked-in-khadi, /rheadsouza for the dark theme) run on mock data
-  through `src/lib/data/public.ts`. Development pages: `/dev`,
+  /aditirao/monsoon-reworked-in-khadi, /rheadsouza for the dark theme) read the local store
+  (seeded from the mock data) through `src/lib/data/public.ts`. Development pages: `/dev`,
   `/dev/components`, `/dev/motion` (404 in production unless NOTCH_DEV_PAGES=1).
 - **M3: done** (the Studio and tools on mock data: /studio, /studio/swatchbook,
   /studio/workbench, /studio/front-row, the three tools; ?empty=1 shows empty states).
@@ -19,9 +19,14 @@ Updated 2026-10-02.
 - **B0: done** (2026-10-02): stage templates per discipline, flexible stages, the v2 personas
   (Aditi, Textile design; Kabir, Fashion design; switch at /dev/persona?as=kabirmenon), the
   v2 sidebar with coming-soon tool pages, and /onboarding.
-- **Next: L0** (src/lib/store is written and tested but not wired: the data layers still read
-  the mock arrays), then M5–M8 on the local store, then N1–N6. Login, auth and Supabase (M4)
-  wait, by the user's call (docs/BUILD_PLAN.md, the order note). Pattern that worked:
+- **L0: done** (2026-10-02): the Studio and the public pages read the local store
+  (`.data/notch.json`, docs/DATA_MODEL.md "The local store"), and every Studio edit saves
+  through the server actions in `src/app/studio/actions.ts` (pure edits in
+  `src/lib/store/edits.ts`; shared save messages in `src/lib/saving.ts`). Screens show a change
+  at once and keep it over the props while it saves (the Workbench's `usePendingChanges`);
+  never await an action inside a transition (it holds back navigation). `/dev` resets the store.
+- **Next: M5–M8 on the local store**, then N1–N6. Login, auth and Supabase (M4) wait, by the
+  user's call (docs/BUILD_PLAN.md, the order note). Pattern that worked:
   read the mockups, put shared data and helpers in place first, build in parallel with each
   builder owning its files (exact mockup references in every prompt), check in the browser,
   run a review with a skeptical verifier per finding, fix by area, commit, tick, push to

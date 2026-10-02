@@ -135,13 +135,31 @@ request); the automated checks above stand in for it.
 - [x] `src/lib/store/`: the DATA_MODEL tables in `.data/notch.json` (gitignored), seeded from
   the mock data and rebuilt when the seed version changes; queued atomic writes; uploads in
   `.data/uploads`
-- [ ] The data layer (`src/lib/data/public.ts`, `studio.ts`) reads the store; one signed-in
+- [x] The data layer (`src/lib/data/public.ts`, `studio.ts`) reads the store; one signed-in
   student at a time, chosen with a development persona switch until M4 brings accounts
-- [ ] Server actions for every Studio edit, revalidating the pages that show it
-- [ ] Uploaded files served from `/api/files/...`
-- [ ] `/dev`: switch persona (Aditi, Textile design; Kabir, Fashion design) and reset the store
+- [x] Server actions for every Studio edit, revalidating the pages that show it
+  (`src/app/studio/actions.ts` over the pure edits in `src/lib/store/edits.ts`): new project
+  from the template, rename, checklist, stage done, the brief, uploads to a stage, publish and
+  unpublish, cutting table positions, add to project, captures (image, link, note), tags
+  (Someday), the tech pack (autosave), the generator's template and uploads, and Today's
+  "move it to the top"
+- [x] Uploaded files served from `/api/files/...`
+- [x] `/dev`: switch persona (Aditi, Textile design; Kabir, Fashion design) and reset the store
 
 **Accept:** an edit in the Studio survives a reload and shows on the public pages.
+Checked 2026-10-02: as Kabir, a new project with a brief, a tick, a done stage and an
+uploaded final look survived a fresh load and, once published, showed on /kabirmenon and its
+own page with the stored image; each builder proved its area the same way (Workbench,
+Swatchbook and capture, tech pack, generator, Today). A three-agent review (data and
+security, client state and accessibility, rules and copy) with every finding checked and
+fixed; among them, saves no longer hold back navigation (116 ms with a 4 s save pending, was
+4 s). `npm run build`, lint and 130 unit tests pass.
+
+Along the way L0 makes these later tasks real on the local store (ticked below): M5's
+uploads and table positions, M6's tech pack saving, public pages and Today. What M5–M7 still
+need is listed in each milestone: palette extraction and alt text, editing color and due date,
+text and Swatchbook images in every stage, dropping on the references strip, the template on
+the public page, and the Supabase migrations and buckets in M4.
 
 ## M4: Auth and profiles (deferred until after M8, see the order note above)
 
@@ -160,9 +178,10 @@ request); the automated checks above stand in for it.
   `docs/DATA_MODEL.md`, `src/lib/types.ts` and the mock items), written where the title is
   edited. Public pages name a picture by its alt text, then its title (`chaptersOf` in
   `src/lib/data/public.ts`); a picture with neither stays decorative
-- [ ] Upload (drag and drop, capture sheet) to storage
+- [x] Upload (drag and drop, capture sheet) to storage (the local store's uploads from L0; the
+  `items` bucket in M4)
 - [ ] Client-side palette extraction + naming (`src/lib/palette.ts`), saved to the item
-- [ ] Grid and cutting table read real items; cutting table positions persist
+- [x] Grid and cutting table read real items; cutting table positions persist (local store, L0)
 - [ ] Color and tag filters on real data
 - [ ] PWA manifest + service worker (`@serwist/next`) + `/share-target` saving to the Swatchbook
 
@@ -176,10 +195,10 @@ request); the automated checks above stand in for it.
   title, color, due date
 - [ ] Stage content: text, images from upload or Swatchbook, mark stage done, checklist
 - [ ] Drag Swatchbook items onto a project (sidebar drop target and references strip)
-- [ ] Tech pack builder saves to `tech_packs`
+- [x] Tech pack builder saves to `tech_packs` (local store, L0: autosaves as the student types)
 - [ ] Publish and unpublish: copies images to the `portfolio` bucket, sets `published_at`
-- [ ] Public project page reads real published data
-- [ ] Today reads real projects and progress
+- [x] Public project page reads real published data (local store, L0)
+- [x] Today reads real projects and progress (local store, L0)
 
 **Accept:** a student can go from a saved reference to a published project page, and the page works signed out.
 

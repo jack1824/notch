@@ -99,7 +99,7 @@ placeholders or come from real data; never invent facts.
 - **Stage content types:** Brief (rich text), Research (images + notes), Mood board (images + palette), Sketches (images), Fabric (images + notes), Tech pack (link to tech pack), Final looks (images, first one becomes the hero).
 - **Mark stage done:** a button in the stage panel; completion drives the Tape.
 - **Publish:** validates that Brief and Final looks have content; creates or updates the public project page; shows a toast "Published" with "View page". Unpublish is available from the same menu.
-- **New project** (M3, before the tables exist in M6): the sheet opens the new project at `/studio/workbench/draft?title=&color=` with seven empty stages, so the flow can be tried end to end.
+- **New project:** a name and a color; creating it copies the student's discipline template into its stages (all empty, the Brief current) and opens it on the Workbench. Saved to the local store from L0 (docs/DATA_MODEL.md, "The local store").
 
 ## 7. Front Row
 
@@ -123,6 +123,7 @@ placeholders or come from real data; never invent facts.
 - **Export PDF:** `@react-pdf/renderer`, one page per chapter, A4 landscape.
 - **Background removal:** `@imgly/background-removal` runs in a Web Worker on selected images; show progress per image.
 - The chosen template is saved per project and used by the public project page.
+- **No project in progress:** the generator opens the student's projects in progress; with none, the tool's page says so and offers "Create a project".
 
 ## 9. 3D motion ad
 
@@ -134,6 +135,7 @@ placeholders or come from real data; never invent facts.
 - **How it works:** run Depth Anything (small model) in a Web Worker via `@huggingface/transformers`, get a depth map, render the photo on a subdivided plane in three.js with vertex displacement from the depth map, animate the camera along the chosen path, record the canvas with `MediaRecorder` to WebM (MP4 where supported). Save the file to storage as a generated asset on the project.
 - **States:** model downloading (first time, show size and progress), computing depth, preview ready, rendering (progress), done (download + "Saved to project").
 - **Mobile:** controls move into a bottom sheet; preview stays on top.
+- **No project in progress:** as the portfolio generator: the page says so and offers "Create a project".
 
 ## 10. Tech pack builder
 
