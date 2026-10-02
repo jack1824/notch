@@ -12,6 +12,10 @@ import {
   DEFAULT_GRADING_STEP,
   gradeGirths,
   isRemovableSize,
+  MAX_CM,
+  MAX_LENGTH,
+  MAX_ROWS,
+  MAX_TOLERANCE,
   newMeasurement,
   nextExtraSize,
   parseDecimal,
@@ -248,6 +252,7 @@ export function MeasurementTable({ pack, onEdit, className }: MeasurementTablePr
                           aria-label={`Point of measure ${measurement.code}, name`}
                           value={measurement.name}
                           placeholder="Name it"
+                          maxLength={MAX_LENGTH.pointName}
                           onValueChange={(value) => updateRow(index, (row) => ({ ...row, name: value }))}
                           padding="py-2 pr-8 pl-2"
                           className="min-w-0 flex-1"
@@ -265,6 +270,7 @@ export function MeasurementTable({ pack, onEdit, className }: MeasurementTablePr
                         <DecimalCell
                           aria-label={`${measurement.code} ${name}, size ${size}`}
                           value={measurement.values[size]}
+                          max={MAX_CM}
                           onValueChange={(value) =>
                             updateRow(index, (row) => {
                               const values = { ...row.values };
@@ -279,6 +285,7 @@ export function MeasurementTable({ pack, onEdit, className }: MeasurementTablePr
                     <td className="p-0">
                       <DecimalCell
                         required
+                        max={MAX_TOLERANCE}
                         aria-label={`${measurement.code} ${name}, tolerance plus or minus`}
                         value={measurement.tolerance}
                         onValueChange={(value) =>
@@ -321,9 +328,13 @@ export function MeasurementTable({ pack, onEdit, className }: MeasurementTablePr
             ))}
           </Select>
         </label>
-        <Button ref={addPointRef} variant="quiet" size="sm" onClick={addPoint}>
-          Add a point of measure
-        </Button>
+        {measurements.length < MAX_ROWS.measurements ? (
+          <Button ref={addPointRef} variant="quiet" size="sm" onClick={addPoint}>
+            Add a point of measure
+          </Button>
+        ) : (
+          <p className="text-13 text-ink-2">A tech pack holds up to {MAX_ROWS.measurements} points of measure.</p>
+        )}
         {extraSize ? (
           <Button ref={addSizeRef} variant="quiet" size="sm" onClick={addSize}>
             Add a size

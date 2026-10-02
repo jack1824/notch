@@ -13,14 +13,22 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { isProjectDrop, isTableDrop, type ProjectDropData } from "@/components/studio/StudioDnd";
-import { useCaptures } from "@/components/studio/StudioUI";
+import {
+  addItemToProject,
+  moveItem,
+  tagItem,
+  uploadImage,
+  type ActionResult,
+  type SavedItem,
+} from "@/app/studio/actions";
+import { isProjectDrop, isTableDrop } from "@/components/studio/StudioDnd";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import type { SwatchbookView } from "@/lib/data/studio";
 import { DURATION, gsap, MOTION_QUERIES, NOTCH_EASE, useGSAP } from "@/lib/gsap";
 import { Flip } from "@/lib/gsap/flip";
+import { imageProblem, settle } from "@/lib/saving";
 import { filterItems, looksSimilar } from "@/lib/swatchbook";
 import {
   clusterForHex,
@@ -28,7 +36,9 @@ import {
   matchesQuery,
   NUDGE,
   PALETTE_CARD,
+  SOMEDAY_TAG,
   tableScale,
+  tableSize,
   toBookItem,
   type BookItem,
   type SwatchView,
@@ -46,10 +56,22 @@ import { LG, useHydrated, useMediaQuery, XL } from "./useMediaQuery";
 // student saves, as a masonry grid or laid out on the cutting table, filtered by color, tag
 // and text, with the selected card's details beside it (a sheet below xl).
 //
-// Edits (a moved card, an item added to a project, an image dropped on the page) live in this
-// component's state until the tables exist (M5, M6). Search parameters shared with other
-// screens: ?q= text, ?color=8E3328 (the cluster holding that color, or the nearest), ?item=
-// (preselect a card), ?view=grid|table, ?empty=1 (the empty state).
+// Edits are saved to the local store with the server actions in src/app/studio/actions.ts:
+// - A card moved on the cutting table: moveItem when it is let go, and 400ms after the last
+//   arrow-key nudge. The card moves at once; the place is kept here (it matches the saved
+//   one) and dropped again if the save fails. The palette card is not an item: its place
+//   lives only in this state.
+// - "Add to project" in the details: addItemToProject, or the "Someday" tag (tagItem) until
+//   Someday has a page; the toast follows the answer. A card dropped on a sidebar project is
+//   saved by StudioDnd.
+// - An image dropped on the page: uploadImage, one per file. Its card shows at once from an
+//   object URL; when the upload answers it takes the saved id (keeping its place and the
+//   selection), and when the refreshed data brings the saved item, that copy replaces it. A
+//   failed upload is toasted and its card removed.
+// Every save refreshes the page's data, which is where captures from the capture sheet
+// arrive too. Search parameters shared with other screens: ?q= text, ?color=8E3328 (the
+// cluster holding that color, or the nearest), ?item= (preselect a card), ?view=grid|table,
+// ?empty=1 (the empty state).
 
 export interface SwatchbookInitial {
   q?: string;
@@ -132,40 +154,107 @@ const NUDGED: Record<string, string> = {
   ArrowDown: "Moved down",
 };
 
-/** Reads a dropped image's size and makes it a card, shown from an object URL. */
-function imageItem(file: File, index: number, at: { x: number; y: number }): Promise<BookItem> {
+/** Ids of dropped pictures whose upload has not answered yet. Saved items have UUIDs. */
+const UPLOADING = "upload-";
+
+function isUploading(id: string): boolean {
+  return id.startsWith(UPLOADING);
+}
+
+/** How long after the last arrow-key nudge a card's place is saved. */
+const NUDGE_SAVE_DELAY = 400;
+
+/** A place on the cutting table, as the table keeps it: whole px, never above or left of its corner. */
+interface Place {
+  x: number;
+  y: number;
+}
+
+function placeAt(x: number, y: number): Place {
+  return { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) };
+}
+
+/** A card's place as moveItem saves it, with its tilt, so a card never placed before keeps it. */
+interface TablePlace extends Place {
+  rotation: number;
+}
+
+/** The record without `id`. */
+function without<T>(record: Record<string, T>, id: string): Record<string, T> {
+  if (!(id in record)) return record;
+  const next = { ...record };
+  delete next[id];
+  return next;
+}
+
+/** The record with `from`'s entry moved to `to`. */
+function renamed<T>(record: Record<string, T>, from: string, to: string): Record<string, T> {
+  if (!(from in record)) return record;
+  const next = without(record, from);
+  next[to] = record[from];
+  return next;
+}
+
+/** A picture dropped on the page, with its natural size when the browser could read it. */
+interface DroppedImage {
+  file: File;
+  item: BookItem;
+  width?: number;
+  height?: number;
+}
+
+/** Reads a dropped image's size and makes it a card, shown from an object URL until it is saved. */
+function imageItem(file: File, index: number, at: Place): Promise<DroppedImage> {
   const src = URL.createObjectURL(file);
   return new Promise((resolve) => {
     const image = new Image();
-    const done = (width: number, height: number) => {
-      // Table cards are drawn about 180px wide; keep the picture's proportions within reason.
-      const tableHeight = Math.round(Math.min(320, Math.max(120, (height / width) * 180)));
+    const done = (width?: number, height?: number) => {
       resolve({
-        id: `upload-${Date.now()}-${index}`,
-        kind: "image",
-        title: null,
-        note: null,
-        caption: "Upload",
-        savedFrom: "Uploaded",
-        color: null,
-        palette: [],
-        tags: [],
-        sketch: null,
-        tableWidth: 180,
-        tableHeight,
-        x: at.x + index * 28,
-        y: at.y + index * 28,
-        // A slight tilt on first placement, between -2.5 and 2 degrees.
-        rotation: Math.round((Math.random() * 4.5 - 2.5) * 10) / 10,
-        projectIds: [],
-        created_at: new Date().toISOString(),
-        imageSrc: src,
+        file,
+        width,
+        height,
+        item: {
+          id: `${UPLOADING}${Date.now()}-${index}`,
+          kind: "image",
+          title: null,
+          note: null,
+          caption: "Upload",
+          savedFrom: "Uploaded",
+          color: null,
+          palette: [],
+          tags: [],
+          sketch: null,
+          // The size the saved item will have, so the card does not change when it arrives.
+          ...tableSize(width, height),
+          ...placeAt(at.x + index * 28, at.y + index * 28),
+          // A slight tilt on first placement, between -2.5 and 2 degrees.
+          rotation: Math.round((Math.random() * 4.5 - 2.5) * 10) / 10,
+          projectIds: [],
+          created_at: new Date().toISOString(),
+          imageSrc: src,
+          saving: true,
+        },
       });
     };
-    image.onload = () => done(image.naturalWidth || 4, image.naturalHeight || 5);
-    image.onerror = () => done(4, 5);
+    image.onload = () => done(image.naturalWidth || undefined, image.naturalHeight || undefined);
+    image.onerror = () => done();
     image.src = src;
   });
+}
+
+/** uploadImage's form for a dropped picture: the file, its size and its place on the table. */
+function uploadForm({ file, item, width, height }: DroppedImage): FormData {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("source", "upload");
+  if (width && height) {
+    form.set("width", String(width));
+    form.set("height", String(height));
+  }
+  form.set("x", String(item.x));
+  form.set("y", String(item.y));
+  form.set("rotation", String(item.rotation));
+  return form;
 }
 
 export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
@@ -184,30 +273,31 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const isXl = useMediaQuery(XL, false);
 
   // --- Items and the student's edits -------------------------------------------------------
-  // What the capture sheet saved this session comes first, so ?item= finds it too.
-  const { items: captured } = useCaptures();
-  const baseItems = useMemo(
-    () => [...captured, ...(initial.empty ? [] : data.items.map(toBookItem))],
-    [captured, data.items, initial.empty],
-  );
+  // The saved items, refreshed after every save (captures from the capture sheet included).
+  const baseItems = useMemo(() => (initial.empty ? [] : data.items.map(toBookItem)), [data.items, initial.empty]);
+  // Pictures dropped on the page, newest first, until the refreshed data brings each one.
   const [uploads, setUploads] = useState<BookItem[]>([]);
-  const [moved, setMoved] = useState<Record<string, { x: number; y: number }>>({});
+  // Places the student moved cards to: saved for items, this state only for the palette card.
+  const [moved, setMoved] = useState<Record<string, Place>>({});
   const [front, setFront] = useState<Record<string, number>>({});
-  const [links, setLinks] = useState<Record<string, string[]>>({});
+  // A dropped picture's first (temporary) id, by the saved id it took: the detail panel keys
+  // its "Add to project" choice on it, so the choice and focus survive the change of id.
+  const [firstIds, setFirstIds] = useState<Record<string, string>>({});
+
+  // Once the data has a saved picture, its own copy takes over from the dropped one, whichever
+  // arrives first: the refreshed data or the upload's answer with the saved id.
+  const savedIds = useMemo(() => new Set(baseItems.map((item) => item.id)), [baseItems]);
+  if (uploads.some((item) => savedIds.has(item.id))) {
+    setUploads(uploads.filter((item) => !savedIds.has(item.id)));
+  }
 
   const items = useMemo(
     () =>
       [...uploads, ...baseItems].map((item): BookItem => {
         const position = moved[item.id];
-        const added = links[item.id];
-        if (!position && !added) return item;
-        return {
-          ...item,
-          ...position,
-          projectIds: added ? [...new Set([...item.projectIds, ...added])] : item.projectIds,
-        };
+        return position ? { ...item, ...position } : item;
       }),
-    [uploads, baseItems, moved, links],
+    [uploads, baseItems, moved],
   );
 
   // --- View, zoom, filters, selection ------------------------------------------------------
@@ -273,20 +363,66 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const detailOpen = selected !== null;
   const scale = tableScale(zoom);
 
-  function moveCard(id: string, x: number, y: number) {
-    setMoved((current) => ({ ...current, [id]: { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) } }));
+  /** Puts a card at x, y on the table (stopped at its top and left edges) and returns the place. */
+  function moveCard(id: string, x: number, y: number): Place {
+    const place = placeAt(x, y);
+    setMoved((current) => ({ ...current, [id]: place }));
+    return place;
   }
 
   function bringToFront(id: string) {
     setFront((current) => ({ ...current, [id]: Math.max(0, ...Object.values(current)) + 1 }));
   }
 
-  function link(itemId: string, target: string) {
-    setLinks((current) => {
-      const list = current[itemId] ?? [];
-      return list.includes(target) ? current : { ...current, [itemId]: [...list, target] };
+  // --- Saving places on the table ----------------------------------------------------------
+  // Nudges waiting to be saved, by item: the latest place and the timer that saves it.
+  const pendingMoves = useRef(new Map<string, { place: TablePlace; timer: ReturnType<typeof setTimeout> }>());
+  // Where a dropped picture was moved before its upload answered: saved once it has an id.
+  const uploadPlaces = useRef(new Map<string, TablePlace>());
+
+  function saveMove(id: string, place: TablePlace) {
+    const pending = pendingMoves.current.get(id);
+    if (pending) clearTimeout(pending.timer);
+    pendingMoves.current.delete(id);
+    if (id === PALETTE_CARD.id) return;
+    if (isUploading(id)) {
+      uploadPlaces.current.set(id, place);
+      return;
+    }
+    void settle(moveItem(id, place.x, place.y, place.rotation)).then((result) => {
+      if (result.ok) return;
+      toast({ title: result.error });
+      // Back to the last saved place, unless the card has moved again since.
+      setMoved((current) =>
+        current[id]?.x === place.x && current[id]?.y === place.y ? without(current, id) : current,
+      );
     });
   }
+
+  /** Saves a nudged card's place once the nudges stop. */
+  function saveMoveSoon(id: string, place: TablePlace) {
+    // Nothing to wait for while it uploads: its place is saved once the upload answers.
+    if (isUploading(id)) {
+      saveMove(id, place);
+      return;
+    }
+    const pending = pendingMoves.current.get(id);
+    if (pending) clearTimeout(pending.timer);
+    const timer = setTimeout(() => saveMove(id, place), NUDGE_SAVE_DELAY);
+    pendingMoves.current.set(id, { place, timer });
+  }
+
+  // Leaving the page saves the nudges still waiting.
+  useEffect(() => {
+    const pending = pendingMoves.current;
+    return () => {
+      pending.forEach(({ place, timer }, id) => {
+        clearTimeout(timer);
+        void settle(moveItem(id, place.x, place.y, place.rotation));
+      });
+      pending.clear();
+    };
+  }, []);
 
   function selectCard(id: string) {
     // A ?item the student has moved on from should not come back on a reload.
@@ -313,15 +449,15 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     if (open || !selectedId) return;
     const id = selectedId;
     const started = performance.now();
-    const settle = () => {
+    const refocus = () => {
       const active = document.activeElement;
       if (!active || active === document.body) {
         nodes.current.get(id)?.focus({ preventScroll: true });
       } else if (performance.now() - started < 1000) {
-        requestAnimationFrame(settle);
+        requestAnimationFrame(refocus);
       }
     };
-    requestAnimationFrame(settle);
+    requestAnimationFrame(refocus);
   }
 
   function clearSelection() {
@@ -352,11 +488,10 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     }
     event.preventDefault();
     const step = event.shiftKey ? NUDGE.large : NUDGE.step;
-    const x = item.x + arrow[0] * step;
-    const y = item.y + arrow[1] * step;
     // The table ends at its top and left edges; moveCard stops a card there.
-    const stuck = Math.max(0, Math.round(x)) === item.x && Math.max(0, Math.round(y)) === item.y;
-    moveCard(item.id, x, y);
+    const place = moveCard(item.id, item.x + arrow[0] * step, item.y + arrow[1] * step);
+    const stuck = place.x === item.x && place.y === item.y;
+    if (!stuck) saveMoveSoon(item.id, { ...place, rotation: item.rotation });
     refocusId.current = item.id;
     setNudged((current) => ({
       text: stuck ? "At the edge of the table" : NUDGED[event.key],
@@ -394,18 +529,16 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     onDragEnd: (event) => {
       setDragId(null);
       const id = String(event.active.id);
-      if (isProjectDrop(event)) {
-        // StudioDnd confirms with a toast; remember the link for "Add to project".
-        const project = event.over?.data.current as ProjectDropData | undefined;
-        if (project && id !== PALETTE_CARD.id) link(id, project.projectId);
-        return;
-      }
+      // StudioDnd saves a card dropped on a sidebar project and confirms it with a toast.
+      if (isProjectDrop(event)) return;
       // Only a card let go over the visible table moves; anywhere else it goes back.
       if (view !== "table" || !isTableDrop(event)) return;
-      const start = id === PALETTE_CARD.id ? palettePosition : items.find((item) => item.id === id);
+      const item = items.find((candidate) => candidate.id === id);
+      const start = id === PALETTE_CARD.id ? palettePosition : item;
       if (!start) return;
-      moveCard(id, start.x + event.delta.x / scale, start.y + event.delta.y / scale);
+      const place = moveCard(id, start.x + event.delta.x / scale, start.y + event.delta.y / scale);
       bringToFront(id);
+      if (item && (place.x !== item.x || place.y !== item.y)) saveMove(id, { ...place, rotation: item.rotation });
     },
   });
 
@@ -503,22 +636,28 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   }
 
   // --- Details: add to a project, look at a similar card -----------------------------------
-  function addTo(item: BookItem, target: string) {
+  async function addTo(item: BookItem, target: string) {
+    if (item.saving) {
+      toast({ title: "This image is still saving. Try again in a moment." });
+      return;
+    }
     if (target === SOMEDAY) {
-      const already = links[item.id]?.includes(SOMEDAY);
-      if (!already) link(item.id, SOMEDAY);
-      toast({ title: already ? "Already in Someday" : "Added to Someday" });
+      // Someday has no page yet: it is a tag.
+      const result = await settle(tagItem(item.id, SOMEDAY_TAG));
+      toast({ title: result.ok ? (result.value.added ? "Added to Someday" : "Already in Someday") : result.error });
       return;
     }
     const project = data.projects.find((candidate) => candidate.id === target);
     if (!project) return;
-    const action = { label: "Open project", href: project.href };
-    if (item.projectIds.includes(project.id)) {
-      toast({ title: `Already in ${project.title}`, action });
+    const result = await settle(addItemToProject(item.id, project.id));
+    if (!result.ok) {
+      toast({ title: result.error });
       return;
     }
-    link(item.id, project.id);
-    toast({ title: `Added to ${project.title}`, action });
+    toast({
+      title: result.value.added ? `Added to ${project.title}` : `Already in ${project.title}`,
+      action: { label: "Open project", href: project.href },
+    });
   }
 
   function showSimilar(id: string) {
@@ -537,11 +676,55 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   }
 
   // --- Images dropped on the page ----------------------------------------------------------
-  const objectUrls = useRef<string[]>([]);
+  // The object URLs the dropped pictures show from, freed once their card has gone (the saved
+  // copy has arrived, or the upload failed) and when the page closes.
+  const objectUrls = useRef(new Set<string>());
+  useEffect(() => {
+    const live = new Set(uploads.map((item) => item.imageSrc));
+    for (const url of objectUrls.current) {
+      if (live.has(url)) continue;
+      URL.revokeObjectURL(url);
+      objectUrls.current.delete(url);
+    }
+  }, [uploads]);
   useEffect(() => {
     const urls = objectUrls.current;
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, []);
+
+  /**
+   * Saves a dropped picture. When the upload answers, the card takes the saved id, keeping its
+   * place, its stacking and the selection, until the refreshed data brings the saved item; a
+   * failed upload's card is removed.
+   */
+  async function upload(dropped: DroppedImage): Promise<ActionResult<SavedItem>> {
+    const tempId = dropped.item.id;
+    const problem = imageProblem(dropped.file);
+    const result: ActionResult<SavedItem> = problem
+      ? { ok: false, error: problem }
+      : await settle(uploadImage(uploadForm(dropped)));
+    const movedTo = uploadPlaces.current.get(tempId);
+    uploadPlaces.current.delete(tempId);
+    if (!result.ok) {
+      setUploads((current) => current.filter((item) => item.id !== tempId));
+      setMoved((current) => without(current, tempId));
+      setSelectedId((current) => (current === tempId ? null : current));
+      return result;
+    }
+    const savedId = result.value.id;
+    setUploads((current) =>
+      current.map((item) => (item.id === tempId ? { ...item, id: savedId, saving: false } : item)),
+    );
+    setMoved((current) => renamed(current, tempId, savedId));
+    setFront((current) => renamed(current, tempId, savedId));
+    setFirstIds((current) => ({ ...current, [savedId]: current[tempId] ?? tempId }));
+    setSelectedId((current) => (current === tempId ? savedId : current));
+    // The card's id changes, so React makes it again: keep the keyboard on it.
+    if (document.activeElement && document.activeElement === nodes.current.get(tempId)) refocusId.current = savedId;
+    // Moved while it uploaded: save where it is now.
+    if (movedTo) saveMove(savedId, movedTo);
+    return result;
+  }
 
   function hasFiles(event: DragEvent) {
     return event.dataTransfer.types.includes("Files");
@@ -577,12 +760,16 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
         y: Math.max(0, (event.clientY - rect.top) / scale - 60),
       };
     }
-    const added = await Promise.all(files.map((file, index) => imageItem(file, index, at)));
-    objectUrls.current.push(...added.map((item) => item.imageSrc as string));
-    setUploads((current) => [...added.reverse(), ...current]);
+    const dropped = await Promise.all(files.map((file, index) => imageItem(file, index, at)));
+    for (const { item } of dropped) objectUrls.current.add(item.imageSrc as string);
+    setUploads((current) => [...dropped.map(({ item }) => item).reverse(), ...current]);
     // New cards land on top of whatever they were dropped over.
-    added.forEach((item) => bringToFront(item.id));
-    toast({ title: "Saved to Swatchbook" });
+    dropped.forEach(({ item }) => bringToFront(item.id));
+
+    const results = await Promise.all(dropped.map(upload));
+    if (results.some((result) => result.ok)) toast({ title: "Saved to Swatchbook" });
+    const errors = new Set(results.flatMap((result) => (result.ok ? [] : [result.error])));
+    errors.forEach((error) => toast({ title: error }));
   }
 
   const dropHint = fileOver ? (
@@ -613,6 +800,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     ) : null;
 
   const detailProps = {
+    selectionKey: selected ? (firstIds[selected.id] ?? selected.id) : "",
     similar,
     projects: data.projects,
     onAdd: addTo,

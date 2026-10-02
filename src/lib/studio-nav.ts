@@ -215,21 +215,16 @@ export function mobileNavKeys(discipline: string): StudioNavKey[] {
 /** The project a per-project tool opens, as the Studio refers to it. */
 export interface NavProject {
   id: UUID;
-  /** The project's Workbench link; a draft's carries its ?title=&color=. */
-  href: string;
 }
 
 /**
  * Where a tool opens. Per-project tools (Range Planner, Fit Log, the tech pack builder) open
  * `project`, the active one or else the lead project; with no project they open the
- * Workbench, where one is started. A draft project's link carries its title and color, and so
- * does the tool's.
+ * Workbench, where one is started.
  */
 export function toolHref(id: ToolId, project: NavProject | null): string {
   const tool = TOOLS[id];
-  if (!tool.perProject || !project) return tool.href(null);
-  const query = project.href.indexOf("?");
-  return tool.href(project.id) + (query === -1 ? "" : project.href.slice(query));
+  return tool.href(tool.perProject && project ? project.id : null);
 }
 
 // ---------------------------------------------------------------------------------------

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { getPortfolio, getProjectPage, getShowcase } from "./public";
+import { buildSeed } from "../store/seed";
+import { portfolioView, projectPageView, showcaseView } from "./public";
 
-describe("getPortfolio", () => {
-  it("lists a student's published projects in portfolio order", async () => {
-    const portfolio = await getPortfolio("aditirao");
+// The builders run on the seed, so nothing here reads or writes the store on disk.
+const t = buildSeed();
+
+describe("portfolioView", () => {
+  it("lists a student's published projects in portfolio order", () => {
+    const portfolio = portfolioView(t, "aditirao");
     expect(portfolio?.profile.full_name).toBe("Aditi Rao");
     expect(portfolio?.projects.map((project) => project.title)).toEqual([
       "Monsoon, reworked in khadi",
@@ -13,16 +17,16 @@ describe("getPortfolio", () => {
     ]);
   });
 
-  it("never shows unpublished projects and returns null for unknown students", async () => {
-    const portfolio = await getPortfolio("aditirao");
+  it("never shows unpublished projects and returns null for unknown students", () => {
+    const portfolio = portfolioView(t, "aditirao");
     expect(portfolio?.projects.some((project) => project.title === "Kolam, knitted")).toBe(false);
-    expect(await getPortfolio("nobody")).toBeNull();
+    expect(portfolioView(t, "nobody")).toBeNull();
   });
 });
 
-describe("getProjectPage", () => {
-  it("builds Monsoon's eight Textile Design chapters, mood board palette and tech pack excerpt", async () => {
-    const page = await getProjectPage("aditirao", "monsoon-reworked-in-khadi");
+describe("projectPageView", () => {
+  it("builds Monsoon's eight Textile Design chapters, mood board palette and tech pack excerpt", () => {
+    const page = projectPageView(t, "aditirao", "monsoon-reworked-in-khadi");
     // Monsoon is on the Textile Design template (docs/BRANCH_AI_PLAN.md §3).
     expect(page?.chapters.map((chapter) => `${chapter.number} ${chapter.label}`)).toEqual([
       "01 Brief",
@@ -73,13 +77,13 @@ describe("getProjectPage", () => {
     ]);
   });
 
-  it("keeps the brief apart from the description and names the hero only once", async () => {
+  it("keeps the brief apart from the description and names the hero only once", () => {
     for (const [username, slug] of [
       ["aditirao", "monsoon-reworked-in-khadi"],
       ["aditirao", "kora-cotton-woven"],
       ["rheadsouza", "moss-a-tailoring-study"],
     ]) {
-      const page = await getProjectPage(username, slug);
+      const page = projectPageView(t, username, slug);
       const brief = page?.chapters.find((chapter) => chapter.stage === "brief");
       expect(brief?.body).toBeTruthy();
       expect(brief?.body).not.toBe(page?.project.description);
@@ -91,21 +95,21 @@ describe("getProjectPage", () => {
     }
   });
 
-  it("shows only chapters with content", async () => {
-    const page = await getProjectPage("aditirao", "kora-cotton-woven");
+  it("shows only chapters with content", () => {
+    const page = projectPageView(t, "aditirao", "kora-cotton-woven");
     expect(page?.chapters.map((chapter) => chapter.stage)).toEqual(["brief", "final"]);
   });
 
-  it("returns null for unpublished projects and unknown slugs", async () => {
-    expect(await getProjectPage("aditirao", "kolam-knitted")).toBeNull();
-    expect(await getProjectPage("aditirao", "nope")).toBeNull();
-    expect(await getProjectPage("nobody", "monsoon-reworked-in-khadi")).toBeNull();
+  it("returns null for unpublished projects and unknown slugs", () => {
+    expect(projectPageView(t, "aditirao", "kolam-knitted")).toBeNull();
+    expect(projectPageView(t, "aditirao", "nope")).toBeNull();
+    expect(projectPageView(t, "nobody", "monsoon-reworked-in-khadi")).toBeNull();
   });
 });
 
-describe("getShowcase", () => {
-  it("gives the homepage's four graduate-show projects with their students", async () => {
-    const entries = await getShowcase();
+describe("showcaseView", () => {
+  it("gives the homepage's four graduate-show projects with their students", () => {
+    const entries = showcaseView(t);
     expect(entries.map(({ card }) => `${card.title} / ${card.owner.fullName}`)).toEqual([
       "Monsoon, reworked in khadi / Aditi Rao",
       "Indigo workwear, zero waste / Kabir Menon",

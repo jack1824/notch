@@ -28,7 +28,7 @@ export function ProjectHero({ project, titleId = "project-title", className, ...
       {...props}
       className={cx("flex flex-col gap-3.5 px-5 md:gap-5 md:px-20", className)}
     >
-      <Picture picture={project.hero} strokeWidth={0.7} className="h-[380px] md:h-[720px]" />
+      <Picture picture={project.hero} strokeWidth={0.7} eager className="h-[380px] md:h-[720px]" />
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10 md:pt-3">
         <div className="flex min-w-0 flex-col gap-1 md:gap-2">
           <h2 id={titleId} className="font-serif text-30 leading-[1.05] md:text-60 md:leading-none">

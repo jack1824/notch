@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/Button";
 // The Workbench header's actions (Workbench.dc.html:30-31): "Preview portfolio page"
 // (outline) and "Publish to portfolio" in the project color. Once published the button
 // updates the page instead, and a small menu beside it can take the page down again.
-// On phones the two sit side by side at full width with shorter labels, which fit at 390.
-// A project with nowhere to preview it yet (one just made with "New project", or a finished
-// one that was never published) gets a preview button that says why instead of a link.
+// WorkbenchProject runs the saves (publishProject, unpublishProject). On phones the two sit
+// side by side at full width with shorter labels, which fit at 390. A project with nowhere
+// to preview it (a finished one that is not published: the generator opens projects in
+// progress only) gets a preview button that says why instead of a link.
 
 export interface PublishActionsProps {
   published: boolean;

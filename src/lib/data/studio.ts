@@ -2,22 +2,15 @@ import type { Garment } from "@/components/ui/GarmentPlaceholder";
 import { savedFromCaption, savedFromLine, sourceCaption } from "../captions";
 import { firstName, shortDate } from "../dates";
 import { disciplineLabel, templateFor, templateStageOf, type ToolId } from "../disciplines";
-import {
-  aditi,
-  items,
-  PLACEHOLDER_GARMENT,
-  profiles,
-  projectItems,
-  projects,
-  projectStages,
-  studioMock,
-  techPacks,
-} from "../mock";
+import { fileHref } from "../files";
+import { ID, PLACEHOLDER_GARMENT, studioMock } from "../mock";
 import type { FrontRowPeriod } from "../mock/studio";
 import { countedStages, currentStage, projectProgress } from "../progress";
-import { currentStudentUsername } from "./persona";
+import { readTables } from "../store/db";
+import type { Tables } from "../store/tables";
+import { currentStudentUsername, DEFAULT_PERSONA } from "./persona";
 import { techPackHref, workbenchHref } from "../studio-nav";
-import { colorClusters, tagOptions, type ColorCluster } from "../swatchbook";
+import { colorClusters, tableCardSize, tagOptions, type ColorCluster } from "../swatchbook";
 import type {
   AssetStatus,
   ChecklistItem,
@@ -36,21 +29,30 @@ import type {
   UUID,
 } from "../types";
 
-// What the Studio screens read. Mock data for now, for the signed-in student: a development
-// persona until M4 (src/lib/data/persona.ts; Aditi Rao, Textile design, by default). From L0
-// these functions read the local store, from M4 Supabase, and the screens do not change.
-// Every function is async for that reason. Each project's stages are its own rows, copied
-// from its discipline's template (src/lib/disciplines): nothing here assumes seven.
-//
-// The screens keep their own edits (a ticked checklist, a moved card, a new callout) in
-// client state until the tables exist (M5, M6); nothing here writes.
+// What the Studio screens read, for the signed-in student: a development persona until M4
+// (src/lib/data/persona.ts; Aditi Rao, Textile design, by default). The rows come from the
+// local store (src/lib/store, L0), from M4 Supabase, and the screens do not change. Each
+// screen has a pure builder that takes the tables and the student (tested on the seed), and
+// an async getter that reads the store and calls it. Each project's stages are its own rows,
+// copied from its discipline's template (src/lib/disciplines): nothing here assumes seven.
+// Display-only mock data (garment flats, stage summaries, analytics) is still keyed by the
+// seed's ids. Edits go through the server actions in src/app/studio/actions.ts.
 
 export type { FrontRowPeriod } from "../mock/studio";
 
-/** The signed-in student's profile. */
-async function studentProfile(): Promise<Profile> {
-  const username = await currentStudentUsername();
-  return profiles.find((profile) => profile.username === username) ?? aditi;
+/** The student with this username, or the default persona when there is no such student. */
+export function studentOf(t: Tables, username: string): Profile {
+  const profile =
+    t.profiles.find((candidate) => candidate.username === username) ??
+    t.profiles.find((candidate) => candidate.username === DEFAULT_PERSONA);
+  if (!profile) throw new Error("The store has no student profiles");
+  return profile;
+}
+
+/** The tables as stored now, and the signed-in student. */
+async function session(): Promise<{ t: Tables; owner: Profile }> {
+  const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
+  return { t, owner: studentOf(t, username) };
 }
 
 /**
@@ -58,7 +60,7 @@ async function studentProfile(): Promise<Profile> {
  * persona sees the "nothing yet" states until events are recorded (M8).
  */
 function hasMockActivity(owner: Profile): boolean {
-  return owner.id === aditi.id;
+  return owner.username === DEFAULT_PERSONA;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -101,9 +103,11 @@ export interface ProjectRowView extends StudioProjectRef {
   techPackHref: string;
 }
 
-/** A picture in the Studio: a color tile until real images exist. */
+/** A picture in the Studio: the stored image, or a color tile for the seed's items. */
 export interface StudioPictureView {
   id: UUID;
+  /** The stored image (fileHref), or null for an item without a file (the seed's). */
+  src: string | null;
   color: Hex;
   /** A garment flat drawn on the tile (the final look, a sketch scan), or null. */
   garment: Garment | null;
@@ -113,24 +117,24 @@ export interface StudioPictureView {
   height: number;
 }
 
-function stagesOf(projectId: UUID): ProjectStage[] {
-  return projectStages
+function stagesOf(t: Tables, projectId: UUID): ProjectStage[] {
+  return t.project_stages
     .filter((stage) => stage.project_id === projectId)
     .sort((a, b) => a.position - b.position);
 }
 
-function itemById(id: UUID): Item | undefined {
-  return items.find((item) => item.id === id);
+function itemsByIds(t: Tables, ids: UUID[]): Item[] {
+  return ids.flatMap((id) => t.items.find((item) => item.id === id) ?? []);
 }
 
-function ownProjects(owner: Profile): Project[] {
-  return projects
+function ownProjects(t: Tables, owner: Profile): Project[] {
+  return t.projects
     .filter((project) => project.owner_id === owner.id)
     .sort((a, b) => a.sort_order - b.sort_order);
 }
 
-function activeProjects(owner: Profile): Project[] {
-  return ownProjects(owner).filter((project) => project.status === "active");
+function activeProjects(t: Tables, owner: Profile): Project[] {
+  return ownProjects(t, owner).filter((project) => project.status === "active");
 }
 
 function refOf(project: Project): StudioProjectRef {
@@ -144,8 +148,8 @@ function refOf(project: Project): StudioProjectRef {
 }
 
 /** Unique items linked to a project (the references strip and every stage). */
-function projectItemIds(projectId: UUID, stage?: StageKey | null): UUID[] {
-  const ids = projectItems
+function projectItemIds(t: Tables, projectId: UUID, stage?: StageKey | null): UUID[] {
+  const ids = t.project_items
     .filter((link) => link.project_id === projectId && (stage === undefined || link.stage === stage))
     .sort((a, b) => a.position - b.position)
     .map((link) => link.item_id);
@@ -155,6 +159,7 @@ function projectItemIds(projectId: UUID, stage?: StageKey | null): UUID[] {
 function pictureOf(item: Item, garment: Garment | null = null): StudioPictureView {
   return {
     id: item.id,
+    src: fileHref(item.storage_path),
     color: item.palette[0]?.hex ?? "#E6E8E1",
     garment: garment ?? studioMock.ITEM_SKETCH[item.id] ?? null,
     label: item.title ?? sourceCaption(item),
@@ -176,9 +181,9 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-function rowOf(project: Project, owner: Profile): ProjectRowView {
-  const stages = stagesOf(project.id);
-  const references = projectItemIds(project.id, null).length;
+function rowOf(t: Tables, project: Project, owner: Profile): ProjectRowView {
+  const stages = stagesOf(t, project.id);
+  const references = projectItemIds(t, project.id, null).length;
   const meta = [plural(references, "reference", "references")];
   if (project.look_count) meta.push(plural(project.look_count, "look", "looks"));
   if (project.due_date) meta.push(`due ${shortDate(project.due_date)}`);
@@ -193,7 +198,7 @@ function rowOf(project: Project, owner: Profile): ProjectRowView {
   };
 }
 
-function userOf(profile: Profile): StudioUserView {
+function userOf(t: Tables, profile: Profile): StudioUserView {
   const label = disciplineLabel(profile.discipline);
   return {
     fullName: profile.full_name,
@@ -201,7 +206,7 @@ function userOf(profile: Profile): StudioUserView {
     username: profile.username,
     discipline: profile.discipline,
     disciplineLine: profile.year.trim() ? `${label}, ${profile.year.trim().toLowerCase()}` : label,
-    avatarColor: ownProjects(profile)[0]?.color ?? "#2E3A87",
+    avatarColor: ownProjects(t, profile)[0]?.color ?? "#2E3A87",
     portfolioHref: `/${profile.username}`,
   };
 }
@@ -216,9 +221,13 @@ export interface StudioShellView {
   projects: StudioProjectRef[];
 }
 
+export function shellView(t: Tables, owner: Profile): StudioShellView {
+  return { user: userOf(t, owner), projects: activeProjects(t, owner).map(refOf) };
+}
+
 export async function getStudioShell(): Promise<StudioShellView> {
-  const owner = await studentProfile();
-  return { user: userOf(owner), projects: activeProjects(owner).map(refOf) };
+  const { t, owner } = await session();
+  return shellView(t, owner);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -227,6 +236,8 @@ export async function getStudioShell(): Promise<StudioShellView> {
 
 export interface SavedTileView {
   id: UUID;
+  /** The stored image, or null for an item without a file. */
+  src: string | null;
   color: Hex;
   garment: Garment | null;
   /** "From camera", "From Instagram" (savedFromCaption). */
@@ -251,7 +262,7 @@ export interface TodayView {
    * The lead Front Row insight and its action, with the toast the action shows. null while
    * there is nothing to say yet (the card then asks the student to share their link).
    */
-  insight: { text: string; action: string; doneTitle: string } | null;
+  insight: { text: string; action: string; doneTitle: string; projectId: UUID } | null;
   thisWeek: string[];
   justSaved: SavedTileView[];
   someday: string[];
@@ -260,22 +271,29 @@ export interface TodayView {
 }
 
 export async function getToday(): Promise<TodayView> {
-  const owner = await studentProfile();
+  const { t, owner } = await session();
+  return todayView(t, owner);
+}
+
+export function todayView(t: Tables, owner: Profile): TodayView {
   const activity = hasMockActivity(owner);
-  const saved = items
+  const saved = t.items
     .filter((item) => item.owner_id === owner.id && item.kind === "image")
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, 6);
 
   return {
-    user: userOf(owner),
-    projects: activeProjects(owner)
+    user: userOf(t, owner),
+    projects: activeProjects(t, owner)
       .slice(0, 3)
-      .map((project) => rowOf(project, owner)),
-    insight: activity ? { ...studioMock.todayInsight, doneTitle: "Monsoon is first on your portfolio" } : null,
+      .map((project) => rowOf(t, project, owner)),
+    insight: activity
+      ? { ...studioMock.todayInsight, doneTitle: "Monsoon is first on your portfolio", projectId: ID.project.monsoon }
+      : null,
     thisWeek: activity ? studioMock.thisWeek : [],
     justSaved: saved.map((item) => ({
       id: item.id,
+      src: fileHref(item.storage_path),
       color: item.palette[0]?.hex ?? "#E6E8E1",
       garment: studioMock.ITEM_SKETCH[item.id] ?? null,
       caption: savedFromCaption(item),
@@ -283,7 +301,7 @@ export async function getToday(): Promise<TodayView> {
     })),
     someday: activity ? studioMock.someday : [],
     opportunities: activity ? studioMock.opportunities : [],
-    comingUp: comingUp(owner),
+    comingUp: comingUp(t, owner),
   };
 }
 
@@ -292,8 +310,8 @@ export async function getToday(): Promise<TodayView> {
  * ones first by date, then unconfirmed industry dates. A due date on the same day as an
  * entry is left out: the entry already names it (Monsoon is due on its jury day).
  */
-function comingUp(owner: Profile): ComingUpView[] {
-  const entries: ComingUpView[] = studioMock.calendarEntries
+function comingUp(t: Tables, owner: Profile): ComingUpView[] {
+  const entries: ComingUpView[] = t.calendar_entries
     .filter((entry) => entry.owner_id === owner.id)
     .map((entry) => ({
       id: entry.id,
@@ -302,7 +320,7 @@ function comingUp(owner: Profile): ComingUpView[] {
       title: entry.title,
     }));
   const taken = new Set(entries.map((entry) => entry.date));
-  const due: ComingUpView[] = activeProjects(owner)
+  const due: ComingUpView[] = activeProjects(t, owner)
     .filter((project) => project.due_date && !taken.has(project.due_date))
     .map((project) => ({
       id: `due-${project.id}`,
@@ -329,13 +347,15 @@ export interface SwatchItemView {
   caption: string;
   /** "Saved from your camera, Fort Kochi" (Swatchbook.dc.html:80). */
   savedFrom: string;
-  /** palette[0], the tile color until real images exist. */
+  /** palette[0]: the tile color for an item without a stored image, and behind one while it loads. */
   color: Hex;
+  /** The stored image (fileHref), or null for an item without a file (the seed's). */
+  imageSrc: string | null;
   palette: PaletteColor[];
   tags: string[];
   /** Outline flat for a sketch scan (Swatchbook.dc.html:63). */
   sketch: Garment | null;
-  /** The card's image block on the cutting table, in px (a sixth of the image size). */
+  /** The card's image block on the cutting table, in px: a sixth of the image size, scaled to fit 270 x 340 (tableCardSize). */
   tableWidth: number;
   tableHeight: number;
   /** Cutting table position; items never placed get a first placement right of the others. */
@@ -354,9 +374,6 @@ export interface SwatchbookView {
   /** For "Add to project": the active projects. "Someday" is added by the screen. */
   projects: StudioProjectRef[];
 }
-
-/** Table cards show images at a sixth of their pixel size (src/lib/mock/items.ts). */
-const TABLE_SCALE = 6;
 
 /**
  * Where an item that was never placed lands the first time: a loose grid right of the
@@ -379,8 +396,12 @@ function firstPlacement(index: number, id: UUID): { x: number; y: number; rotati
 }
 
 export async function getSwatchbook(): Promise<SwatchbookView> {
-  const owner = await studentProfile();
-  const own = items
+  const { t, owner } = await session();
+  return swatchbookView(t, owner);
+}
+
+export function swatchbookView(t: Tables, owner: Profile): SwatchbookView {
+  const own = t.items
     .filter((item) => item.owner_id === owner.id)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   let unplaced = 0;
@@ -398,14 +419,14 @@ export async function getSwatchbook(): Promise<SwatchbookView> {
       caption: sourceCaption(item),
       savedFrom: savedFromLine(item),
       color: item.palette[0]?.hex ?? "#E6E8E1",
+      imageSrc: fileHref(item.storage_path),
       palette: item.palette,
       tags: item.tags,
       sketch: studioMock.ITEM_SKETCH[item.id] ?? null,
-      tableWidth: Math.round(item.width / TABLE_SCALE),
-      tableHeight: Math.round(item.height / TABLE_SCALE),
+      ...tableCardSize(item.width, item.height),
       ...placed,
       projectIds: [
-        ...new Set(projectItems.filter((link) => link.item_id === item.id).map((link) => link.project_id)),
+        ...new Set(t.project_items.filter((link) => link.item_id === item.id).map((link) => link.project_id)),
       ],
       created_at: item.created_at,
     };
@@ -415,7 +436,7 @@ export async function getSwatchbook(): Promise<SwatchbookView> {
     items: views,
     clusters: colorClusters(own),
     tags: tagOptions(own),
-    projects: activeProjects(owner).map(refOf),
+    projects: activeProjects(t, owner).map(refOf),
   };
 }
 
@@ -431,9 +452,13 @@ export interface WorkbenchListView {
 }
 
 export async function getWorkbenchList(): Promise<WorkbenchListView> {
-  const owner = await studentProfile();
-  const own = ownProjects(owner);
-  const row = (project: Project) => rowOf(project, owner);
+  const { t, owner } = await session();
+  return workbenchListView(t, owner);
+}
+
+export function workbenchListView(t: Tables, owner: Profile): WorkbenchListView {
+  const own = ownProjects(t, owner);
+  const row = (project: Project) => rowOf(t, project, owner);
   return {
     active: own.filter((project) => project.status === "active").map(row),
     finished: own
@@ -518,28 +543,13 @@ const ASSET_STATUS: Record<AssetStatus, MadeFromView["status"]> = {
 
 /**
  * The Workbench's stages: the project's own rows in order (skipped ones included, marked),
- * each with its template stage's tools, hint and starting checklist. A draft passes no rows
- * and gets its discipline's template as it would be created.
+ * each with its template stage's tools, hint and starting checklist.
  */
-function stageViews(projectId: UUID | null, discipline: string, rows: ProjectStage[]): WorkbenchStageView[] {
-  const stages: ProjectStage[] =
-    rows.length > 0
-      ? [...rows].sort((a, b) => a.position - b.position)
-      : templateFor(discipline).map((template, index) => ({
-          id: `draft-${template.key}`,
-          project_id: "draft",
-          stage: template.key,
-          label: template.label,
-          is_custom: false,
-          skipped_at: null,
-          position: index + 1,
-          title: null,
-          body: null,
-          completed_at: null,
-          checklist: [],
-        }));
+function stageViews(t: Tables, project: Project): WorkbenchStageView[] {
+  const { discipline } = project;
+  const stages = stagesOf(t, project.id);
   const current = currentStage(stages);
-  const heroGarment = projectId ? (PLACEHOLDER_GARMENT[projectId] ?? null) : null;
+  const heroGarment = PLACEHOLDER_GARMENT[project.id] ?? null;
   return stages.map((stage) => {
     const key = stage.stage;
     const template = templateStageOf(discipline, key);
@@ -552,12 +562,9 @@ function stageViews(projectId: UUID | null, discipline: string, rows: ProjectSta
           ? "current"
           : "upcoming";
     const body = stage.body;
-    const pictures = projectId
-      ? projectItemIds(projectId, key)
-          .map(itemById)
-          .filter((item): item is Item => item !== undefined && item.kind === "image")
-          .map((item) => pictureOf(item, key === "final" ? heroGarment : null))
-      : [];
+    const pictures = itemsByIds(t, projectItemIds(t, project.id, key))
+      .filter((item) => item.kind === "image")
+      .map((item) => pictureOf(item, key === "final" ? heroGarment : null));
     const tools = [...(template?.tools ?? [])];
     return {
       key,
@@ -597,13 +604,17 @@ function missingToPublish(stages: WorkbenchStageView[]): string[] {
 }
 
 export async function getWorkbenchProject(projectId: UUID): Promise<WorkbenchProjectView | null> {
-  const owner = await studentProfile();
-  const project = ownProjects(owner).find((candidate) => candidate.id === projectId);
+  const { t, owner } = await session();
+  return workbenchProjectView(t, owner, projectId);
+}
+
+export function workbenchProjectView(t: Tables, owner: Profile, projectId: UUID): WorkbenchProjectView | null {
+  const project = ownProjects(t, owner).find((candidate) => candidate.id === projectId);
   if (!project) return null;
-  const stages = stagesOf(project.id);
-  const views = stageViews(project.id, project.discipline, stages);
-  const pack = techPacks.find((candidate) => candidate.project_id === project.id);
-  const madeFrom: MadeFromView[] = studioMock.generatedAssets
+  const stages = stagesOf(t, project.id);
+  const views = stageViews(t, project);
+  const pack = t.tech_packs.find((candidate) => candidate.project_id === project.id);
+  const madeFrom: MadeFromView[] = t.generated_assets
     .filter((asset) => asset.project_id === project.id && asset.kind !== "pdf")
     .map((asset) => ({
       id: asset.id,
@@ -634,10 +645,7 @@ export async function getWorkbenchProject(projectId: UUID): Promise<WorkbenchPro
     stages: views,
     initialStage: currentStage(stages)?.stage ?? "final",
     progress: projectProgress(stages),
-    references: projectItemIds(project.id, null)
-      .map(itemById)
-      .filter((item): item is Item => item !== undefined)
-      .map((item) => pictureOf(item)),
+    references: itemsByIds(t, projectItemIds(t, project.id, null)).map((item) => pictureOf(item)),
     madeFrom,
     materials: studioMock.materials[project.id] ?? [],
     collaborators: studioMock.collaborators[project.id] ?? [],
@@ -647,47 +655,6 @@ export async function getWorkbenchProject(projectId: UUID): Promise<WorkbenchPro
     techPackHref: techPackHref(project.id),
     publicHref: `/${owner.username}/${project.slug}`,
     missingToPublish: missingToPublish(views),
-  };
-}
-
-/** The query that carries a draft project between pages: title and color without "#". */
-function draftQuery(title: string, color: Hex): string {
-  return new URLSearchParams({ title, color: color.replace(/^#/, "") }).toString();
-}
-
-/**
- * A project that has just been created with "New project" (saved from L0): its discipline's
- * template stages, empty, the brief current. The Workbench opens it at
- * /studio/workbench/draft?title=&color=.
- */
-export async function draftProjectView(title: string, color: Hex): Promise<WorkbenchProjectView> {
-  const owner = await studentProfile();
-  const stages = stageViews(null, owner.discipline, []);
-  return {
-    project: {
-      id: "draft",
-      title,
-      color,
-      palette: [],
-      href: `/studio/workbench/draft?${draftQuery(title, color)}`,
-      description: "",
-      slug: "",
-      template: "editorial",
-      dueDate: null,
-      lookCount: null,
-      published: false,
-    },
-    stages,
-    initialStage: "brief",
-    progress: 0,
-    references: [],
-    madeFrom: [],
-    materials: [],
-    collaborators: [],
-    techPack: null,
-    techPackHref: `/studio/tools/tech-pack/draft?${draftQuery(title, color)}`,
-    publicHref: `/${owner.username}`,
-    missingToPublish: missingToPublish(stages),
   };
 }
 
@@ -723,7 +690,11 @@ export const SOURCE_LABELS: Record<EventSource, string> = {
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 export async function getFrontRow(period: FrontRowPeriod): Promise<FrontRowView> {
-  const owner = await studentProfile();
+  const { t, owner } = await session();
+  return frontRowView(t, owner, period);
+}
+
+export function frontRowView(t: Tables, owner: Profile, period: FrontRowPeriod): FrontRowView {
   const series = studioMock.viewSeries[period];
   const views = studioMock.projectViews[period];
   return {
@@ -732,14 +703,14 @@ export async function getFrontRow(period: FrontRowPeriod): Promise<FrontRowView>
     series,
     insights: studioMock.insights,
     whoLooked: studioMock.whoLooked,
-    projects: ownProjects(owner)
+    projects: ownProjects(t, owner)
       .filter((project) => project.published_at && views[project.id])
       .map((project) => ({ id: project.id, title: project.title, color: project.color, views: views[project.id] }))
       .sort((a, b) => b.views - a.views),
     sources: (Object.entries(studioMock.sourceShares[period]) as [EventSource, number][])
       .map(([source, share]) => ({ source, label: SOURCE_LABELS[source], share }))
       .sort((a, b) => b.share - a.share),
-    assets: studioMock.generatedAssets
+    assets: t.generated_assets
       .filter((asset) => asset.owner_id === owner.id && studioMock.assetStats[asset.id])
       .map((asset) => ({
         id: asset.id,
@@ -772,9 +743,9 @@ function toolProjectOf(project: Project): ToolProjectView {
 }
 
 /** The project a tool opens on: the one asked for, else the lead active project. */
-function toolProject(owner: Profile, projectId?: string | null): Project {
-  const active = activeProjects(owner);
-  return active.find((project) => project.id === projectId) ?? active[0];
+function toolProject(t: Tables, owner: Profile, projectId?: string | null): Project | null {
+  const active = activeProjects(t, owner);
+  return active.find((project) => project.id === projectId) ?? active[0] ?? null;
 }
 
 export interface GeneratorView {
@@ -797,28 +768,32 @@ export interface GeneratorView {
   missingToPublish: string[];
 }
 
-export async function getGenerator(projectId?: string | null): Promise<GeneratorView> {
-  const owner = await studentProfile();
-  const project = toolProject(owner, projectId);
+/** null when the student has no active project to make a portfolio from. */
+export async function getGenerator(projectId?: string | null): Promise<GeneratorView | null> {
+  const { t, owner } = await session();
+  return generatorView(t, owner, projectId);
+}
+
+export function generatorView(t: Tables, owner: Profile, projectId?: string | null): GeneratorView | null {
+  const project = toolProject(t, owner, projectId);
+  if (!project) return null;
   const garment = PLACEHOLDER_GARMENT[project.id] ?? null;
-  const finalIds = projectItemIds(project.id, "final");
-  const ids = [...new Set([...finalIds, ...projectItemIds(project.id)])];
-  const files = ids
-    .map(itemById)
-    .filter((item): item is Item => item !== undefined && item.kind === "image")
+  const finalIds = projectItemIds(t, project.id, "final");
+  const ids = [...new Set([...finalIds, ...projectItemIds(t, project.id)])];
+  const files = itemsByIds(t, ids)
+    .filter((item) => item.kind === "image")
     .map((item) => pictureOf(item, finalIds.includes(item.id) ? garment : null));
   // The template's mood board stage ("mood", "concept" or "moodboard") gives the preview's text
   // and pictures.
   const moodKey = templateFor(project.discipline).find((stage) => stage.showsPalette)?.key ?? "";
-  const moodboard = stagesOf(project.id).find((stage) => stage.stage === moodKey);
-  const mood = projectItemIds(project.id, moodKey)
-    .map(itemById)
-    .filter((item): item is Item => item !== undefined && item.kind === "image")
+  const moodboard = stagesOf(t, project.id).find((stage) => stage.stage === moodKey);
+  const mood = itemsByIds(t, projectItemIds(t, project.id, moodKey))
+    .filter((item) => item.kind === "image")
     .map((item) => pictureOf(item));
   const [clause, rest] = project.description.split(/,\s(.+)/);
   return {
     project: toolProjectOf(project),
-    projects: activeProjects(owner).map(refOf),
+    projects: activeProjects(t, owner).map(refOf),
     files,
     kicker: rest ? clause : disciplineLabel(owner.discipline),
     body: moodboard?.body ?? project.description,
@@ -826,7 +801,7 @@ export async function getGenerator(projectId?: string | null): Promise<Generator
     supporting: mood.slice(0, 2),
     owner: { fullName: owner.full_name, discipline: disciplineLabel(owner.discipline) },
     publicHref: `/${owner.username}/${project.slug}`,
-    missingToPublish: missingToPublish(stageViews(project.id, project.discipline, stagesOf(project.id))),
+    missingToPublish: missingToPublish(stageViews(t, project)),
   };
 }
 
@@ -839,12 +814,18 @@ export interface MotionAdView {
   subtitle: string;
 }
 
-export async function getMotionAd(projectId?: string | null): Promise<MotionAdView> {
-  const owner = await studentProfile();
-  const project = toolProject(owner, projectId);
+/** null when the student has no active project to make an ad from. */
+export async function getMotionAd(projectId?: string | null): Promise<MotionAdView | null> {
+  const { t, owner } = await session();
+  return motionAdView(t, owner, projectId);
+}
+
+export function motionAdView(t: Tables, owner: Profile, projectId?: string | null): MotionAdView | null {
+  const project = toolProject(t, owner, projectId);
+  if (!project) return null;
   return {
     project: toolProjectOf(project),
-    projects: activeProjects(owner).map(refOf),
+    projects: activeProjects(t, owner).map(refOf),
     defaultText: project.title.split(",")[0].trim(),
     subtitle: `${owner.full_name}, ${disciplineLabel(owner.discipline).toLowerCase()}`,
   };
@@ -857,33 +838,18 @@ export interface TechPackView {
   techPack: TechPack | null;
 }
 
-/** The tech pack builder for a draft project: no pack yet, so it offers to start one. */
-export async function draftTechPackView(title: string, color: Hex): Promise<TechPackView> {
-  const owner = await studentProfile();
-  return {
-    project: {
-      id: "draft",
-      title,
-      color,
-      palette: [],
-      href: `/studio/workbench/draft?${draftQuery(title, color)}`,
-      description: "",
-      template: "editorial",
-      garment: "dress",
-    },
-    projects: activeProjects(owner).map(refOf),
-    techPack: null,
-  };
+export async function getTechPack(projectId: UUID): Promise<TechPackView | null> {
+  const { t, owner } = await session();
+  return techPackView(t, owner, projectId);
 }
 
-export async function getTechPack(projectId: UUID): Promise<TechPackView | null> {
-  const owner = await studentProfile();
-  const project = activeProjects(owner).find((candidate) => candidate.id === projectId);
+export function techPackView(t: Tables, owner: Profile, projectId: UUID): TechPackView | null {
+  const project = activeProjects(t, owner).find((candidate) => candidate.id === projectId);
   if (!project) return null;
   return {
     project: toolProjectOf(project),
-    projects: activeProjects(owner).map(refOf),
-    techPack: techPacks.find((pack) => pack.project_id === project.id) ?? null,
+    projects: activeProjects(t, owner).map(refOf),
+    techPack: t.tech_packs.find((pack) => pack.project_id === project.id) ?? null,
   };
 }
 

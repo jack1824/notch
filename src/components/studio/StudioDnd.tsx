@@ -10,9 +10,11 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import type { ReactNode } from "react";
+import { addItemToProject } from "@/app/studio/actions";
 import { useToast } from "@/components/ui/Toast";
 import { workbenchHref } from "@/lib/studio-nav";
 import type { UUID } from "@/lib/types";
+import { settle } from "@/lib/saving";
 
 // Drag and drop across the Studio (docs/SCREENS.md §5): a Swatchbook card can be dropped on
 // a project in the sidebar to add it to that project, and moved around the cutting table.
@@ -20,11 +22,14 @@ import type { UUID } from "@/lib/types";
 // cards share it.
 //
 // - A draggable Swatchbook card: useDraggable({ id, data: itemDragData(...) }), with the
-//   projects the item is already in (the session's links included).
+//   projects the item is already in. A picture still uploading has no drag data: it can move
+//   on the table, but has no saved id to add to a project yet.
 // - A project drop target (the sidebar): useDroppable({ id, data: projectDropData(...) }).
 // - The cutting table's visible area: useDroppable({ id: TABLE_DROP_ID, data: tableDropData() }).
-// - Dropping a card on a project is handled here: "Added to ..." or, when the card is there
-//   already, "Already in ..." (the link is saved from M6). Moving a card on the table is the
+// - Dropping a card on a project is handled here: it is saved to the project's references
+//   with addItemToProject (src/app/studio/actions.ts), and the toast follows the answer,
+//   "Added to ..." or, when the card was there already, "Already in ...". The refreshed page
+//   data then lists the project among the card's projects. Moving a card on the table is the
 //   page's job, with useDndMonitor({ onDragEnd }), and only when isTableDrop(): a card let go
 //   anywhere else (the sidebar between its rows, the detail panel) goes back where it was.
 //
@@ -36,7 +41,7 @@ export interface ItemDragData {
   itemId: UUID;
   /** Read out while dragging: the item title or its caption. */
   label: string;
-  /** Projects the item is already in, the ones added this session included. */
+  /** Projects the item is already in. */
   projectIds: readonly UUID[];
 }
 
@@ -114,15 +119,19 @@ export function StudioDnd({ children }: { children: ReactNode }) {
   // A 6px move starts a drag, so a click still selects a card.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
-  function handleDragEnd({ active, over }: DragEndEvent) {
+  async function handleDragEnd({ active, over }: DragEndEvent) {
     const item = asItem(active.data.current);
     const project = asProject(over?.data.current);
-    if (item && project) {
-      toast({
-        title: alreadyIn(item, project) ? `Already in ${project.title}` : `Added to ${project.title}`,
-        action: { label: "Open project", href: workbenchHref(project.projectId) },
-      });
+    if (!item || !project) return;
+    const result = await settle(addItemToProject(item.itemId, project.projectId));
+    if (!result.ok) {
+      toast({ title: result.error });
+      return;
     }
+    toast({
+      title: result.value.added ? `Added to ${project.title}` : `Already in ${project.title}`,
+      action: { label: "Open project", href: workbenchHref(project.projectId) },
+    });
   }
 
   return (

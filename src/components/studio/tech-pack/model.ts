@@ -3,8 +3,9 @@ import { DEFAULT_SAMPLE_SIZE, DEFAULT_SIZES } from "@/lib/constants";
 import type { BomLine, FlatCallout, Measurement, TechPack, UUID } from "@/lib/types";
 
 // The tech pack builder's pure logic (docs/SCREENS.md §10): a blank pack for a project,
-// point-of-measure letters, the girth grading rule, sizes, and the number handling of the
-// measurement cells. Edits stay in client state until the tech_packs table exists (M6).
+// point-of-measure letters, the girth grading rule, sizes, the number handling of the
+// measurement cells, and what the builder sends to saveTechPack (src/app/studio/actions.ts),
+// which keeps the pack in the store's tech_packs table.
 
 /** Points of measure a new pack starts with, by the project's garment. */
 export const STARTER_POINTS: Record<Garment, readonly string[]> = {
@@ -22,6 +23,24 @@ export const EXTRA_SIZES: readonly string[] = ["XL", "XXL"];
 
 /** Grading step a pack starts with: +5 cm per size on girth (TechPack.dc.html:66). */
 export const DEFAULT_GRADING_STEP = 5;
+
+/** The largest measurement and tolerance, in cm, the store takes (saveTechPack). */
+export const MAX_CM = 1000;
+export const MAX_TOLERANCE = 100;
+
+/** The longest text the store keeps in each field (saveTechPack). */
+export const MAX_LENGTH = { pointName: 120, item: 120, details: 300, qty: 40 } as const;
+
+/** The most rows the store keeps (saveTechPack): the add buttons stop there. */
+export const MAX_ROWS = { measurements: 60, bom: 60, callouts: 80 } as const;
+
+/** What saveTechPack takes: the pack as the student edits it, without its ids and date. */
+export type TechPackInput = Pick<TechPack, "look_name" | "sizes" | "sample_size" | "measurements" | "bom" | "flats">;
+
+export function techPackInput(pack: TechPack): TechPackInput {
+  const { look_name, sizes, sample_size, measurements, bom, flats } = pack;
+  return { look_name, sizes, sample_size, measurements, bom, flats };
+}
 
 /** 0 → "A", 25 → "Z", 26 → "AA", as spreadsheet columns. */
 export function letterAt(index: number): string {
@@ -121,8 +140,9 @@ export function roundCm(value: number): number {
 
 /**
  * Fills every girth row from its sample-size value, plus or minus `step` cm per size away
- * from the sample size. Rows without a sample value are left as they are. Returns the new
- * measurements and how many rows were graded.
+ * from the sample size. Rows without a sample value are left as they are, and a size the
+ * step would take below 0 or past MAX_CM is left empty. Returns the new measurements and
+ * how many rows were graded.
  */
 export function gradeGirths(
   measurements: readonly Measurement[],
@@ -138,7 +158,9 @@ export function gradeGirths(
     graded++;
     const values: Measurement["values"] = { ...measurement.values };
     sizes.forEach((size, index) => {
-      values[size] = roundCm(base + (index - sampleIndex) * step);
+      const value = roundCm(base + (index - sampleIndex) * step);
+      if (value >= 0 && value <= MAX_CM) values[size] = value;
+      else delete values[size];
     });
     return { ...measurement, values };
   });

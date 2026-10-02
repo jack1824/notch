@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ComingSoon } from "@/components/studio/ComingSoon";
 import { Generator } from "@/components/studio/generator/Generator";
 import { ActivateProject } from "@/components/studio/StudioAccent";
 import { getGenerator } from "@/lib/data/studio";
@@ -7,7 +8,7 @@ import type { TemplateId } from "@/lib/types";
 
 // The portfolio generator (docs/SCREENS.md §8, Generator.dc.html). ?project= picks the
 // project (else the lead active one); ?template= opens on a template other than the
-// project's own.
+// project's own. A student with no project in progress is sent to start one.
 
 export const metadata: Metadata = { title: "Portfolio generator" };
 
@@ -25,6 +26,17 @@ export default async function PortfolioGeneratorPage({
   const params = await searchParams;
   const view = await getGenerator(first(params.project));
   const template = first(params.template);
+  if (!view) {
+    return (
+      <ComingSoon
+        tool
+        title="Portfolio generator"
+        status="No project in progress"
+        description="The generator lays out a project's stages, pictures and palette as a portfolio. Start a project on the Workbench first."
+        action={{ label: "Create a project", href: "/studio/workbench?new=1" }}
+      />
+    );
+  }
 
   return (
     <>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ID, items } from "./mock";
-import { colorClusters, deltaE, filterItems, inCluster, looksSimilar, tagOptions } from "./swatchbook";
+import { colorClusters, deltaE, filterItems, inCluster, looksSimilar, tableCardSize, tagOptions } from "./swatchbook";
 import type { Item } from "./types";
 
 const aditiItems = items.filter((item) => item.owner_id === ID.aditi);
@@ -86,5 +86,15 @@ describe("looksSimilar", () => {
     for (const item of similar) {
       expect(item.palette.some((color) => own.has(color.hex))).toBe(true);
     }
+  });
+});
+
+describe("tableCardSize", () => {
+  it("draws images at a sixth of their size, up to the largest mockup card", () => {
+    expect(tableCardSize(1600, 2000)).toEqual({ tableWidth: 267, tableHeight: 333 });
+    expect(tableCardSize(1080, 1320)).toEqual({ tableWidth: 180, tableHeight: 220 });
+    // A phone photo keeps its shape at the largest width.
+    expect(tableCardSize(4032, 3024)).toEqual({ tableWidth: 270, tableHeight: 203 });
+    expect(tableCardSize(3024, 4032)).toEqual({ tableWidth: 255, tableHeight: 340 });
   });
 });

@@ -5,8 +5,10 @@ import { InsightAction } from "./InsightAction";
 import { ShareLinkAction } from "./ShareLinkAction";
 
 // The Front Row card on Today (Studio.dc.html:60-72): the one insight that matters most,
-// in serif on night, one action, and up to two lines from this week under a divider. Before
-// anyone has looked, the insight is the "share your link" line and its action copies the link.
+// in serif on night, one action, and up to two lines from this week under a divider. The
+// insight's action saves (InsightAction moves its project to the front of the portfolio).
+// Before anyone has looked, the insight is the "share your link" line and its action copies
+// the link.
 
 export interface FrontRowCardProps {
   insight: TodayView["insight"];
@@ -55,6 +57,7 @@ export function FrontRowCard({
         <>
           <p className="font-serif text-30 leading-[1.12]">{insight.text}</p>
           <InsightAction
+            projectId={insight.projectId}
             label={insight.action}
             doneTitle={doneTitle ?? insight.doneTitle}
             portfolioHref={portfolioHref}

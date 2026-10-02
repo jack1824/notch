@@ -9,9 +9,10 @@ import { projectDropData, type ItemDragData } from "./StudioDnd";
 // (Swatchbook.dc.html:73, docs/SCREENS.md §5). They exist only while a Swatchbook card is
 // being dragged: a short line and one dashed row per active project under Workbench. The
 // row under the pointer turns solid and says "Drop to add", or "Already in this project" when
-// the card is there already. StudioDnd handles the drop (the "Added to ..." or "Already in
-// ..." toast) and reads the progress out to screen readers. Pointer only; with a
-// keyboard the same job is "Add to project" in the Swatchbook's detail panel.
+// the card is there already. StudioDnd handles the drop (it saves the link to the project
+// and confirms it with an "Added to ..." or "Already in ..." toast) and reads the progress
+// out to screen readers. Pointer only; with a keyboard the same job is "Add to project" in
+// the Swatchbook's detail panel.
 //
 // Rendered inside the Workbench item of the Sidebar.
 

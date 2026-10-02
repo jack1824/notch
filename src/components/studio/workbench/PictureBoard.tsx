@@ -15,17 +15,19 @@ import { needsEdge } from "./stage-state";
 // laid on the dotted work canvas the tech pack stage uses (Workbench.dc.html:57), with
 // "Upload images" at its bottom right. The canvas fills the content area down to the
 // references strip where the stage panel is stretched (from xl), so a stage with a picture
-// or two reads as a board with room on it rather than a half-empty panel. Color tiles stand
-// in for photos until real images exist; a picture with a garment shows its flat. The mood
-// board also shows the project's named palette. Images the student uploads here show
-// straight away from the chosen files.
+// or two reads as a board with room on it rather than a half-empty panel. A stored picture
+// shows its image; the seed's items, which have no file, keep their color tile, or their
+// flat when they carry a garment. The mood board also shows the project's named palette.
+// Images the student uploads here show straight away from the chosen files while they save
+// (uploadImage, run by WorkbenchProject); the saved picture then takes the tile's place.
 
 /** The work canvas, as TechPackPreview draws it. */
 const CANVAS = "flex flex-1 flex-col border border-line bg-canvas pattern-dots";
 
+/** A picture being uploaded, shown from the chosen file. */
 export interface UploadedPicture {
   id: string;
-  /** An object URL for the chosen file (revoked when the page closes). */
+  /** An object URL for the chosen file (revoked once the saved picture replaces it). */
   url: string;
   name: string;
 }
@@ -99,7 +101,11 @@ export function PictureBoard({
             {pictures.map((picture, index) => (
               <li key={picture.id} className="flex min-w-0 flex-col gap-1.5">
                 {/* The caption names the picture, so the tile itself is decorative. */}
-                {picture.garment ? (
+                {picture.src ? (
+                  <span className="relative block aspect-[4/5] w-full overflow-hidden bg-paper-2">
+                    <Image src={picture.src} alt="" fill unoptimized sizes="200px" className="object-cover" />
+                  </span>
+                ) : picture.garment ? (
                   <GarmentPlaceholder
                     garment={picture.garment}
                     color={picture.color}

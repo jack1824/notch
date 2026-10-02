@@ -8,7 +8,7 @@ import { cx } from "@/lib/cx";
 import type { FlatCallout } from "@/lib/types";
 import { CalloutMarker } from "./CalloutMarker";
 import { FLAT_DRAWINGS } from "./flats";
-import { clampUnit, nextFreeLetter } from "./model";
+import { clampUnit, MAX_ROWS, nextFreeLetter } from "./model";
 
 // The flats canvas (TechPack.dc.html:44-60): the front and back flats side by side on the
 // dotted board, the front with its indigo measure lines, and the pack's callouts on them.
@@ -202,22 +202,26 @@ export function FlatsCanvas({ garment, callouts, onCalloutsChange, className }: 
       </div>
 
       <div className="flex flex-wrap gap-2 px-4 pb-4 lg:absolute lg:bottom-4 lg:left-4 lg:p-0">
-        <Button
-          ref={addRef}
-          variant="outline"
-          size="sm"
-          aria-pressed={placing}
-          onClick={() => setPlacing((on) => !on)}
-          onKeyDown={(event) => {
-            if (placing && event.key === "Enter") {
-              event.preventDefault();
-              place("front", 0.5, 0.5);
-            }
-          }}
-          className="bg-card aria-pressed:bg-ink aria-pressed:text-on-ink aria-pressed:hover:bg-ink-2"
-        >
-          Add a callout
-        </Button>
+        {callouts.length < MAX_ROWS.callouts ? (
+          <Button
+            ref={addRef}
+            variant="outline"
+            size="sm"
+            aria-pressed={placing}
+            onClick={() => setPlacing((on) => !on)}
+            onKeyDown={(event) => {
+              if (placing && event.key === "Enter") {
+                event.preventDefault();
+                place("front", 0.5, 0.5);
+              }
+            }}
+            className="bg-card aria-pressed:bg-ink aria-pressed:text-on-ink aria-pressed:hover:bg-ink-2"
+          >
+            Add a callout
+          </Button>
+        ) : (
+          <p className="self-center text-13 text-ink-2">A tech pack holds up to {MAX_ROWS.callouts} callouts.</p>
+        )}
         <Button variant="quiet" size="sm" onClick={replaceFlat}>
           Replace flat
         </Button>

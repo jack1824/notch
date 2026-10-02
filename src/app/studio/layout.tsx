@@ -22,7 +22,7 @@ import { getStudioShell } from "@/lib/data/studio";
 // Pages render only their own content (no <main>, one h1 each) with their own padding.
 // Below lg, <main> is padded at the bottom so the tab bar and the capture button above it
 // never cover the end of a page. Login protection arrives in M4 through src/proxy.ts; until
-// then the Studio runs open on mock data.
+// then the Studio runs open, as the development persona chosen on /dev, on the local store.
 
 export const metadata: Metadata = {
   title: {

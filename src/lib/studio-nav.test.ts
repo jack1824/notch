@@ -140,12 +140,6 @@ describe("toolHref", () => {
     expect(toolHref("fit_log", null)).toBe("/studio/workbench");
     expect(toolHref("repeat_maker", project)).toBe("/studio/tools/repeat-maker");
   });
-
-  it("carries a draft's title and color", () => {
-    const draft = { id: "draft", href: "/studio/workbench/draft?title=Kalamkari&color=2F3B2C" };
-    expect(toolHref("tech_pack", draft)).toBe("/studio/tools/tech-pack/draft?title=Kalamkari&color=2F3B2C");
-    expect(toolHref("fit_log", draft)).toBe("/studio/workbench/draft/fit?title=Kalamkari&color=2F3B2C");
-  });
 });
 
 describe("coming-soon pages", () => {

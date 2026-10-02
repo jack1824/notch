@@ -1,26 +1,33 @@
 "use client";
 
 import Link from "next/link";
+import { CircleAlert } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { saveTechPack } from "@/app/studio/actions";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
 import type { TechPackView } from "@/lib/data/studio";
+import { SAVE_FAILED } from "@/lib/saving";
 import type { FlatCallout, TechPack } from "@/lib/types";
+import { createAutosave, type SaveState } from "./autosave";
 import { BomTable } from "./BomTable";
 import { FlatsCanvas } from "./FlatsCanvas";
 import { FLAT_DRAWINGS } from "./flats";
 import { LookTitle } from "./LookTitle";
 import { MeasurementTable, type PackEdit } from "./MeasurementTable";
-import { startTechPack } from "./model";
+import { startTechPack, techPackInput } from "./model";
 import { TabComingSoon } from "./TabComingSoon";
 import { TechPackEmpty } from "./TechPackEmpty";
 
 // The tech pack builder (docs/SCREENS.md §10, TechPack.dc.html): the project and the look
 // name, the two outputs (coming soon), the section tabs, and the first tab's flats canvas
 // beside the measurement chart and the bill of materials. The pack is edited in place and
-// autosaves: "Saving" while edits come in, "Saved" once they settle.
+// autosaves to the store (saveTechPack in src/app/studio/actions.ts) once edits pause:
+// "Saving" until the store has it, then "Saved"; "Not saved" with a toast when a save fails,
+// and the next edit tries again. "Start a tech pack" saves at once, and a save still waiting
+// goes at once when the page is hidden or the builder closes (./autosave).
 //
 // From 1280 (xl) it is the mockup: it fills the viewport, the canvas takes the full height
 // on the left and the tables scroll on the right. From 1024 (lg) to 1280 the sidebar leaves
@@ -32,10 +39,12 @@ export interface TechPackBuilderProps {
   className?: string;
 }
 
-type SaveState = "idle" | "saving" | "saved";
-
-/** Edits settle into "Saved" after this long without another. */
+/** Edits save after this long without another. */
 const SAVE_DELAY = 600;
+
+const SAVE_LINE: Record<SaveState, string> = { idle: "", saving: "Saving", saved: "Saved", failed: "Not saved" };
+
+/** What a save that never reached the store says. */
 
 const PAD_X = "px-4 sm:px-5 lg:px-7";
 
@@ -66,18 +75,39 @@ const TABS: readonly { value: string; label: string }[] = [
 export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
   const { project } = view;
   const { toast } = useToast();
+  // The pack as the student edits it. The page's later renders (after each save) bring the
+  // saved copy, but this state stays the source: it may already hold newer edits.
   const [pack, setPack] = useState<TechPack | null>(view.techPack);
+  // The same pack, for an edit to build on: never one from an older render.
+  const packRef = useRef<TechPack | null>(view.techPack);
   const [saveState, setSaveState] = useState<SaveState>("idle");
-  const saveTimer = useRef<number | null>(null);
+  // Each edit hands the autosave the whole new pack; a save sends the latest one.
+  const [autosave] = useState(() =>
+    createAutosave<TechPack>({
+      delay: SAVE_DELAY,
+      save: (latest) => saveTechPack(project.id, techPackInput(latest)),
+      onState: setSaveState,
+      onError: (error) => toast({ title: error }),
+      fallbackError: SAVE_FAILED,
+    }),
+  );
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusHeading = useRef(false);
 
-  useEffect(
-    () => () => {
-      if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
-    },
-    [],
-  );
+  // A save still waiting goes now when the page is hidden (another tab, the phone's home
+  // screen, a reload) or the builder closes.
+  useEffect(() => {
+    function onVisibilityChange() {
+      if (document.visibilityState === "hidden") autosave.flush();
+    }
+    window.addEventListener("pagehide", autosave.flush);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", autosave.flush);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      autosave.flush();
+    };
+  }, [autosave]);
 
   // After "Start a tech pack" the button is gone: focus lands on the new look's name.
   useEffect(() => {
@@ -87,19 +117,16 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
     }
   }, [pack]);
 
-  const markEdited = useCallback(() => {
-    setSaveState("saving");
-    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => setSaveState("saved"), SAVE_DELAY);
-  }, []);
-
   const edit: PackEdit = useCallback(
     (recipe) => {
-      const now = new Date().toISOString();
-      setPack((current) => (current ? { ...recipe(current), updated_at: now } : current));
-      markEdited();
+      const current = packRef.current;
+      if (!current) return;
+      const next = { ...recipe(current), updated_at: new Date().toISOString() };
+      packRef.current = next;
+      setPack(next);
+      autosave.changed(next);
     },
-    [markEdited],
+    [autosave],
   );
 
   const editCallouts = useCallback(
@@ -110,10 +137,15 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
 
   function start() {
     focusHeading.current = true;
-    setPack(
-      startTechPack(project.id, project.garment, new Date().toISOString(), FLAT_DRAWINGS[project.garment].measureLines),
+    const started = startTechPack(
+      project.id,
+      project.garment,
+      new Date().toISOString(),
+      FLAT_DRAWINGS[project.garment].measureLines,
     );
-    markEdited();
+    packRef.current = started;
+    setPack(started);
+    autosave.changed(started, true);
   }
 
   function share() {
@@ -158,9 +190,15 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
             {/* On phones it sits at the top right, level with the project link. */}
             <p
               role="status"
-              className="text-13 whitespace-nowrap text-chalk max-lg:absolute max-lg:top-5 max-sm:right-4 sm:max-lg:right-5"
+              className={cx(
+                "flex items-center gap-1.5 text-13 whitespace-nowrap max-lg:absolute max-lg:top-5 max-sm:right-4 sm:max-lg:right-5",
+                saveState === "failed" ? "font-semibold text-ink" : "text-chalk",
+              )}
             >
-              {saveState === "saving" ? "Saving" : saveState === "saved" ? "Saved" : ""}
+              {saveState === "failed" ? (
+                <CircleAlert size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />
+              ) : null}
+              {SAVE_LINE[saveState]}
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button variant="outline" size="md" onClick={share}>

@@ -37,11 +37,6 @@ export const ROUTE_GROUPS: { title: string; routes: RouteLink[] }[] = [
       { label: "Workbench", href: "/studio/workbench", milestone: "M3" },
       { label: "New project", href: "/studio/workbench?new=1", milestone: "M3" },
       { label: "Monsoon, on the Workbench", href: `/studio/workbench/${ID.project.monsoon}`, milestone: "M3" },
-      {
-        label: "A new draft project",
-        href: "/studio/workbench/draft?title=Kalamkari%20study&color=2F3B2C",
-        milestone: "M3",
-      },
       { label: "Front Row", href: "/studio/front-row", milestone: "M3" },
       { label: "Front Row, empty", href: "/studio/front-row?empty=1", milestone: "M3" },
       { label: "Someday (coming soon)", href: "/studio/someday", milestone: "M3" },

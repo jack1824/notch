@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { useId } from "react";
 import { GarmentPlaceholder } from "@/components/ui/GarmentPlaceholder";
@@ -6,7 +7,8 @@ import type { StudioPictureView } from "@/lib/data/studio";
 import { needsEdge } from "./stage-state";
 
 // "References in this project" (Workbench.dc.html:70-78): a dashed strip with the Swatchbook
-// items linked to the project as 56px tiles, each opening that item in the Swatchbook.
+// items linked to the project as 56px tiles, each opening that item in the Swatchbook. A
+// stored picture shows its image; the seed's items keep their color tile or flat.
 // Items join a project by dropping them on it in the sidebar, or with "Add to project" in the
 // Swatchbook. On phones the tiles scroll sideways under the label.
 
@@ -33,10 +35,17 @@ export function ReferencesStrip({ references }: ReferencesStripProps) {
                 href={`/studio/swatchbook?item=${reference.id}`}
                 aria-label={reference.label}
                 title={reference.label}
-                className={cx("block size-14 forced-color-adjust-none", needsEdge(reference.color) && "border border-line")}
-                style={reference.garment ? undefined : { backgroundColor: reference.color }}
+                className={cx(
+                  "block size-14 forced-color-adjust-none",
+                  reference.src
+                    ? "relative overflow-hidden bg-paper-2"
+                    : needsEdge(reference.color) && "border border-line",
+                )}
+                style={reference.src || reference.garment ? undefined : { backgroundColor: reference.color }}
               >
-                {reference.garment ? (
+                {reference.src ? (
+                  <Image src={reference.src} alt="" fill unoptimized sizes="56px" className="object-cover" />
+                ) : reference.garment ? (
                   <GarmentPlaceholder
                     garment={reference.garment}
                     color={reference.color}

@@ -1,0 +1,485 @@
+import { templateFor, templateStageOf } from "../disciplines";
+import type {
+  BomLine,
+  ChecklistItem,
+  FlatCallout,
+  Hex,
+  Item,
+  ItemKind,
+  ItemSource,
+  Measurement,
+  Profile,
+  Project,
+  ProjectStage,
+  StageKey,
+  TechPack,
+  TemplateId,
+  Timestamp,
+  UUID,
+} from "../types";
+import type { Tables } from "./tables";
+
+// Every change the Studio makes to the store (docs/BUILD_PLAN.md, L0), as pure functions that
+// edit the tables in place. The server actions (src/app/studio/actions.ts) run them inside
+// writeTables, which hands them a copy and saves it; the tests run them on the seed. Each
+// one checks that what it touches belongs to the student, and throws an EditError with a
+// sentence the Studio can show when it cannot do the change.
+
+export class EditError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "EditError";
+  }
+}
+
+/** The clock and the id source for one change, so tests can fix both. */
+export interface EditContext {
+  now: Timestamp;
+  newId: () => UUID;
+}
+
+export function editContext(): EditContext {
+  return { now: new Date().toISOString(), newId: () => crypto.randomUUID() };
+}
+
+// ---------------------------------------------------------------------------------------
+// Lookups
+// ---------------------------------------------------------------------------------------
+
+function ownProject(t: Tables, owner: Profile, projectId: UUID): Project {
+  const project = t.projects.find((candidate) => candidate.id === projectId && candidate.owner_id === owner.id);
+  if (!project) throw new EditError("That project is not in your Studio.");
+  return project;
+}
+
+function ownStage(t: Tables, owner: Profile, projectId: UUID, key: StageKey): { project: Project; stage: ProjectStage } {
+  const project = ownProject(t, owner, projectId);
+  const stage = t.project_stages.find((candidate) => candidate.project_id === project.id && candidate.stage === key);
+  if (!stage) throw new EditError("That stage is not in this project.");
+  return { project, stage };
+}
+
+function ownItem(t: Tables, owner: Profile, itemId: UUID): Item {
+  const item = t.items.find((candidate) => candidate.id === itemId && candidate.owner_id === owner.id);
+  if (!item) throw new EditError("That item is not in your Swatchbook.");
+  return item;
+}
+
+function touch(project: Project, ctx: EditContext) {
+  project.updated_at = ctx.now;
+}
+
+// ---------------------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------------------
+
+/** Spaces collapsed, ends trimmed, at most 120 characters; an empty name is refused. */
+export function cleanTitle(value: string): string {
+  const title = value.trim().replace(/\s+/g, " ").slice(0, 120).trim();
+  if (!title) throw new EditError("Give the project a name.");
+  return title;
+}
+
+/** "Monsoon, reworked in khadi" becomes "monsoon-reworked-in-khadi". */
+export function slugify(title: string): string {
+  const slug = title
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+  return slug || "project";
+}
+
+/** A slug free among the student's projects: "kolam-knitted", then "kolam-knitted-2". */
+function freeSlug(t: Tables, owner: Profile, title: string): string {
+  const base = slugify(title);
+  const taken = new Set(t.projects.filter((project) => project.owner_id === owner.id).map((project) => project.slug));
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+const HEX = /^#[0-9A-F]{6}$/i;
+
+export interface NewProjectInput {
+  title: string;
+  color: Hex;
+}
+
+/**
+ * "New project": the project, last in the student's order, and its stages copied from the
+ * student's discipline template, empty, the brief current. Returns the new project.
+ */
+export function createProject(t: Tables, owner: Profile, input: NewProjectInput, ctx: EditContext): Project {
+  const title = cleanTitle(input.title);
+  if (!HEX.test(input.color)) throw new EditError("Choose a color for the project.");
+  const own = t.projects.filter((project) => project.owner_id === owner.id);
+  const project: Project = {
+    id: ctx.newId(),
+    owner_id: owner.id,
+    title,
+    slug: freeSlug(t, owner, title),
+    description: "",
+    color: input.color.toUpperCase(),
+    palette: [],
+    template: "editorial",
+    due_date: null,
+    look_count: null,
+    sort_order: own.reduce((max, candidate) => Math.max(max, candidate.sort_order), 0) + 1,
+    status: "active",
+    published_at: null,
+    verified_at: null,
+    hero_item_id: null,
+    discipline: owner.discipline,
+    show_ai_log: false,
+    created_at: ctx.now,
+    updated_at: ctx.now,
+  };
+  t.projects.push(project);
+  templateFor(owner.discipline).forEach((stage, index) => {
+    t.project_stages.push({
+      id: ctx.newId(),
+      project_id: project.id,
+      stage: stage.key,
+      label: stage.label,
+      is_custom: false,
+      skipped_at: null,
+      position: index + 1,
+      title: null,
+      body: null,
+      completed_at: null,
+      checklist: [],
+    });
+  });
+  return project;
+}
+
+export function renameProject(t: Tables, owner: Profile, projectId: UUID, title: string, ctx: EditContext): Project {
+  const project = ownProject(t, owner, projectId);
+  // The slug stays: a published page keeps its address.
+  project.title = cleanTitle(title);
+  touch(project, ctx);
+  return project;
+}
+
+const TEMPLATES: readonly TemplateId[] = [
+  "editorial",
+  "atelier",
+  "monochrome",
+  "zine",
+  "runway",
+  "archive",
+  "swiss",
+  "craft",
+];
+
+export function setTemplate(t: Tables, owner: Profile, projectId: UUID, template: string, ctx: EditContext): Project {
+  if (!TEMPLATES.includes(template as TemplateId)) throw new EditError("That template does not exist.");
+  const project = ownProject(t, owner, projectId);
+  project.template = template as TemplateId;
+  touch(project, ctx);
+  return project;
+}
+
+/** Image item ids linked to a project's stage, in order. */
+function stageImageIds(t: Tables, projectId: UUID, key: StageKey): UUID[] {
+  return t.project_items
+    .filter((link) => link.project_id === projectId && link.stage === key)
+    .sort((a, b) => a.position - b.position)
+    .map((link) => link.item_id)
+    .filter((id) => t.items.find((item) => item.id === id)?.kind === "image");
+}
+
+/** What publishing still needs (docs/SCREENS.md §6): a brief and a final look. */
+export function missingToPublish(t: Tables, project: Project): string[] {
+  const stages = t.project_stages.filter((stage) => stage.project_id === project.id);
+  const brief = stages.find((stage) => stage.stage === "brief");
+  const missing: string[] = [];
+  if (!brief?.body?.trim()) missing.push("Brief");
+  if (stageImageIds(t, project.id, "final").length === 0) missing.push("Final looks");
+  return missing;
+}
+
+/**
+ * Publishes the project to the student's portfolio, or updates the page when it is already
+ * published (it keeps its first publishing date). The first final look becomes the hero
+ * when the project has none.
+ */
+export function publishProject(t: Tables, owner: Profile, projectId: UUID, ctx: EditContext): Project {
+  const project = ownProject(t, owner, projectId);
+  const missing = missingToPublish(t, project);
+  if (missing.length > 0) {
+    const what = missing.length === 2 ? "a brief and a final look" : missing[0] === "Brief" ? "a brief" : "a final look";
+    throw new EditError(`Add ${what} before you publish.`);
+  }
+  project.published_at ??= ctx.now;
+  project.hero_item_id ??= stageImageIds(t, project.id, "final")[0] ?? null;
+  touch(project, ctx);
+  return project;
+}
+
+export function unpublishProject(t: Tables, owner: Profile, projectId: UUID, ctx: EditContext): Project {
+  const project = ownProject(t, owner, projectId);
+  project.published_at = null;
+  touch(project, ctx);
+  return project;
+}
+
+/** Puts the project first in the student's order (the portfolio's lead, Today's first row). */
+export function moveProjectToFront(t: Tables, owner: Profile, projectId: UUID, ctx: EditContext): Project {
+  const project = ownProject(t, owner, projectId);
+  const own = t.projects
+    .filter((candidate) => candidate.owner_id === owner.id)
+    .sort((a, b) => a.sort_order - b.sort_order);
+  [project, ...own.filter((candidate) => candidate.id !== project.id)].forEach((candidate, index) => {
+    candidate.sort_order = index + 1;
+  });
+  touch(project, ctx);
+  return project;
+}
+
+// ---------------------------------------------------------------------------------------
+// Stages
+// ---------------------------------------------------------------------------------------
+
+/**
+ * The stage's "Still needed" list: its own, or its template's while it has none of its own
+ * (the Workbench shows the template's until the student changes something).
+ */
+function checklistOf(project: Project, stage: ProjectStage): ChecklistItem[] {
+  if (stage.checklist.length > 0 || stage.completed_at) return stage.checklist;
+  return (templateStageOf(project.discipline, stage.stage)?.defaultChecklist ?? []).map((label) => ({
+    label,
+    done: false,
+  }));
+}
+
+/**
+ * Ticks or unticks one "Still needed" item. A stage that has no list of its own yet shows
+ * its template's; the first tick saves that list with the change.
+ */
+export function setChecklistItem(
+  t: Tables,
+  owner: Profile,
+  projectId: UUID,
+  key: StageKey,
+  index: number,
+  done: boolean,
+  ctx: EditContext,
+): ProjectStage {
+  const { project, stage } = ownStage(t, owner, projectId, key);
+  const checklist = checklistOf(project, stage);
+  if (!Number.isInteger(index) || index < 0 || index >= checklist.length) {
+    throw new EditError("That item is not on the list.");
+  }
+  stage.checklist = checklist.map((item, i) => (i === index ? { ...item, done } : item));
+  touch(project, ctx);
+  return stage;
+}
+
+export function setStageDone(
+  t: Tables,
+  owner: Profile,
+  projectId: UUID,
+  key: StageKey,
+  done: boolean,
+  ctx: EditContext,
+): ProjectStage {
+  const { project, stage } = ownStage(t, owner, projectId, key);
+  if (stage.skipped_at) throw new EditError("This stage is skipped. Bring it back before you mark it done.");
+  // Saved before the stage is done, so the list it showed stays with it.
+  stage.checklist = checklistOf(project, stage);
+  stage.completed_at = done ? (stage.completed_at ?? ctx.now) : null;
+  touch(project, ctx);
+  return stage;
+}
+
+/** A stage's text (the Brief's rich text, a stage summary). Blank text clears it. */
+export function setStageBody(
+  t: Tables,
+  owner: Profile,
+  projectId: UUID,
+  key: StageKey,
+  body: string,
+  ctx: EditContext,
+): ProjectStage {
+  const { project, stage } = ownStage(t, owner, projectId, key);
+  const text = body.replace(/\r\n?/g, "\n").trim().slice(0, 20000);
+  stage.body = text || null;
+  touch(project, ctx);
+  return stage;
+}
+
+// ---------------------------------------------------------------------------------------
+// Items
+// ---------------------------------------------------------------------------------------
+
+export interface NewItemInput {
+  /** Set by the caller when a file is saved under the item's id first. */
+  id?: UUID;
+  kind: ItemKind;
+  title?: string | null;
+  note?: string | null;
+  storage_path?: string | null;
+  url?: string | null;
+  source: ItemSource;
+  source_label?: string | null;
+  tags?: string[];
+  width?: number;
+  height?: number;
+  /** Where it lands on the cutting table; null leaves it to the first-placement grid. */
+  canvas?: { x: number; y: number; rotation: number } | null;
+}
+
+const short = (value: string | null | undefined, max: number) => {
+  const text = value?.trim();
+  return text ? text.slice(0, max) : null;
+};
+
+/** Pixel sizes within reason, so a bad value cannot make a card the size of a city. */
+const pixels = (value: number | undefined, fallback: number) =>
+  value && Number.isFinite(value) && value > 0 ? Math.min(Math.round(value), 12000) : fallback;
+
+/** A new Swatchbook item: a capture, an image dropped on the page or uploaded to a stage. */
+export function addItem(t: Tables, owner: Profile, input: NewItemInput, ctx: EditContext): Item {
+  const item: Item = {
+    id: input.id ?? ctx.newId(),
+    owner_id: owner.id,
+    kind: input.kind,
+    title: short(input.title, 200),
+    note: short(input.note, 2000),
+    storage_path: input.storage_path ?? null,
+    url: short(input.url, 2000),
+    source: input.source,
+    source_label: short(input.source_label, 120),
+    // No palette until extraction arrives (M5).
+    palette: [],
+    tags: [...new Set((input.tags ?? []).map((tag) => tag.trim()).filter(Boolean))].slice(0, 20),
+    width: pixels(input.width, input.kind === "image" ? 1600 : 1080),
+    height: pixels(input.height, input.kind === "image" ? 2000 : 720),
+    canvas_x: null,
+    canvas_y: null,
+    canvas_rotation: null,
+    created_at: ctx.now,
+  };
+  if (t.items.some((existing) => existing.id === item.id)) throw new EditError("That item exists already.");
+  if (input.canvas) Object.assign(item, tablePlace(input.canvas, 0));
+  t.items.push(item);
+  return item;
+}
+
+/** Where a card sits on the cutting table, in table px at the default zoom. */
+export function placeItem(
+  t: Tables,
+  owner: Profile,
+  itemId: UUID,
+  place: { x: number; y: number; rotation?: number },
+): Item {
+  const item = ownItem(t, owner, itemId);
+  Object.assign(item, tablePlace(place, item.canvas_rotation ?? 0));
+  return item;
+}
+
+/**
+ * A place on the cutting table within its limits: the table grows to the right and down, so
+ * nothing sits above or left of its corner, and a card tilts at most 15 degrees either way.
+ * Without a rotation the card keeps `rotation`.
+ */
+function tablePlace(
+  place: { x: number; y: number; rotation?: number },
+  rotation: number,
+): Pick<Item, "canvas_x" | "canvas_y" | "canvas_rotation"> {
+  if (!Number.isFinite(place.x) || !Number.isFinite(place.y)) throw new EditError("That place is off the table.");
+  const tilt = place.rotation !== undefined && Number.isFinite(place.rotation) ? place.rotation : rotation;
+  return {
+    canvas_x: Math.max(0, Math.min(Math.round(place.x), 100000)),
+    canvas_y: Math.max(0, Math.min(Math.round(place.y), 100000)),
+    canvas_rotation: Math.round(Math.max(-15, Math.min(15, tilt)) * 10) / 10,
+  };
+}
+
+/**
+ * Tags an item ("Someday", until Someday has its own page). Returns false when it had the
+ * tag already.
+ */
+export function tagItem(t: Tables, owner: Profile, itemId: UUID, tag: string): boolean {
+  const item = ownItem(t, owner, itemId);
+  const text = tag.trim().slice(0, 40);
+  if (!text) throw new EditError("Give the tag a name.");
+  if (item.tags.includes(text)) return false;
+  item.tags = [...item.tags, text];
+  return true;
+}
+
+/**
+ * Adds an item to a project: its references strip (stage null) or one of its stages, last.
+ * Returns false when it was there already.
+ */
+export function linkItem(
+  t: Tables,
+  owner: Profile,
+  itemId: UUID,
+  projectId: UUID,
+  key: StageKey | null,
+  ctx: EditContext,
+): boolean {
+  const item = ownItem(t, owner, itemId);
+  const project = key === null ? ownProject(t, owner, projectId) : ownStage(t, owner, projectId, key).project;
+  const links = t.project_items.filter((link) => link.project_id === project.id && link.stage === key);
+  if (links.some((link) => link.item_id === item.id)) return false;
+  t.project_items.push({
+    project_id: project.id,
+    item_id: item.id,
+    stage: key,
+    position: links.reduce((max, link) => Math.max(max, link.position), 0) + 1,
+  });
+  touch(project, ctx);
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------
+// Tech packs
+// ---------------------------------------------------------------------------------------
+
+export interface TechPackInput {
+  look_name: string;
+  sizes: string[];
+  sample_size: string;
+  measurements: Measurement[];
+  bom: BomLine[];
+  flats: { front: UUID | null; back: UUID | null; callouts: FlatCallout[] };
+}
+
+/** Saves the project's tech pack as the builder holds it, creating it the first time. */
+export function saveTechPack(
+  t: Tables,
+  owner: Profile,
+  projectId: UUID,
+  input: TechPackInput,
+  ctx: EditContext,
+): TechPack {
+  const project = ownProject(t, owner, projectId);
+  const sizes = [...new Set(input.sizes.map((size) => size.trim()).filter(Boolean))];
+  if (sizes.length === 0) throw new EditError("A tech pack needs at least one size.");
+  // Flats are the student's own items, or none.
+  const flat = (id: UUID | null) => (id && t.items.some((item) => item.id === id && item.owner_id === owner.id) ? id : null);
+  const existing = t.tech_packs.find((pack) => pack.project_id === project.id);
+  const pack: TechPack = {
+    id: existing?.id ?? ctx.newId(),
+    project_id: project.id,
+    look_name: input.look_name.trim().slice(0, 120),
+    sizes,
+    sample_size: sizes.includes(input.sample_size) ? input.sample_size : sizes[Math.floor((sizes.length - 1) / 2)],
+    measurements: input.measurements,
+    bom: input.bom,
+    flats: { front: flat(input.flats.front), back: flat(input.flats.back), callouts: input.flats.callouts },
+    updated_at: ctx.now,
+  };
+  if (existing) t.tech_packs[t.tech_packs.indexOf(existing)] = pack;
+  else t.tech_packs.push(pack);
+  touch(project, ctx);
+  return pack;
+}

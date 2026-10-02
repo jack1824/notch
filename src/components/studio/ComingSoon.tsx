@@ -12,6 +12,8 @@ import { cx } from "@/lib/cx";
 // Range Planner, the Fit Log) names its project over the title, as RangePlanner.dc.html's
 // header does, and leads back to that project. From lg up the work area fills the viewport
 // height; a Studio page's ends clear of the floating capture button, which tools do not have.
+// The same panel, with its own `status` line and `action`, is a built tool's "No project in
+// progress" state (the portfolio generator and the motion ad open a project in progress).
 
 export interface ComingSoonProps {
   /** The page name, the h1. */
@@ -24,10 +26,23 @@ export interface ComingSoonProps {
   tool?: boolean;
   /** The project a project's tool belongs to: named over the title and linked back to. */
   project?: { title: string; href: string };
+  /** The small line over the description, "Coming soon" by default. */
+  status?: string;
+  /** The way on, instead of back to the project or to Today. */
+  action?: { label: string; href: string };
   className?: string;
 }
 
-export function ComingSoon({ title, description, arrives, tool = false, project, className }: ComingSoonProps) {
+export function ComingSoon({
+  title,
+  description,
+  arrives,
+  tool = false,
+  project,
+  status = "Coming soon",
+  action,
+  className,
+}: ComingSoonProps) {
   return (
     <div
       className={cx(
@@ -49,11 +64,13 @@ export function ComingSoon({ title, description, arrives, tool = false, project,
       </div>
       <div className="flex min-h-[360px] flex-1 items-center justify-center border border-line bg-canvas p-8 pattern-dots">
         <div className="flex max-w-[480px] flex-col items-center gap-4 text-center">
-          <p className="text-13 text-chalk">Coming soon</p>
+          <p className="text-13 text-chalk">{status}</p>
           <p className="text-18 leading-normal text-ink-2">{description}</p>
           {arrives ? <p className="text-14 text-ink-2">{arrives}</p> : null}
           <Button asChild variant="outline" size="md" className="mt-2">
-            {project ? (
+            {action ? (
+              <Link href={action.href}>{action.label}</Link>
+            ) : project ? (
               <Link href={project.href}>Back to the project</Link>
             ) : (
               <Link href="/studio">Back to Today</Link>

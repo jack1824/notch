@@ -6,7 +6,7 @@ import { cx } from "@/lib/cx";
 import type { BomLine } from "@/lib/types";
 import { CellInput } from "./CellInput";
 import type { PackEdit } from "./MeasurementTable";
-import { emptyBomLine, isPlaceholderText } from "./model";
+import { emptyBomLine, isPlaceholderText, MAX_LENGTH, MAX_ROWS } from "./model";
 import { RowRemoveButton } from "./RowRemoveButton";
 
 // "Bill of materials" (TechPack.dc.html:80-90): item, details and quantity per garment, each
@@ -107,6 +107,7 @@ export function BomTable({ bom, onEdit, className }: BomTableProps) {
                       aria-label={`Item, row ${index + 1}`}
                       value={line.item}
                       placeholder="Material or trim"
+                      maxLength={MAX_LENGTH.item}
                       onValueChange={(item) => update(index, { item })}
                       padding="py-2 pr-8 pl-2.5"
                     />
@@ -119,6 +120,7 @@ export function BomTable({ bom, onEdit, className }: BomTableProps) {
                       aria-label={`${name}, details`}
                       value={line.details}
                       placeholder="Content, count, width, shade"
+                      maxLength={MAX_LENGTH.details}
                       onValueChange={(details) => update(index, { details })}
                     />
                   </td>
@@ -127,6 +129,7 @@ export function BomTable({ bom, onEdit, className }: BomTableProps) {
                       aria-label={`${name}, quantity per garment`}
                       value={qtyPlaceholder ? "" : line.qty}
                       placeholder={qtyPlaceholder ? line.qty.trim() : "[qty]"}
+                      maxLength={MAX_LENGTH.qty}
                       align="right"
                       onValueChange={(qty) => update(index, { qty })}
                     />
@@ -138,9 +141,13 @@ export function BomTable({ bom, onEdit, className }: BomTableProps) {
         </table>
       </div>
       <div className="pt-1">
-        <Button ref={addRef} variant="quiet" size="sm" onClick={addRow}>
-          Add a row
-        </Button>
+        {bom.length < MAX_ROWS.bom ? (
+          <Button ref={addRef} variant="quiet" size="sm" onClick={addRow}>
+            Add a row
+          </Button>
+        ) : (
+          <p className="text-13 text-ink-2">A tech pack holds up to {MAX_ROWS.bom} materials.</p>
+        )}
       </div>
     </section>
   );

@@ -30,8 +30,8 @@ export interface ProjectSidePanelsProps {
   projectId: string;
   /**
    * The motion ad and the generator can open this project (one in progress). They cannot
-   * open a finished project or one just made with "New project", so those get no tool links:
-   * a link would open another project instead.
+   * open a finished project, so that gets no tool links: a link would open another project
+   * instead.
    */
   toolsOpen: boolean;
   /** The project's public page, when it has one: where a finished project's PDF comes from. */

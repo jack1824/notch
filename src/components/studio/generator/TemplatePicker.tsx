@@ -8,12 +8,16 @@ import type { Hex, TemplateId } from "@/lib/types";
 // The template picker (Generator.dc.html:58-67, tile styles :96-98): the eight templates in
 // two columns, each a swatch of its page color with a band of the project color, then the
 // chosen template's one-line description. A radio group: one tab stop (the chosen template),
-// arrow keys move the choice, Home and End jump to the first and last.
+// arrow keys move the choice, Home and End jump to the first and last. onChange says how the
+// choice was made, so the generator can wait for the keys to stop before saving it.
+
+/** A click (or Space, Enter) picks a template; the keys move through them. */
+export type TemplateChoiceSource = "click" | "keys";
 
 export interface TemplatePickerProps {
   templates: readonly PortfolioTemplate[];
   value: TemplateId;
-  onChange: (id: TemplateId) => void;
+  onChange: (id: TemplateId, source: TemplateChoiceSource) => void;
   /** The swatch band's color (templateBand). */
   projectColor: Hex;
 }
@@ -46,7 +50,7 @@ export function TemplatePicker({ templates, value, onChange, projectColor }: Tem
         return;
     }
     event.preventDefault();
-    onChange(templates[next].id);
+    onChange(templates[next].id, "keys");
     radios.current[next]?.focus();
   }
 
@@ -73,7 +77,7 @@ export function TemplatePicker({ templates, value, onChange, projectColor }: Tem
               role="radio"
               aria-checked={checked}
               tabIndex={checked ? 0 : -1}
-              onClick={() => onChange(template.id)}
+              onClick={() => onChange(template.id, "click")}
               onKeyDown={(event) => move(event, index)}
               className={cx(
                 "flex min-h-11 cursor-pointer flex-col gap-1.5 border p-2 text-left text-ink transition-colors",

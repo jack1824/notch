@@ -1,6 +1,6 @@
 import "server-only";
 
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildSeed, SEED_VERSION } from "./seed";
 import type { Tables } from "./tables";
@@ -15,7 +15,8 @@ import type { Tables } from "./tables";
 // an interrupted write never leaves a half-written store.
 
 // NOTCH_DATA_DIR moves the store (the tests use a temporary folder).
-const ROOT = process.env.NOTCH_DATA_DIR ?? path.join(process.cwd(), ".data");
+// Absolute, so uploadPath's check that a file is inside the uploads folder holds.
+const ROOT = path.resolve(process.env.NOTCH_DATA_DIR ?? ".data");
 const FILE = path.join(ROOT, "notch.json");
 const UPLOADS = path.join(ROOT, "uploads");
 
@@ -88,7 +89,10 @@ export function writeTables<T>(change: (tables: Tables) => T | Promise<T>): Prom
 
 /** Throws away every change and starts again from the seed (the /dev reset). */
 export async function resetStore(): Promise<void> {
-  await (queue = queue.then(() => writeFileAtomic(seed())));
+  const run = queue.then(() => writeFileAtomic(seed()));
+  // A failed reset must not fail the writes queued after it.
+  queue = run.catch(() => undefined);
+  await run;
 }
 
 /** Where an item's file lives: storage_path is "{owner_id}/{item_id}.{ext}". */
@@ -96,6 +100,11 @@ export function uploadPath(storagePath: string): string {
   const resolved = path.resolve(UPLOADS, storagePath);
   if (!resolved.startsWith(`${UPLOADS}${path.sep}`)) throw new Error("Invalid storage path");
   return resolved;
+}
+
+/** Deletes an uploaded file nothing refers to (an upload whose item was not saved). */
+export async function removeUpload(storagePath: string): Promise<void> {
+  await unlink(uploadPath(storagePath));
 }
 
 /** Saves an uploaded file and returns its storage_path. */

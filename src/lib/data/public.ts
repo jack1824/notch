@@ -1,27 +1,23 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
 import { disciplineLabel, templateStageOf } from "../disciplines";
-import {
-  ID,
-  items,
-  PLACEHOLDER_GARMENT,
-  profiles,
-  projectItems,
-  projects,
-  projectStages,
-  SHOWCASE_ID,
-  techPacks,
-} from "../mock";
+import { fileHref } from "../files";
+import { ID, PLACEHOLDER_GARMENT, SHOWCASE_ID } from "../mock";
 import { countedStages } from "../progress";
+import { readTables } from "../store/db";
+import type { Tables } from "../store/tables";
 import type { Hex, Item, PaletteColor, Profile, Project, StageKey, UUID } from "../types";
 
-// What the public pages (homepage, portfolio, project page) read. Mock data for now; in
-// M6 these functions query Supabase instead and the pages do not change. Only published
+// What the public pages (homepage, portfolio, project page) read: the local store (L0), and
+// Supabase from M4, without the pages changing. Each page has a pure builder that takes the
+// tables (tested on the seed) and an async getter that reads the store. Only published
 // projects ever leave this module (docs/SCREENS.md: "published projects only").
 
-/** A picture on a public page. Until real photos exist it is a color tile, with a garment
- *  flat when the mockups draw one. */
+/** A picture on a public page: the stored image, or for an item without one (the seed's) a
+ *  color tile, with a garment flat when the mockups draw one. */
 export interface PictureView {
   id: UUID;
+  /** The stored image (fileHref), or null for an item without a file (the seed's). */
+  src: string | null;
   color: Hex;
   garment: Garment | null;
   /** Alt text when the picture says something; null when it is decorative. */
@@ -82,17 +78,18 @@ export interface ShowcaseEntryView {
 
 const isPublished = (project: Project) => project.published_at !== null;
 
-function profileBy(predicate: (profile: Profile) => boolean): Profile | null {
-  return profiles.find(predicate) ?? null;
+function profileBy(t: Tables, predicate: (profile: Profile) => boolean): Profile | null {
+  return t.profiles.find(predicate) ?? null;
 }
 
-function itemById(id: UUID | null): Item | null {
-  return (id && items.find((item) => item.id === id)) || null;
+function itemById(t: Tables, id: UUID | null): Item | null {
+  return (id && t.items.find((item) => item.id === id)) || null;
 }
 
 function pictureOf(item: Item, garment: Garment | null, alt: string | null): PictureView {
   return {
     id: item.id,
+    src: fileHref(item.storage_path),
     color: item.palette[0]?.hex ?? "#E6E8E1",
     garment,
     alt,
@@ -107,27 +104,27 @@ function pictureOf(item: Item, garment: Garment | null, alt: string | null): Pic
  * graduate show caption), so naming it too would read the title twice. The same photo is
  * named once, by its own title, in the Final looks chapter.
  */
-function heroOf(project: Project): PictureView {
+function heroOf(t: Tables, project: Project): PictureView {
   const garment = PLACEHOLDER_GARMENT[project.id] ?? null;
-  const item = itemById(project.hero_item_id);
+  const item = itemById(t, project.hero_item_id);
   if (item) return pictureOf(item, garment, null);
-  return { id: project.id, color: project.color, garment, alt: null, width: 1600, height: 2000 };
+  return { id: project.id, src: null, color: project.color, garment, alt: null, width: 1600, height: 2000 };
 }
 
-function cardOf(project: Project, owner: Profile): ProjectCardView {
+function cardOf(t: Tables, project: Project, owner: Profile): ProjectCardView {
   return {
     id: project.id,
     title: project.title,
     description: project.description,
     href: `/${owner.username}/${project.slug}`,
-    hero: heroOf(project),
+    hero: heroOf(t, project),
     verified: project.verified_at !== null,
     owner: { fullName: owner.full_name, username: owner.username, discipline: disciplineLabel(owner.discipline) },
   };
 }
 
-function publishedProjectsOf(owner: Profile): Project[] {
-  return projects
+function publishedProjectsOf(t: Tables, owner: Profile): Project[] {
+  return t.projects
     .filter((project) => project.owner_id === owner.id && isPublished(project))
     .sort((a, b) => a.sort_order - b.sort_order);
 }
@@ -137,8 +134,8 @@ function shortName(name: string): string {
   return name.split(",")[0].trim();
 }
 
-function techPackExcerptOf(project: Project): TechPackExcerptView | null {
-  const pack = techPacks.find((candidate) => candidate.project_id === project.id);
+function techPackExcerptOf(t: Tables, project: Project): TechPackExcerptView | null {
+  const pack = t.tech_packs.find((candidate) => candidate.project_id === project.id);
   if (!pack) return null;
   const sampleIndex = Math.max(0, pack.sizes.indexOf(pack.sample_size));
   const sizes = pack.sizes.slice(Math.max(0, sampleIndex - 1), sampleIndex + 1);
@@ -161,17 +158,21 @@ function techPackExcerptOf(project: Project): TechPackExcerptView | null {
  * (SCREENS.md, 2). The palette shows on the template's mood board stage and the tech pack
  * excerpt on the stage whose tools include the tech pack builder, whatever their keys.
  */
-function chaptersOf(project: Project): ChapterView[] {
-  const stages = countedStages(projectStages.filter((stage) => stage.project_id === project.id));
+function chaptersOf(t: Tables, project: Project): ChapterView[] {
+  const stages = countedStages(
+    t.project_stages
+      .filter((stage) => stage.project_id === project.id)
+      .sort((a, b) => a.position - b.position),
+  );
   const heroGarment = PLACEHOLDER_GARMENT[project.id] ?? null;
 
   return stages.flatMap((stage, index) => {
     const key = stage.stage;
     const template = templateStageOf(project.discipline, key);
-    const pictures = projectItems
+    const pictures = t.project_items
       .filter((link) => link.project_id === project.id && link.stage === key)
       .sort((a, b) => a.position - b.position)
-      .map((link) => itemById(link.item_id))
+      .map((link) => itemById(t, link.item_id))
       .filter((item): item is Item => item !== null && item.kind === "image")
       .map((item) =>
         // The final look is the hero: it keeps the garment flat that stands in for the photo.
@@ -179,7 +180,7 @@ function chaptersOf(project: Project): ChapterView[] {
         // items get their own alt text (docs/BUILD_PLAN.md, M5).
         pictureOf(item, key === "final" ? heroGarment : null, item.title),
       );
-    const techPack = template?.tools.includes("tech_pack") ? techPackExcerptOf(project) : null;
+    const techPack = template?.tools.includes("tech_pack") ? techPackExcerptOf(t, project) : null;
     const palette = template?.showsPalette && pictures.length > 0 ? project.palette : null;
     const hasContent = Boolean(stage.title || stage.body || pictures.length || techPack);
     if (!hasContent) return [];
@@ -202,24 +203,32 @@ function chaptersOf(project: Project): ChapterView[] {
 
 /** A student's public portfolio, or null when there is no such student. */
 export async function getPortfolio(username: string): Promise<PortfolioView | null> {
-  const profile = profileBy((candidate) => candidate.username === username);
+  return portfolioView(await readTables(), username);
+}
+
+export function portfolioView(t: Tables, username: string): PortfolioView | null {
+  const profile = profileBy(t, (candidate) => candidate.username === username);
   if (!profile) return null;
-  return { profile, projects: publishedProjectsOf(profile).map((project) => cardOf(project, profile)) };
+  return { profile, projects: publishedProjectsOf(t, profile).map((project) => cardOf(t, project, profile)) };
 }
 
 /** A published project page, or null when the student or the published project is missing. */
 export async function getProjectPage(username: string, slug: string): Promise<ProjectPageView | null> {
-  const profile = profileBy((candidate) => candidate.username === username);
+  return projectPageView(await readTables(), username, slug);
+}
+
+export function projectPageView(t: Tables, username: string, slug: string): ProjectPageView | null {
+  const profile = profileBy(t, (candidate) => candidate.username === username);
   if (!profile) return null;
-  const published = publishedProjectsOf(profile);
+  const published = publishedProjectsOf(t, profile);
   const project = published.find((candidate) => candidate.slug === slug);
   if (!project) return null;
 
   return {
     profile,
-    project: { ...cardOf(project, profile), palette: project.palette },
-    chapters: chaptersOf(project),
-    moreWork: published.filter((other) => other.id !== project.id).map((other) => cardOf(other, profile)),
+    project: { ...cardOf(t, project, profile), palette: project.palette },
+    chapters: chaptersOf(t, project),
+    moreWork: published.filter((other) => other.id !== project.id).map((other) => cardOf(t, other, profile)),
   };
 }
 
@@ -235,10 +244,14 @@ const SHOWCASE_ORDER: UUID[] = [
 ];
 
 export async function getShowcase(): Promise<ShowcaseEntryView[]> {
+  return showcaseView(await readTables());
+}
+
+export function showcaseView(t: Tables): ShowcaseEntryView[] {
   return SHOWCASE_ORDER.flatMap((projectId) => {
-    const project = projects.find((candidate) => candidate.id === projectId);
-    const owner = project && profileBy((candidate) => candidate.id === project.owner_id);
+    const project = t.projects.find((candidate) => candidate.id === projectId);
+    const owner = project && profileBy(t, (candidate) => candidate.id === project.owner_id);
     if (!project || !owner || !isPublished(project)) return [];
-    return [{ card: cardOf(project, owner) }];
+    return [{ card: cardOf(t, project, owner) }];
   });
 }

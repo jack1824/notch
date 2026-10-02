@@ -2,47 +2,31 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActivateProject } from "@/components/studio/StudioAccent";
 import { TechPackBuilder } from "@/components/studio/tech-pack/TechPackBuilder";
-import { draftTechPackView, getTechPack, type TechPackView } from "@/lib/data/studio";
+import { cache } from "react";
+import { getTechPack } from "@/lib/data/studio";
 
 // The tech pack builder for one project (docs/SCREENS.md §10, TechPack.dc.html). A project
-// without a tech pack gets the offer to start one. The pack is edited in client state until
-// the tech_packs table exists (M6). A project just made with "New project" arrives as
-// /studio/tools/tech-pack/draft?title=&color= and starts from an empty pack.
+// without a tech pack gets the offer to start one. Edits save to the store as the student
+// works (saveTechPack in src/app/studio/actions.ts).
 
-const HEX = /^[0-9a-f]{6}$/i;
+/** One lookup per request, shared by the metadata and the page. */
+const loadView = cache(getTechPack);
 
-async function loadView(
-  projectId: string,
-  searchParams: Record<string, string | string[] | undefined>,
-): Promise<TechPackView | null> {
-  if (projectId !== "draft") return getTechPack(projectId);
-  const { title, color } = searchParams;
-  const name = typeof title === "string" && title.trim() ? title.trim() : "Untitled project";
-  const hex = typeof color === "string" && HEX.test(color) ? color : "2E3A87";
-  return draftTechPackView(name, `#${hex.toUpperCase()}`);
-}
-
-export async function generateMetadata({
-  params,
-  searchParams,
-}: PageProps<"/studio/tools/tech-pack/[projectId]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/studio/tools/tech-pack/[projectId]">): Promise<Metadata> {
   const { projectId } = await params;
-  const view = await loadView(projectId, await searchParams);
+  const view = await loadView(projectId);
   // "Tech pack, Monsoon": the project title up to its first comma.
   return { title: view ? `Tech pack, ${view.project.title.split(",")[0].trim()}` : "Tech pack" };
 }
 
-export default async function TechPackPage({
-  params,
-  searchParams,
-}: PageProps<"/studio/tools/tech-pack/[projectId]">) {
+export default async function TechPackPage({ params }: PageProps<"/studio/tools/tech-pack/[projectId]">) {
   const { projectId } = await params;
-  const view = await loadView(projectId, await searchParams);
+  const view = await loadView(projectId);
   if (!view) notFound();
 
   return (
     <>
-      <ActivateProject id={view.project.id} color={view.project.color} />
+      <ActivateProject id={view.project.id} />
       {/* Keyed by project: another project starts from its own pack. */}
       <TechPackBuilder key={view.project.id} view={view} />
     </>

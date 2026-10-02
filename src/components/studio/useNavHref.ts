@@ -8,8 +8,7 @@ const PAGE_HREF = new Map<StudioNavKey, string>([...STUDIO_NAV, REEL_GENERATOR].
 
 /**
  * The project the per-project tools (Range Planner, Fit Log, the tech pack builder) open: the
- * active project (an active one or the draft, never a finished one), else the lead active
- * project, else none (they open the Workbench, where a project is started).
+ * active project (never a finished one), else the lead active project, else none (they open the Workbench, where a project is started).
  */
 export function useNavProject(): StudioProjectRef | null {
   const { activeProject, projects } = useStudioAccent();
@@ -22,12 +21,9 @@ export function useNavProject(): StudioProjectRef | null {
  * sidebar, the phone "More" sheet and the command menu so they always agree.
  */
 export function useNavHref(): (key: StudioNavKey) => string {
-  const { activeProject } = useStudioAccent();
   const project = useNavProject();
   return (key) => {
     if (!isToolId(key)) return PAGE_HREF.get(key) ?? "/studio";
-    // The active project brings its own tech pack link (a draft's carries its title and color).
-    if (key === "tech_pack" && activeProject) return activeProject.techPackHref;
     return toolHref(key, project);
   };
 }

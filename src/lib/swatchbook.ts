@@ -175,3 +175,19 @@ export function looksSimilar<T extends Pick<Item, "id" | "kind" | "palette" | "c
     .slice(0, limit)
     .map(({ other }) => other);
 }
+
+/** Cutting table cards show images at a sixth of their pixel size (src/lib/mock/items.ts). */
+const TABLE_SCALE = 6;
+/**
+ * The largest image block on the table, just over the mockup's largest card (a 1600 x 2000
+ * photo, 267 x 333). A phone photo (4032 x 3024) is scaled down to fit, keeping its shape.
+ */
+const TABLE_MAX = { width: 270, height: 340 } as const;
+
+/** The image block of a cutting table card, in table px, for an image of this pixel size. */
+export function tableCardSize(width: number, height: number): { tableWidth: number; tableHeight: number } {
+  const w = width / TABLE_SCALE;
+  const h = height / TABLE_SCALE;
+  const fit = Math.min(1, TABLE_MAX.width / w, TABLE_MAX.height / h);
+  return { tableWidth: Math.round(w * fit), tableHeight: Math.round(h * fit) };
+}

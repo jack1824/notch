@@ -1,26 +1,27 @@
 import type { SwatchItemView } from "@/lib/data/studio";
-import { deltaE, type ColorCluster } from "@/lib/swatchbook";
+import { deltaE, tableCardSize, type ColorCluster } from "@/lib/swatchbook";
 import type { Hex } from "@/lib/types";
 
 // Pure helpers for the Swatchbook screen (docs/SCREENS.md §5, Swatchbook.dc.html): the text
-// query, the ?color parameter, the cutting table's reading order, size and zoom. No React
-// here, so the rules can move to src/lib/swatchbook.ts (with tests) once M5 needs them on
-// real items.
+// query, the ?color parameter, the cutting table's reading order, size and zoom. The rules
+// every Studio save shares (settle, imageProblem) are in src/lib/saving.ts. No React here, so the rules
+// can move to src/lib/swatchbook.ts (with tests) once M5 needs them on real items.
 
 export type SwatchView = "grid" | "table";
 
 /**
- * An item as the screen holds it: the data view, plus an image the student dropped onto the
- * page in this session (shown from an object URL until uploads are stored in M5). Dropped
- * images have no palette yet, so no tile color either.
+ * An item as the screen holds it: the data view, or a picture the student has just dropped
+ * onto the page, shown from an object URL (imageSrc) until the saved item arrives with the
+ * page's refreshed data. Such a picture has no tile color until then.
  */
 export interface BookItem extends Omit<SwatchItemView, "color"> {
   color: Hex | null;
-  imageSrc: string | null;
+  /** A dropped picture whose upload has not answered yet: it has no saved id to act on. */
+  saving?: boolean;
 }
 
 export function toBookItem(item: SwatchItemView): BookItem {
-  return { ...item, imageSrc: null };
+  return { ...item };
 }
 
 /** The card's name: its title, or the provenance caption when it has none. */
@@ -29,10 +30,13 @@ export function itemLabel(item: Pick<BookItem, "kind" | "title" | "caption" | "n
   return item.title ?? item.caption;
 }
 
-/** Tags that are not one of the item's own palette names ("Tagged automatically"). */
+/**
+ * Tags for "Tagged automatically": not one of the item's own palette names, and not
+ * "Someday", which the student chose (it stays a filter).
+ */
 export function autoTags(item: Pick<BookItem, "tags" | "palette">): string[] {
   const colorNames = new Set(item.palette.map((color) => color.name));
-  return item.tags.filter((tag) => !colorNames.has(tag));
+  return item.tags.filter((tag) => !colorNames.has(tag) && tag !== SOMEDAY_TAG);
 }
 
 /**
@@ -167,3 +171,25 @@ export function readingOrder<T extends { x: number; y: number }>(cards: readonly
 
 /** Arrow key nudges on a selected table card, in table px. */
 export const NUDGE = { step: 10, large: 40 } as const;
+
+// ---------------------------------------------------------------------------------------
+// Saving
+// ---------------------------------------------------------------------------------------
+
+/** "Someday" in "Add to project" and the capture sheet: a tag until Someday has its own page. */
+export const SOMEDAY_TAG = "Someday";
+
+/** uploadImage's size for an image whose size the browser could not read. */
+const UNKNOWN_SIZE = { width: 1600, height: 2000 };
+
+/**
+ * The card's image block on the cutting table for an image of this pixel size, as the saved
+ * item will have it, so a dropped picture keeps its size when the saved one replaces it.
+ */
+export function tableSize(width: number | undefined, height: number | undefined): {
+  tableWidth: number;
+  tableHeight: number;
+} {
+  const known = width && height ? { width, height } : UNKNOWN_SIZE;
+  return tableCardSize(known.width, known.height);
+}

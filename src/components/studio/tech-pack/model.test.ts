@@ -13,6 +13,7 @@ import {
   parseDecimal,
   sanitizeDecimal,
   startTechPack,
+  techPackInput,
   withoutSize,
   withSize,
 } from "./model";
@@ -127,6 +128,31 @@ describe("grading", () => {
     expect(graded).toBe(1);
     expect(measurements[0].values).toEqual({ S: 90, M: 92.3, L: 94.5 });
     expect(measurements[1].values).toEqual({});
+  });
+
+  it("leaves a size empty when the step takes it below 0 or past the store's limit", () => {
+    const { measurements } = gradeGirths(
+      [{ code: "A", name: "Waist", values: { XS: 1, S: 4, M: 990 }, tolerance: 1 }],
+      ["XS", "S", "M", "L", "XL"],
+      "S",
+      8,
+    );
+    expect(measurements[0].values).toEqual({ S: 4, M: 12, L: 20, XL: 28 });
+    const big = gradeGirths([{ code: "A", name: "Hip", values: { M: 995 }, tolerance: 1 }], ["S", "M", "L"], "M", 10);
+    expect(big.measurements[0].values).toEqual({ S: 985, M: 995 });
+  });
+});
+
+describe("techPackInput", () => {
+  it("sends the pack as the student edits it, without its ids and date", () => {
+    expect(techPackInput(monsoonLook3)).toEqual({
+      look_name: monsoonLook3.look_name,
+      sizes: monsoonLook3.sizes,
+      sample_size: "M",
+      measurements: monsoonLook3.measurements,
+      bom: monsoonLook3.bom,
+      flats: monsoonLook3.flats,
+    });
   });
 });
 

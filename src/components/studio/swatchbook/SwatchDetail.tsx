@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type Ref } from "react";
 import { Tag } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +13,8 @@ import { autoTags, itemLabel, type BookItem } from "./model";
 
 // The selected card's details (Swatchbook.dc.html:76-107): the picture, title and where it
 // came from, its tags, its palette, "Add to project" and "Looks similar". The same content
-// sits in the 340px column from xl and in a sheet below it.
+// sits in the 340px column from xl and in a sheet below it. "Add to project" is saved by the
+// Swatchbook (addItemToProject, or the "Someday" tag), which confirms it in a toast.
 
 /** The "Someday" choice in "Add to project"; the rest are project ids. */
 export const SOMEDAY = "someday";
@@ -32,9 +34,17 @@ function DetailPicture({ item }: { item: BookItem }) {
       style={item.color ? { backgroundColor: item.color } : undefined}
     >
       {item.imageSrc ? (
-        // A picture dropped on the page this session (an object URL); stored images arrive in M5.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.imageSrc} alt={itemLabel(item)} className="block size-full object-cover" />
+        // The stored image, or a picture just dropped on the page (an object URL) while it
+        // uploads. Eager: it only renders with the panel open, so it is always in view.
+        <Image
+          src={item.imageSrc}
+          alt={itemLabel(item)}
+          fill
+          unoptimized
+          loading="eager"
+          sizes="340px"
+          className="object-cover"
+        />
       ) : item.sketch ? (
         <GarmentFlat
           garment={item.sketch}
@@ -100,6 +110,11 @@ function AddToProject({ projects, onAdd }: AddToProjectProps) {
 
 export interface SwatchDetailProps {
   item: BookItem;
+  /**
+   * Which card this is, steady while a dropped picture's id changes to its saved one, so
+   * "Add to project" keeps its choice and focus then. Defaults to the item's id.
+   */
+  selectionKey?: string;
   /** Up to four other images sharing its colors (looksSimilar). */
   similar: readonly BookItem[];
   projects: readonly StudioProjectRef[];
@@ -115,6 +130,7 @@ export interface SwatchDetailProps {
 
 export function SwatchDetail({
   item,
+  selectionKey,
   similar,
   projects,
   onAdd,
@@ -166,7 +182,7 @@ export function SwatchDetail({
         </div>
       ) : null}
 
-      <AddToProject key={item.id} projects={projects} onAdd={(target) => onAdd(item, target)} />
+      <AddToProject key={selectionKey || item.id} projects={projects} onAdd={(target) => onAdd(item, target)} />
 
       {similar.length > 0 ? (
         <div className="flex flex-col gap-2">
@@ -179,9 +195,13 @@ export function SwatchDetail({
                   aria-label={`Show ${itemLabel(other)}`}
                   title={itemLabel(other)}
                   onClick={() => onSelectSimilar(other.id)}
-                  className="block h-16 w-full cursor-pointer bg-paper-2 transition-shadow forced-color-adjust-none hover:ring-2 hover:ring-ink"
+                  className="relative block h-16 w-full cursor-pointer overflow-hidden bg-paper-2 transition-shadow forced-color-adjust-none hover:ring-2 hover:ring-ink"
                   style={other.color ? { backgroundColor: other.color } : undefined}
-                />
+                >
+                  {other.imageSrc ? (
+                    <Image src={other.imageSrc} alt="" fill unoptimized sizes="80px" className="object-cover" />
+                  ) : null}
+                </button>
               </li>
             ))}
           </ul>

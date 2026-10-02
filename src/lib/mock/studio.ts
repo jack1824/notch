@@ -3,11 +3,12 @@ import type { CalendarEntry, EventSource, GeneratedAsset, Hex, UUID } from "../t
 import { ID, mockId } from "./ids";
 import { SHOWCASE_ID } from "./showcase";
 
-// Studio content that the M3 screens show but no table holds yet, from the mockups:
-// Coming up (Studio.dc.html:103-112), Made from this project, Materials and Collaborators
-// (Workbench.dc.html:81-98), Someday and Opportunities (Studio.dc.html:89-100), and the
-// Front Row analytics (FrontRow.dc.html, Studio.dc.html:60-72). Ids: 6xx calendar entries,
-// 7xx generated assets.
+// Studio content from the mockups beyond the core rows: Coming up (Studio.dc.html:103-112),
+// Made from this project, Materials and Collaborators (Workbench.dc.html:81-98), Someday and
+// Opportunities (Studio.dc.html:89-100), and the Front Row analytics (FrontRow.dc.html,
+// Studio.dc.html:60-72). The calendar entries and generated assets seed the local store's
+// tables (src/lib/store/seed.ts); the rest is display-only until its table exists. Ids: 6xx
+// calendar entries, 7xx generated assets.
 //
 // Front Row numbers are mock until events are recorded (M8). The mockups' "412 views | 38 by
 // recruiters" and the per-project and per-source splits are kept, and the 30 day chart is

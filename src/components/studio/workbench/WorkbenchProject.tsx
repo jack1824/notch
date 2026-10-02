@@ -2,9 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  publishProject,
+  renameProject,
+  saveStageBody,
+  setChecklistItem,
+  setStageDone,
+  unpublishProject,
+  uploadImage,
+  type ActionResult,
+} from "@/app/studio/actions";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import type { WorkbenchProjectView } from "@/lib/data/studio";
+import { SAVE_FAILED } from "@/lib/saving";
 import { BriefContent } from "./BriefContent";
 import { PictureBoard, type UploadedPicture } from "./PictureBoard";
 import { ProjectSidePanels } from "./ProjectSidePanels";
@@ -15,18 +26,23 @@ import { StagePanel } from "./StagePanel";
 import { StageTrack } from "./StageTrack";
 import { TechPackPreview } from "./TechPackPreview";
 import {
+  applyLiveChange,
   initialLiveStages,
   liveProgress,
   liveStatuses,
-  type LiveStages,
   type StageKey,
 } from "./stage-state";
+import { usePendingChanges } from "./usePendingChanges";
 
 // The Workbench project page (docs/SCREENS.md §6, Workbench.dc.html): the header with the
 // editable title and the publish actions, the stage track, the selected stage's panel with
-// the references strip, and the right column. Everything the student changes here (the
-// title, ticks, done stages, the brief, uploads, published or not) is kept in this
-// component's state until the project tables exist.
+// the references strip, and the right column. Everything the student changes here is saved
+// to the local store by the server actions in src/app/studio/actions.ts: the title
+// (renameProject), ticks and done stages (setChecklistItem, setStageDone), the brief
+// (saveStageBody), pictures uploaded to a stage (uploadImage) and publishing
+// (publishProject, unpublishProject). Each change shows at once, laid over the page's props
+// while its action runs (usePendingChanges); the action refreshes the page, and the fresh
+// props take over. A change the server refuses goes back, and a toast says why.
 //
 // Layout: at 1440 the stage panel and the 320px right column share the rest of the viewport
 // height, as drawn. Below xl the right column moves under the stage panel (two panels to a
@@ -37,32 +53,79 @@ export interface WorkbenchProjectProps {
   initialStage: StageKey;
   /**
    * The portfolio generator and the motion ad can open this project: one in progress. Not a
-   * finished project or a draft made with "New project"; links to the tools would open
-   * another project there.
+   * finished project; links to the tools would open another project there.
    */
   toolsOpen: boolean;
-  /** The student's portfolio, for a project whose own page does not exist yet. */
-  portfolioHref: string;
 }
 
 type Blocked = "publish" | "preview";
+
+/** A picture uploaded to a stage, shown from the chosen file until the saved one arrives. */
+interface PendingUpload extends UploadedPicture {
+  stage: StageKey;
+  /** The saved item's id, once uploadImage has answered. */
+  itemId: string | null;
+}
+
+const NO_UPLOADS: PendingUpload[] = [];
+
+const addUpload = (current: PendingUpload[], upload: PendingUpload) => [...current, upload];
+/** A title or a published state: the latest change wins. */
+const latest = <T,>(_saved: T, next: T) => next;
+
+/** Runs an action; a request that fails on the way (offline, the server gone) answers like a refused change. */
+async function attempt<T>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  try {
+    return await action();
+  } catch {
+    return { ok: false, error: SAVE_FAILED };
+  }
+}
+
+/** An image's pixel size, read in the browser for the stored item; null when it cannot be read. */
+async function naturalSize(file: File): Promise<{ width: number; height: number } | null> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return null;
+  }
+}
 
 /** Stages whose content publishing needs (docs/SCREENS.md §6, Publish). */
 const BRIEF: StageKey = "brief";
 const FINAL: StageKey = "final";
 
-export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref }: WorkbenchProjectProps) {
+export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchProjectProps) {
   const { toast } = useToast();
   const baseId = useId();
   const tabId = (key: StageKey) => `${baseId}-tab-${key}`;
   const panelId = `${baseId}-panel`;
+  const projectId = view.project.id;
 
-  const [title, setTitle] = useState(view.project.title);
-  const [published, setPublished] = useState(view.project.published);
+  // The saved state from the props, with the changes still saving laid over it.
+  const titles = usePendingChanges(view.project.title, view, latest<string>);
+  const publishing = usePendingChanges(view.project.published, view, latest<boolean>);
+  const savedLive = useMemo(() => initialLiveStages(view.stages), [view.stages]);
+  const lives = usePendingChanges(savedLive, view, applyLiveChange);
+  const pendingUploads = usePendingChanges(NO_UPLOADS, view, addUpload);
+  const title = titles.value;
+  const published = publishing.value;
+  const live = lives.value;
+  // An upload leaves the list when it fails, or once the refreshed props show its saved picture.
+  const savedIds = useMemo(
+    () => new Set(view.stages.flatMap((candidate) => candidate.pictures.map((picture) => picture.id))),
+    [view.stages],
+  );
+  const uploads = pendingUploads.value.filter((upload) => !(upload.itemId && savedIds.has(upload.itemId)));
+  // Uploads still on their way: publishing waits for them, so a look on screen is saved first.
+  const inFlight = useRef(new Set<Promise<unknown>>());
   const [selected, setSelected] = useState<StageKey>(initialStage);
-  const [live, setLive] = useState<LiveStages>(() => initialLiveStages(view.stages));
-  const [brief, setBrief] = useState("");
-  const [uploads, setUploads] = useState<Partial<Record<StageKey, UploadedPicture[]>>>({});
+  // The brief as the student last typed it here (null until they type), so the publish check
+  // and a return to the Brief stage see it before its save lands. A failed save keeps it.
+  const [briefText, setBriefText] = useState<string | null>(null);
   // What was tried while the brief or a final look was missing, for the message that says so.
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -70,20 +133,32 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
   const statuses = useMemo(() => liveStatuses(view.stages, live), [view.stages, live]);
   const progress = useMemo(() => liveProgress(view.stages, live), [view.stages, live]);
   const stage = view.stages.find((candidate) => candidate.key === selected) ?? view.stages[0];
+  const savedBrief = view.stages.find((candidate) => candidate.key === BRIEF)?.body ?? null;
+  const brief = briefText ?? savedBrief ?? "";
 
-  // What publishing still needs, as the student works: a brief (saved or just written) and
-  // a final look (from the data or just uploaded).
+  // What publishing still needs, as the student works: a brief (saved or just typed) and a
+  // final look (saved or uploading).
   const missing = view.stages.filter((candidate) => {
-    if (candidate.key === BRIEF) return !candidate.body && brief.trim().length === 0;
-    if (candidate.key === FINAL) return candidate.pictures.length === 0 && (uploads[FINAL]?.length ?? 0) === 0;
+    if (candidate.key === BRIEF) return brief.trim().length === 0;
+    if (candidate.key === FINAL) {
+      return candidate.pictures.length === 0 && !uploads.some((upload) => upload.stage === FINAL);
+    }
     return false;
   });
 
-  // Uploaded pictures are object URLs; let them go when the page closes.
-  const urls = useRef<string[]>([]);
+  // Uploads show from object URLs: each one is let go once its tile has gone, and the rest
+  // when the page closes.
+  const urls = useRef(new Set<string>());
   useEffect(() => {
-    const list = urls.current;
-    return () => list.forEach((url) => URL.revokeObjectURL(url));
+    const shown = new Set(uploads.map((upload) => upload.url));
+    urls.current.forEach((url) => {
+      if (!shown.has(url)) URL.revokeObjectURL(url);
+    });
+    urls.current = shown;
+  }, [uploads]);
+  useEffect(() => {
+    const list = urls;
+    return () => list.current.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
   function select(key: StageKey) {
@@ -95,40 +170,92 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
   }
 
+  /** Shows a change at once and saves it; a refused change goes back with a toast. */
+  async function save<C, T>(
+    pending: { add: (change: C) => number; saved: (id: number) => void; failed: (id: number) => void },
+    change: C,
+    action: () => Promise<ActionResult<T>>,
+  ): Promise<ActionResult<T>> {
+    const id = pending.add(change);
+    const result = await attempt(action);
+    if (result.ok) {
+      pending.saved(id);
+    } else {
+      pending.failed(id);
+      toast({ title: result.error });
+    }
+    return result;
+  }
+
+  function rename(next: string) {
+    void save(titles, next, () => renameProject(projectId, next));
+  }
+
   function toggleItem(index: number) {
-    setLive((current) => {
-      const entry = current[stage.key];
-      const checklist = entry.checklist.map((item, i) => (i === index ? { ...item, done: !item.done } : item));
-      return { ...current, [stage.key]: { ...entry, checklist } };
-    });
+    const key = stage.key;
+    const item = live[key].checklist[index];
+    if (!item) return;
+    const done = !item.done;
+    void save(lives, { stage: key, kind: "item", index, done }, () => setChecklistItem(projectId, key, index, done));
   }
 
   function toggleDone() {
-    const done = !live[stage.key].done;
-    setLive((current) => ({ ...current, [stage.key]: { ...current[stage.key], done } }));
-    setAnnouncement(done ? `${stage.label} marked done.` : `${stage.label} marked as not done.`);
+    const { key, label } = stage;
+    const done = !live[key].done;
+    setAnnouncement(done ? `${label} marked done.` : `${label} marked as not done.`);
+    void save(lives, { stage: key, kind: "stage", done }, () => setStageDone(projectId, key, done));
   }
 
+  async function saveBrief(text: string): Promise<boolean> {
+    const result = await attempt(() => saveStageBody(projectId, BRIEF, text));
+    if (!result.ok) toast({ title: result.error });
+    return result.ok;
+  }
+
+  /** "Upload images": each file shows at once from its object URL and saves on its own. */
   function addUploads(files: File[]) {
-    const added = files.map((file) => {
-      const url = URL.createObjectURL(file);
-      urls.current.push(url);
-      return { id: url, url, name: file.name };
-    });
-    setUploads((current) => ({ ...current, [stage.key]: [...(current[stage.key] ?? []), ...added] }));
+    const key = stage.key;
+    for (const file of files) {
+      const upload: PendingUpload = {
+        id: crypto.randomUUID(),
+        url: URL.createObjectURL(file),
+        name: file.name,
+        stage: key,
+        itemId: null,
+      };
+      const id = pendingUploads.add(upload);
+      const sent = (async () => {
+        const form = new FormData();
+        form.set("file", file);
+        form.set("projectId", projectId);
+        form.set("stage", key);
+        const size = await naturalSize(file);
+        if (size) {
+          form.set("width", String(size.width));
+          form.set("height", String(size.height));
+        }
+        const result = await attempt(() => uploadImage(form));
+        if (result.ok) {
+          // The tile stays until the refreshed props show the saved picture in its place.
+          pendingUploads.saved(id, (pending) => ({ ...pending, itemId: result.value.id }));
+        } else {
+          pendingUploads.failed(id);
+          toast({ title: result.error });
+        }
+      })();
+      inFlight.current.add(sent);
+      void sent.finally(() => inFlight.current.delete(sent));
+    }
   }
 
-  // Publishing here is kept in this page's state until the project tables exist (M6), so it
-  // makes no public page: only a project published in the data has one. Until then the
-  // generator shows how the page will look, and a draft, which the tools cannot open, points
-  // to the portfolio.
-  const publicHref = view.project.published ? view.publicHref : null;
+  // The project's public page, once it is published (here, or before this page opened).
+  const publicHref = published ? view.publicHref : null;
   const generatorHref = toolsOpen
-    ? `/studio/tools/portfolio-generator?project=${encodeURIComponent(view.project.id)}`
+    ? `/studio/tools/portfolio-generator?project=${encodeURIComponent(projectId)}`
     : null;
-  // A finished project the generator cannot open keeps its public page even when unpublished
-  // here; only a draft has nothing to preview yet.
-  const previewHref = (published ? publicHref : null) ?? generatorHref ?? publicHref;
+  // Preview: the public page when there is one, else the generator for a project in progress.
+  // A finished project that is not published has neither, and its button says why.
+  const previewHref = publicHref ?? generatorHref;
 
   function publish() {
     if (missing.length > 0) {
@@ -136,20 +263,22 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
       return;
     }
     setBlocked(null);
-    toast({
-      title: published ? "Portfolio page updated" : "Published",
-      action: publicHref
-        ? { label: "View page", href: publicHref }
-        : generatorHref
-          ? { label: "Preview page", href: generatorHref }
-          : { label: "View portfolio", href: portfolioHref },
-    });
-    setPublished(true);
+    const update = published;
+    void (async () => {
+      // A final look still uploading counts here, so it must be saved before the server checks.
+      await Promise.allSettled([...inFlight.current]);
+      const result = await save(publishing, true, () => publishProject(projectId));
+      if (!result.ok) return;
+      toast({
+        title: update ? "Portfolio page updated" : "Published",
+        action: { label: "View page", href: result.value.publicHref },
+      });
+    })();
   }
 
   /**
-   * "Preview portfolio page" where there is no page to preview yet: a draft, or a finished
-   * project that was never published (the generator opens projects in progress only).
+   * "Preview portfolio page" where there is no page to preview: a finished project that is
+   * not published (the generator opens projects in progress only).
    */
   function preview() {
     if (missing.length > 0) {
@@ -158,14 +287,15 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
     }
     setBlocked(null);
     toast({
-      title: "Previewing this project is coming soon",
-      description: "Once projects are saved, the portfolio generator can open any of them.",
+      title: "Previewing a finished project is coming soon",
+      description: "The portfolio generator opens projects in progress. Publish this one to see its page.",
     });
   }
 
   function unpublish() {
-    setPublished(false);
-    toast({ title: "Unpublished" });
+    void save(publishing, false, () => unpublishProject(projectId)).then((result) => {
+      if (result.ok) toast({ title: "Unpublished" });
+    });
   }
 
   function goTo(key: StageKey) {
@@ -192,7 +322,7 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
               Workbench
             </Link>
           </nav>
-          <ProjectTitle title={title} onRename={setTitle} />
+          <ProjectTitle title={title} onRename={rename} />
         </div>
         <PublishActions
           published={published}
@@ -251,11 +381,11 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
               stageDone={statuses[stage.key] === "done"}
             />
           ) : stage.key === BRIEF ? (
-            <BriefContent body={stage.body} draft={brief} onDraftChange={setBrief} />
+            <BriefContent text={brief} saved={savedBrief} onTextChange={setBriefText} onSave={saveBrief} />
           ) : (
             <PictureBoard
               pictures={stage.pictures}
-              uploads={uploads[stage.key] ?? []}
+              uploads={uploads.filter((upload) => upload.stage === stage.key)}
               onUpload={addUploads}
               palette={stage.showsPalette ? view.project.palette : null}
               paletteLabel={`Palette of ${title}`}
@@ -271,7 +401,7 @@ export function WorkbenchProject({ view, initialStage, toolsOpen, portfolioHref 
           className="grid content-start gap-4 md:grid-cols-2 xl:flex xl:w-[320px] xl:shrink-0 xl:flex-col xl:pb-18"
         >
           <ProjectSidePanels
-            projectId={view.project.id}
+            projectId={projectId}
             toolsOpen={toolsOpen}
             publicHref={publicHref}
             madeFrom={view.madeFrom}

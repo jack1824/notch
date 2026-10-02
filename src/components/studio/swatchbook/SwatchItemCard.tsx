@@ -14,7 +14,10 @@ import { itemLabel, type BookItem } from "./model";
 // pointer sensor only, with a 6px move before a drag starts, so a click still selects the
 // card and Enter and Space keep selecting it: the listeners are pointer listeners, never a
 // keyboard sensor. The card keeps its identity across the two views through data-flip-id,
-// which the grid and cutting-table switch animates with GSAP Flip.
+// which the grid and cutting-table switch animates with GSAP Flip. A stored image (imageSrc)
+// fills the card's image block; the seed's items keep their color tile. A picture still
+// uploading moves on the table but carries no drag data, so the sidebar offers it no
+// projects until it has a saved id.
 
 /** Drawn inside the image block of a card without a picture: a sketch scan's outline. */
 export function CardContent({ item }: { item: BookItem }) {
@@ -60,7 +63,7 @@ export function SwatchItemCard({
   const label = itemLabel(item);
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: item.id,
-    data: itemDragData(item.id, label, item.projectIds),
+    data: item.saving ? undefined : itemDragData(item.id, label, item.projectIds),
   });
   const onTable = placement === "table";
   const ref = useCallback(

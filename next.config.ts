@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
   // The development badge sits in a bottom corner, over the Studio sidebar's avatar or the
   // capture button. Build errors still open the error overlay.
   devIndicators: false,
+  experimental: {
+    serverActions: {
+      // One phone photo per upload action (src/app/studio/actions.ts, uploadImage): images
+      // up to 15 MB plus the form's other fields. The default is 1 MB.
+      bodySizeLimit: "16mb",
+    },
+  },
 };
 
 export default nextConfig;

@@ -57,6 +57,7 @@ export function ProjectCard({
           <Picture
             picture={card.hero}
             strokeWidth={0.7}
+            eager
             className="h-[380px] md:h-[720px] print:h-auto print:aspect-[1280/720]"
           />
         </Link>

@@ -3,10 +3,13 @@ import { contrastRatio, WHITE } from "@/lib/color";
 import type { ChecklistItem } from "@/lib/types";
 
 // The Workbench's live stage state: what the student has ticked and marked done on the
-// project page, kept in client state until the stage tables exist. Statuses and progress
-// follow the same rule as src/lib/progress.ts (the lowest stage that is not done is the
-// current one; progress is completed stages plus the current stage's checklist share), but
-// over however many stages the project has, never a fixed seven (docs/BRANCH_AI_PLAN.md §3).
+// project page. It starts from the saved stages (the page's props), and a tick or a done
+// stage shows at once, as an optimistic change on top of them, while setChecklistItem or
+// setStageDone (src/app/studio/actions.ts) saves it; the refreshed props then carry it.
+// Statuses and progress follow the same rule as src/lib/progress.ts (the lowest stage that
+// is not done is the current one; progress is completed stages plus the current stage's
+// checklist share), but over however many stages the project has, never a fixed seven
+// (docs/BRANCH_AI_PLAN.md §3).
 
 export type StageKey = WorkbenchStageView["key"];
 
@@ -38,6 +41,23 @@ export function initialLiveStages(stages: readonly WorkbenchStageView[]): LiveSt
       },
     ]),
   ) as LiveStages;
+}
+
+/** One change the student makes on the stage panel: a tick, or the stage marked done or not. */
+export type LiveChange =
+  | { stage: StageKey; kind: "item"; index: number; done: boolean }
+  | { stage: StageKey; kind: "stage"; done: boolean };
+
+/** The stages with one change applied (the optimistic state while it saves). */
+export function applyLiveChange(live: LiveStages, change: LiveChange): LiveStages {
+  const entry = live[change.stage];
+  if (!entry) return live;
+  if (change.kind === "stage") return { ...live, [change.stage]: { ...entry, done: change.done } };
+  // The saved list can change under a pending tick (a stage marked done keeps no template
+  // list); a tick for an item that is no longer there changes nothing.
+  if (change.index >= entry.checklist.length) return live;
+  const checklist = entry.checklist.map((item, i) => (i === change.index ? { ...item, done: change.done } : item));
+  return { ...live, [change.stage]: { ...entry, checklist } };
 }
 
 /**

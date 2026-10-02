@@ -11,7 +11,7 @@ import { STATUS_LABEL, type LiveStage } from "./stage-state";
 // The stage panel (Workbench.dc.html:50-79), the tab panel of the stage track: the stage's
 // serif title and status, its hint sentence, the stage's content beside the "Still needed"
 // checklist, and the project's references along the bottom. Ticking an item or marking the
-// stage done updates the tape and the tabs at once.
+// stage done updates the tape and the tabs at once; WorkbenchProject saves it.
 
 export interface StagePanelProps {
   stage: WorkbenchStageView;

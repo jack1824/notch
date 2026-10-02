@@ -1,18 +1,18 @@
 "use client";
 
 import { Camera, ImageUp, Link2, NotebookPen, type LucideIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { saveTextItem, uploadImage, type ActionResult, type SavedItem } from "@/app/studio/actions";
 import { Button } from "@/components/ui/Button";
 import { Field, TextArea, TextInput } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
-import { savedFromLine, sourceCaption } from "@/lib/captions";
 import { cx } from "@/lib/cx";
 import type { StudioProjectRef } from "@/lib/data/studio";
-import type { ItemSource } from "@/lib/types";
 import { useStudioAccent } from "./StudioAccent";
-import { useCapture, useCaptures } from "./StudioUI";
-import type { BookItem } from "./swatchbook/model";
+import { useCapture } from "./StudioUI";
+import { imageProblem, MAX_TEXT, settle } from "@/lib/saving";
+import { SOMEDAY_TAG } from "./swatchbook/model";
 
 // The capture sheet (docs/SCREENS.md §3, the look of MobileCapture.dc.html): "Save to Notch"
 // with the notch mark, four ways to add something (take a photo, upload an image, paste a
@@ -22,10 +22,13 @@ import type { BookItem } from "./swatchbook/model";
 // centered panel from md up (Sheet). The capture button, the command menu's "Capture a
 // reference" and the empty Today and Swatchbook open it (useCapture).
 //
-// Saving keeps the capture in the Studio's session store (useCaptures) as a Swatchbook item,
-// with the chosen project (or Someday) as its link, and the toast's "Open Swatchbook" opens
-// the Swatchbook on it. Stored for real from M5, with the palette tags ("Tagged for you",
-// MobileCapture.dc.html:33-36) that palette extraction brings.
+// Save stores the capture in the local store (src/app/studio/actions.ts): an image with
+// uploadImage, a link or a note with saveTextItem, in the chosen project's references, or
+// tagged "Someday" (Someday has no page yet). It lands at the top left of the cutting table.
+// The button says "Saving" until the store answers; then the sheet closes and the toast's
+// "Open Swatchbook" opens the Swatchbook on the saved item, which every page already has
+// with its refreshed data. A failed save keeps the sheet open and says why. The palette tags
+// ("Tagged for you", MobileCapture.dc.html:33-36) come with palette extraction in M5.
 
 export interface CaptureSheetProps {
   /** The active projects, offered under "Save to". */
@@ -34,6 +37,18 @@ export interface CaptureSheetProps {
 
 export function CaptureSheet({ projects }: CaptureSheetProps) {
   const capture = useCapture();
+  // Counts this session's captures, so each lands a step further in on the table. Kept here,
+  // since the form below starts fresh every time the sheet opens.
+  const saves = useRef(0);
+  const nextPlace = useCallback((): TablePlace => {
+    const offset = (saves.current++ % 8) * TABLE_START.step;
+    return {
+      x: TABLE_START.x + offset,
+      y: TABLE_START.y + offset,
+      // A slight tilt on first placement, between -2.5 and 2 degrees.
+      rotation: Math.round((Math.random() * 4.5 - 2.5) * 10) / 10,
+    };
+  }, []);
 
   return (
     <Sheet
@@ -47,7 +62,7 @@ export function CaptureSheet({ projects }: CaptureSheetProps) {
       }
     >
       {/* Mounted only while the sheet is open, so every capture starts fresh. */}
-      <CaptureForm projects={projects} onSaved={() => capture.setOpen(false)} />
+      <CaptureForm projects={projects} nextPlace={nextPlace} onSaved={() => capture.setOpen(false)} />
     </Sheet>
   );
 }
@@ -90,42 +105,10 @@ function siteOf(link: string): string {
 /** Where a new capture first sits on the cutting table: the top left, each one a step further in. */
 const TABLE_START = { x: 40, y: 40, step: 28 };
 
-interface CaptureFields {
-  kind: BookItem["kind"];
-  source: ItemSource;
-  sourceLabel: string | null;
-  note: string | null;
-  imageSrc: string | null;
-  tableWidth: number;
-  tableHeight: number;
-}
-
-/** A capture as a Swatchbook item (src/components/studio/swatchbook/model.ts). */
-function captureItem(fields: CaptureFields, projectIds: string[], index: number): BookItem {
-  const source = { source: fields.source, source_label: fields.sourceLabel };
-  const offset = (index % 8) * TABLE_START.step;
-  return {
-    id: `capture-${Date.now()}-${index}`,
-    kind: fields.kind,
-    title: null,
-    note: fields.note,
-    caption: sourceCaption(source),
-    savedFrom: savedFromLine(source),
-    // No palette until extraction arrives (M5), so no tile color either.
-    color: null,
-    palette: [],
-    tags: [],
-    sketch: null,
-    tableWidth: fields.tableWidth,
-    tableHeight: fields.tableHeight,
-    x: TABLE_START.x + offset,
-    y: TABLE_START.y + offset,
-    // A slight tilt on first placement, between -2.5 and 2 degrees.
-    rotation: Math.round((Math.random() * 4.5 - 2.5) * 10) / 10,
-    projectIds,
-    created_at: new Date().toISOString(),
-    imageSrc: fields.imageSrc,
-  };
+interface TablePlace {
+  x: number;
+  y: number;
+  rotation: number;
 }
 
 /** "2.4 MB", "640 KB". */
@@ -133,10 +116,16 @@ function fileSize(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSaved: () => void }) {
+interface CaptureFormProps {
+  projects: StudioProjectRef[];
+  /** Where the next capture lands on the cutting table. */
+  nextPlace: () => TablePlace;
+  onSaved: () => void;
+}
+
+function CaptureForm({ projects, nextPlace, onSaved }: CaptureFormProps) {
   const { toast } = useToast();
   const { activeProjectId } = useStudioAccent();
-  const captures = useCaptures();
   const ids = useId();
 
   const [method, setMethod] = useState<Method | null>(null);
@@ -148,6 +137,8 @@ function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSa
   const [destination, setDestination] = useState<string>(
     activeProjectId && projects.some((project) => project.id === activeProjectId) ? activeProjectId : SWATCHBOOK,
   );
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
@@ -166,6 +157,15 @@ function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSa
     if (method === "link") linkInput.current?.focus();
     if (method === "note") noteInput.current?.focus();
   }, [method]);
+
+  // Closed while saving: a failure can no longer show in the form, so it goes to a toast.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const showImage = (method === "camera" || method === "upload") && image !== null;
   const ready =
@@ -188,71 +188,76 @@ function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSa
     };
   }
 
-  /** What is being saved, as the Swatchbook item's fields, or null when it is not ready. */
-  function fields(): CaptureFields | null {
-    const text = caption.trim() || null;
+  /** Saves what the form holds: an image, a link or a note. */
+  function store(place: TablePlace): Promise<ActionResult<SavedItem>> | null {
+    const project = projects.find((candidate) => candidate.id === destination);
+    const projectId = project?.id;
+    const tags = destination === SOMEDAY ? [SOMEDAY_TAG] : undefined;
+    const note = caption.trim() || undefined;
+
     if ((method === "camera" || method === "upload") && image) {
-      // Table cards are drawn 180px wide, keeping the picture's proportions within reason.
-      const width = preview.current?.naturalWidth || 4;
-      const height = preview.current?.naturalHeight || 5;
-      return {
-        kind: "image",
-        source: method,
-        sourceLabel: null,
-        note: text,
-        // The store's own URL: the preview's is freed when the sheet closes.
-        imageSrc: URL.createObjectURL(image.file),
-        tableWidth: 180,
-        tableHeight: Math.round(Math.min(320, Math.max(120, (height / width) * 180))),
-      };
+      const form = new FormData();
+      form.set("file", image.file);
+      form.set("source", method);
+      if (note) form.set("note", note);
+      if (projectId) form.set("projectId", projectId);
+      for (const tag of tags ?? []) form.append("tags", tag);
+      // The picture's own size, which the table card keeps the proportions of.
+      const width = preview.current?.naturalWidth;
+      const height = preview.current?.naturalHeight;
+      if (width && height) {
+        form.set("width", String(width));
+        form.set("height", String(height));
+      }
+      form.set("x", String(place.x));
+      form.set("y", String(place.y));
+      form.set("rotation", String(place.rotation));
+      return uploadImage(form);
     }
     const url = method === "link" ? toLink(link) : null;
     if (url) {
-      return {
-        kind: "link",
-        source: "web",
-        sourceLabel: siteOf(url),
-        note: text,
-        imageSrc: null,
-        tableWidth: 180,
-        tableHeight: 120,
-      };
+      return saveTextItem({ kind: "link", url, sourceLabel: siteOf(url), note, projectId, tags, ...place });
     }
     if (method === "note" && noteText.trim()) {
-      // A note typed here, like one typed on the cutting table: "upload" is the closest source.
-      return {
-        kind: "note",
-        source: "upload",
-        sourceLabel: null,
-        note: noteText.trim(),
-        imageSrc: null,
-        tableWidth: 190,
-        tableHeight: 120,
-      };
+      return saveTextItem({ kind: "note", note: noteText.trim(), projectId, tags, ...place });
     }
     return null;
   }
 
-  function save(event: FormEvent) {
+  async function save(event: FormEvent) {
     event.preventDefault();
-    if (!ready) return;
+    if (!ready || saving) return;
     if (method === "link" && !toLink(link)) {
       setLinkError(true);
       linkInput.current?.focus();
       return;
     }
-    const saved = fields();
-    if (!saved) return;
+    const tooLarge = showImage ? imageProblem(image.file) : null;
+    if (tooLarge) {
+      setSaveError(tooLarge);
+      return;
+    }
+    const request = store(nextPlace());
+    if (!request) return;
     const project = projects.find((candidate) => candidate.id === destination);
-    const links = project ? [project.id] : destination === SOMEDAY ? [SOMEDAY] : [];
-    const item = captureItem(saved, links, captures.items.length);
-    captures.add(item);
-    const place = project?.title ?? (destination === SOMEDAY ? "Someday" : "Swatchbook");
+    const where = project?.title ?? (destination === SOMEDAY ? "Someday" : "Swatchbook");
+
+    setSaving(true);
+    setSaveError(null);
+    const result = await settle(request);
+    setSaving(false);
+    if (!result.ok) {
+      if (mounted.current) setSaveError(result.error);
+      else toast({ title: result.error });
+      return;
+    }
     toast({
-      title: `Saved to ${place}`,
-      action: { label: "Open Swatchbook", href: `/studio/swatchbook?item=${encodeURIComponent(item.id)}` },
+      title: `Saved to ${where}`,
+      action: { label: "Open Swatchbook", href: `/studio/swatchbook?item=${encodeURIComponent(result.value.id)}` },
     });
-    onSaved();
+    // A sheet closed while this was saving may have been opened again for the next capture:
+    // only the form that is still showing this save closes the sheet.
+    if (mounted.current) onSaved();
   }
 
   const destinations = [
@@ -325,6 +330,7 @@ function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSa
             inputMode="url"
             size="lg"
             border="line"
+            maxLength={MAX_TEXT.link}
             placeholder="https://"
             value={link}
             aria-invalid={linkError || undefined}
@@ -342,6 +348,7 @@ function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSa
           <TextArea
             ref={noteInput}
             rows={4}
+            maxLength={MAX_TEXT.note}
             placeholder="A fabric, a place, an idea to come back to"
             value={noteText}
             onChange={(event) => setNoteText(event.target.value)}
@@ -375,6 +382,7 @@ function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSa
           <TextInput
             size="lg"
             border="line"
+            maxLength={MAX_TEXT.note}
             placeholder="What caught your eye?"
             value={caption}
             onChange={(event) => setCaption(event.target.value)}
@@ -383,15 +391,21 @@ function CaptureForm({ projects, onSaved }: { projects: StudioProjectRef[]; onSa
       ) : null}
 
       <div className="flex flex-col gap-2">
+        {/* Inserted when a save fails, so it is read out at once. */}
+        {saveError ? (
+          <p role="alert" className="text-center text-14 font-semibold text-ink">
+            {saveError}
+          </p>
+        ) : null}
         <Button
           type="submit"
           variant="primary"
           size="xl"
           className="w-full"
-          aria-disabled={!ready || undefined}
+          aria-disabled={!ready || saving || undefined}
           aria-describedby={ready ? undefined : hintId}
         >
-          Save
+          {saving ? "Saving" : "Save"}
         </Button>
         {ready ? null : (
           <p id={hintId} className="text-center text-13 text-ink-2">

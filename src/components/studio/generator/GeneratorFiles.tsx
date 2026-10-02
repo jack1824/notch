@@ -1,23 +1,62 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps } from "react";
+import { uploadImage } from "@/app/studio/actions";
 import { GarmentPlaceholder } from "@/components/ui/GarmentPlaceholder";
+import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
 import type { StudioPictureView, StudioProjectRef, ToolProjectView } from "@/lib/data/studio";
+import { imageProblem, settle } from "@/lib/saving";
 import type { UUID } from "@/lib/types";
 import { ProjectSwitcher } from "../ProjectSwitcher";
 
 // The generator's left pane, "Your files" (Generator.dc.html:30-39): the project switcher,
-// the project's pictures, the palette pulled from them and "Add photos or sketches". Photos
-// the student adds show as tiles straight away (object URLs, released when the pane goes);
-// they are kept in this pane's state until uploads are stored (M5).
+// the project's pictures, the palette pulled from them and "Add photos or sketches". Each
+// photo the student adds is saved to the Swatchbook and the project's references
+// (uploadImage in src/app/studio/actions.ts, one call per photo). It shows as a tile straight
+// away (an object URL, released when the pane goes), gives way to the stored picture when the
+// page's files come back with it, and leaves with a toast if it could not be saved.
 
 const GENERATOR_HREF = "/studio/tools/portfolio-generator";
 
+/** What an upload that never reached the store says. */
+
 interface AddedFile {
-  id: number;
+  key: number;
   url: string;
   name: string;
+  /** The saved item, once uploadImage answers. */
+  itemId: UUID | null;
+}
+
+/** The pixel size of a chosen image, read in the browser; null when it cannot be decoded. */
+async function imageSize(url: string): Promise<{ width: number; height: number } | null> {
+  const image = new window.Image();
+  image.src = url;
+  try {
+    await image.decode();
+    return image.naturalWidth > 0 ? { width: image.naturalWidth, height: image.naturalHeight } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves one chosen photo to the project's references. */
+async function upload(file: File, url: string, projectId: UUID) {
+  // The store's own checks, made here so a large file never makes the trip.
+  const problem = imageProblem(file);
+  if (problem) return { ok: false as const, error: problem };
+  const form = new FormData();
+  form.set("file", file);
+  form.set("source", "upload");
+  form.set("projectId", projectId);
+  const size = await imageSize(url);
+  if (size) {
+    form.set("width", String(size.width));
+    form.set("height", String(size.height));
+  }
+  return settle(uploadImage(form));
 }
 
 export interface GeneratorFilesProps extends ComponentProps<"aside"> {
@@ -29,29 +68,66 @@ export interface GeneratorFilesProps extends ComponentProps<"aside"> {
 }
 
 export function GeneratorFiles({ project, projects, files, heroId, className, ...props }: GeneratorFilesProps) {
+  const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [added, setAdded] = useState<AddedFile[]>([]);
-  const nextId = useRef(0);
+  const nextKey = useRef(0);
   const urls = useRef<string[]>([]);
 
-  // Release every object URL made here when the pane unmounts (the page, or a switch to
+  // Release every object URL still held when the pane unmounts (the page, or a switch to
   // another project, which remounts the generator).
   useEffect(() => {
-    const made = urls.current;
-    return () => made.forEach((url) => URL.revokeObjectURL(url));
+    const held = urls;
+    return () => held.current.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
-  function addFiles(event: ChangeEvent<HTMLInputElement>) {
-    const chosen = Array.from(event.target.files ?? []).filter((file) => file.type.startsWith("image/"));
-    const next = chosen.map((file) => ({ id: nextId.current++, url: URL.createObjectURL(file), name: file.name }));
-    urls.current.push(...next.map((file) => file.url));
-    setAdded((list) => [...list, ...next]);
-    // Let the same file be chosen again.
-    event.target.value = "";
+  /** Lets a photo's object URL go once nothing shows it. */
+  function release(url: string) {
+    if (!urls.current.includes(url)) return;
+    URL.revokeObjectURL(url);
+    urls.current = urls.current.filter((held) => held !== url);
   }
 
+  // A photo whose stored picture has arrived no longer shows from its file: release it.
+  useEffect(() => {
+    const stored = new Set(files.map((file) => file.id));
+    added.forEach((entry) => {
+      if (entry.itemId && stored.has(entry.itemId)) release(entry.url);
+    });
+  }, [files, added]);
+
+  async function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(event.target.files ?? []).filter((file) => file.type.startsWith("image/"));
+    // Let the same file be chosen again.
+    event.target.value = "";
+    const next: AddedFile[] = chosen.map((file) => ({
+      key: nextKey.current++,
+      url: URL.createObjectURL(file),
+      name: file.name,
+      itemId: null,
+    }));
+    urls.current.push(...next.map((file) => file.url));
+    setAdded((list) => [...list, ...next]);
+    // One at a time, so they join the references in the order chosen.
+    for (const [index, file] of chosen.entries()) {
+      const { key, url } = next[index];
+      const result = await upload(file, url, project.id);
+      if (result.ok) {
+        const itemId = result.value.id;
+        setAdded((list) => list.map((entry) => (entry.key === key ? { ...entry, itemId } : entry)));
+      } else {
+        setAdded((list) => list.filter((entry) => entry.key !== key));
+        release(url);
+        toast({ title: result.error, description: file.name });
+      }
+    }
+  }
+
+  // An added photo gives way to its stored picture once the page's files include it.
+  const fileIds = new Set(files.map((file) => file.id));
+  const waiting = added.filter((entry) => !(entry.itemId && fileIds.has(entry.itemId)));
   const shortTitle = project.title.split(",")[0].trim();
-  const count = files.length + added.length;
+  const count = files.length + waiting.length;
 
   return (
     <aside aria-label="Your files" className={cx("flex flex-col gap-3", className)} {...props}>
@@ -65,7 +141,11 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
         <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-2">
           {files.map((file) => (
             <li key={file.id}>
-              {file.garment ? (
+              {file.src ? (
+                <span className="relative block h-20 overflow-hidden" style={{ backgroundColor: file.color }}>
+                  <Image src={file.src} alt={file.label} fill unoptimized className="object-cover" />
+                </span>
+              ) : file.garment ? (
                 // The final look with its flat; a sketch scan as the outline only
                 // (Swatchbook.dc.html:63).
                 <GarmentPlaceholder
@@ -81,8 +161,8 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
               )}
             </li>
           ))}
-          {added.map((file) => (
-            <li key={`added-${file.id}`} className="h-20 bg-paper-2">
+          {waiting.map((file) => (
+            <li key={`added-${file.key}`} className="h-20 bg-paper-2">
               {/* A local object URL, which next/image cannot optimize; sized by its tile. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={file.url} alt={file.name} className="block size-full object-cover" />
