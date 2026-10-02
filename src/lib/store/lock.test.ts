@@ -25,7 +25,11 @@ describe("withFileLock", () => {
         order.push(`${name} out`);
       });
     await Promise.all([hold("first"), hold("second")]);
-    expect(order).toEqual(["first in", "first out", "second in", "second out"]);
+    // Either may win the race; what matters is that they never overlap.
+    expect(order).toHaveLength(4);
+    expect(order[0].split(" ")[0]).toBe(order[1].split(" ")[0]);
+    expect(order[2].split(" ")[0]).toBe(order[3].split(" ")[0]);
+    expect(order.map((step) => step.split(" ")[1])).toEqual(["in", "out", "in", "out"]);
     await expect(access(lock)).rejects.toThrow();
   });
 
