@@ -253,6 +253,18 @@ after research; the user ruled out Anthropic on cost):
 - Before choosing models for good, a spike runs about 30 golden cases per the eval set on
   fixtures and takes the cheapest model within 0.3 rubric points of the best with at least 95%
   first-try schema validity and no principle violations; the results are recorded here.
+- **Spike, 2026-10-03** (100 capped calls on synthetic fixtures, free keys; scratchpad
+  ai-spike, independently re-scored): all three text routes scored within 0.2 rubric points;
+  gpt-oss-20b missed the 95% first-try validity gate; gpt-oss-120b invented facts in three
+  answers (a "confirmed" colourfastness test, an unnamed organisation). So, provisionally:
+  `AI_MODEL_TEXT=gemini:gemini-3.5-flash-lite`, `AI_MODEL_FAST=groq:openai/gpt-oss-20b`
+  (mock-jury feedback), `AI_MODEL_FALLBACK_TEXT=groq:openai/gpt-oss-120b`,
+  `AI_MODEL_BRIEF_DECODER=groq:openai/gpt-oss-120b`, vision as above with Flash-Lite as the
+  fallback for range_critic and technical_checker. Five fixes land first (Gemini array bounds
+  in the wire schema; `sources` left out of research_partner's wire schema; an empty brief
+  decode is repaired; invented-fact guards in writing and research_partner; Gemini
+  `raw_prompt_token` logged), then a short guarded re-run decides whether text moves to
+  gpt-oss-120b. Free tiers allow about 2 text actions a minute on Groq.
 - Estimated cost: about $2–6 a month for the pilot, $170–625 a month at 2,000 students for
   the full assistant (research of 2026-10-02; re-measure from `ai_actions`).
 
