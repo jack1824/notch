@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   // capture button. Build errors still open the error overlay.
   devIndicators: false,
   experimental: {
+    // Turbopack's on-disk caches (.next/dev/cache, .next/cache) grow by gigabytes on this
+    // machine, whose disk is nearly full; compiling without them is slower but safe.
+    turbopackFileSystemCacheForDev: false,
+    turbopackFileSystemCacheForBuild: false,
     serverActions: {
       // One phone photo per upload action (src/app/studio/actions.ts, uploadImage): images
       // up to 15 MB plus the form's other fields. The default is 1 MB.
