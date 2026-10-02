@@ -8,22 +8,38 @@
 // contains that text, scrolled to the middle of the viewport (for scroll-triggered motion).
 // Write output outside the repo (e.g. /tmp).
 import { spawn } from "node:child_process";
-import { writeFileSync, mkdtempSync } from "node:fs";
+import { writeFileSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [url, widthArg, outPrefix, ...selectors] = process.argv.slice(2);
 const width = Number(widthArg);
 const SHELL = `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-mac-arm64/chrome-headless-shell`;
-const port = 9300 + Math.floor(Math.random() * 500);
 const profile = mkdtempSync(join(tmpdir(), "cdp-"));
 const chrome = spawn(SHELL, [
-  `--remote-debugging-port=${port}`,
+  "--remote-debugging-port=0",
   `--user-data-dir=${profile}`,
   "--hide-scrollbars",
   `--window-size=${width},1000`,
   "about:blank",
 ]);
+
+// Each run deletes its browser profile when it ends (left behind, they filled the disk), and
+// Chrome picks a free debugging port (port 0, read back from DevToolsActivePort), so runs in
+// parallel never attach to each other's browser.
+const cleanup = () => {
+  try { chrome.kill("SIGKILL"); } catch {}
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {}
+};
+process.on("exit", cleanup);
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
+let port = 0;
+for (let i = 0; i < 100 && !port; i++) {
+  await new Promise((r) => setTimeout(r, 100));
+  try { port = Number(readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]) || 0; } catch {}
+}
+if (!port) throw new Error("Chrome did not report its debugging port");
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let target;
