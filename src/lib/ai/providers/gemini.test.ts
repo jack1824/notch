@@ -107,7 +107,10 @@ describe("buildInteractionBody", () => {
     const text = JSON.stringify(body.response_format.schema);
     expect(text).not.toContain("maxLength");
     expect(text).not.toContain("$schema");
-    expect(text).toContain('"minItems":2');
+    // Array bounds go as a description hint (spike 2026-10-03, patch 01), never as minItems.
+    expect(text).not.toContain("minItems");
+    expect(text).not.toContain("maxItems");
+    expect(text).toContain("2 to");
     expect("temperature" in body).toBe(false);
     expect("temperature" in body.generation_config).toBe(false);
   });
@@ -118,6 +121,12 @@ describe("parseInteraction", () => {
     const res = parseInteraction(INTERACTION_OK, ROUTE, 900);
     expect(JSON.parse(res.text)).toEqual(ANSWER);
     expect(res.usage).toEqual({ input: 1062, output: 171, reasoning: 297, cached: 512 });
+    expect(res.usage.rawInput).toBeUndefined();
+  });
+
+  it("keeps raw_prompt_token as rawInput when the answer carries it (patch 05)", () => {
+    const res = parseInteraction({ ...INTERACTION_OK, usage: { ...INTERACTION_OK.usage, raw_prompt_token: 3241 } }, ROUTE, 900);
+    expect(res.usage).toEqual({ input: 1062, output: 171, reasoning: 297, cached: 512, rawInput: 3241 });
     expect([res.finish, res.route, res.latencyMs]).toEqual(["stop", ROUTE, 900]);
   });
 

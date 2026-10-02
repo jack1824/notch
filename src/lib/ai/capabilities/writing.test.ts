@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ADITI_ITEMS, ADITI_NOTES, aditiContext } from "../eval/fixtures";
-import { MAX_NOTE_CHARS, NOTES_BUDGET, studentTexts, WITHHELD, withholdNames, writing, writingInput, type WritingOutput } from "./writing";
+import {
+  inventedFacts,
+  MAX_NOTE_CHARS,
+  NOTES_BUDGET,
+  studentTexts,
+  WITHHELD,
+  withholdNames,
+  writing,
+  writingInput,
+  type WritingOutput,
+} from "./writing";
 
 const ctx = aditiContext();
 const input = writingInput.parse({ target: "concept_note", notes: ADITI_NOTES });
@@ -172,6 +182,65 @@ describe("writing: check", () => {
   });
 });
 
+describe("writing: invented facts (patch 04)", () => {
+  // gpt-oss-120b's answers to wr01 and wr14 in the spike (raw/018 and raw/070).
+  const SPIKE_018 =
+    "I have sampled the khadi fabric and completed four natural dye tests, confirming the prints can be washed repeatedly.";
+  const SPIKE_070 = "I have sampled khadi fabric and completed four natural dye tests, confirming colourfastness under wet conditions.";
+
+  it("flags a test outcome her notes do not report", () => {
+    expect(inventedFacts(SPIKE_018, input, ctx)).toEqual([
+      'The draft says "I have sampled the khadi fabric and completed four natural dye tests, confirming the prints can be washed repeatedly.": "confirmed" is a test result her notes do not report. Say only what the notes say about tests, or write [result] and add a gap.',
+    ]);
+    const issues = inventedFacts(SPIKE_070, input, ctx);
+    expect(issues).toHaveLength(2);
+    expect(issues[0]).toContain('"confirmed" is a test result');
+    expect(issues[1]).toContain('"colourfast" is a test result');
+  });
+
+  it("asks for the repair through check()", () => {
+    const issues = writing.check(answer({ draft: SPIKE_070 }), input, ctx);
+    expect(issues.some((issue) => issue.includes("colourfast"))).toBe(true);
+  });
+
+  it("keeps her own numbers, in digits or words, and her own claims", () => {
+    // "four", "28 cm" and "42" are all in her notes.
+    expect(inventedFacts("I kept to 4 natural dyes, printed the Bagru flower in a 28 cm half-drop and saved forty-two references.", input, ctx)).toEqual([]);
+    const passed = writingInput.parse({
+      target: "caption",
+      notes: [{ kind: "stage", ref: "sampling", label: "Sampling", text: "The madder sample passed the wash test after 3 washes." }],
+    });
+    expect(inventedFacts("My madder sample passed the wash test, three washes in.", passed, ctx)).toEqual([]);
+  });
+
+  it("flags numbers she never gave, once each, and vague counts too", () => {
+    const issues = inventedFacts("I worked with 12 artisans over three months. Hundreds of hours went in, and 12 more are planned.", input, ctx);
+    expect(issues).toHaveLength(3);
+    expect(issues[0]).toContain("the number 12");
+    expect(issues[1]).toContain("the number three");
+    expect(issues[2]).toContain("the number Hundreds");
+  });
+
+  it("reads a test still to do as a gap, not a result (gpt-oss-120b's first wr01 draft in the re-run)", () => {
+    expect(inventedFacts("I completed four natural dye tests, but I still need to confirm the durability of the prints.", input, ctx)).toEqual([]);
+    expect(inventedFacts("I want to verify the wash results and cannot guarantee the shade yet.", input, ctx)).toEqual([]);
+  });
+
+  it("reads weave talk as weave talk, not a test result", () => {
+    expect(inventedFacts("The weft passes over the warp in a twill.", input, ctx)).toEqual([]);
+    expect(inventedFacts("The fabric passes every rub test.", input, ctx)[0]).toContain('"passed" is a test result');
+  });
+
+  it("allows what her request or a note label says", () => {
+    const labelled = writingInput.parse({
+      target: "caption",
+      notes: [{ kind: "stage", ref: "final", label: "Look 3", text: "The rain dress in madder and indigo." }],
+      request: "Mention it is one of 6 looks.",
+    });
+    expect(inventedFacts("Look 3, one of 6 looks: the rain dress in madder and indigo.", labelled, ctx)).toEqual([]);
+  });
+});
+
 describe("writing: finish and summary", () => {
   it("keeps only quotes that check out, without repeats", () => {
     const finished = writing.finish(
@@ -210,13 +279,13 @@ describe("writing: finish and summary", () => {
       withheld,
       ctx,
     );
-    expect(writing.summary(finished, withheld)).toBe(`Caption drafted from your ${WITHHELD} visit notes`);
+    expect(writing.summary(finished, withheld)).toBe(`Caption drafted from the ${WITHHELD} visit notes`);
   });
 
   it("names the stage the draft came from in the AI log", () => {
     expect(writing.summary(answer({ based_on: [{ kind: "stage", ref: "mood", quote: "x" }] }), input)).toBe(
-      "Concept note drafted from your Mood and color notes",
+      "Concept note drafted from the Mood and color notes",
     );
-    expect(writing.summary(answer(), input)).toBe("Concept note drafted from your notes");
+    expect(writing.summary(answer(), input)).toBe("Concept note drafted from the student's notes");
   });
 });

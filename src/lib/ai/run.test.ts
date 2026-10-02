@@ -217,6 +217,7 @@ describe("runCapability: the happy path", () => {
       input_hash: result.inputHash,
       output: FINISHED,
       tokens_in: 1000,
+      tokens_in_raw: null,
       tokens_out: 200,
       tokens_reasoning: 100,
       provider: "groq",
@@ -378,6 +379,16 @@ describe("runCapability: before any call", () => {
     expect(h.cacheSets).toHaveLength(0);
   });
 
+  it("skips the cache lookup for a new answer asked for on purpose, and counts it", async () => {
+    const h = harness({ cached: FINISHED, groq: [{ text: GOOD_TEXT }] });
+    const result = await runCapability(writing, INPUT, ctx, h.deps, { fresh: true });
+    expect(result).toMatchObject({ ok: true, cached: false, counted: true, calls: 1 });
+    expect(h.cacheGets).toHaveLength(0);
+    expect(h.quotaChecks).toHaveLength(1);
+    expect(h.cacheSets).toHaveLength(1);
+    expect(h.logs).toHaveLength(1);
+  });
+
   it("stops when the allowance is used or the student is going too fast", async () => {
     for (const failure of ["allowance_used", "too_many_requests"] as const) {
       const h = harness({ quota: { ok: false, failure, message: "62 of 100 used" } });
@@ -409,6 +420,20 @@ describe("runCapability: retries and fallback", () => {
     expect(result).toMatchObject({ ok: true, calls: 3, fellBack: true, route: FALLBACK_ROUTE, counted: true });
     expect(h.gemini.keys).toEqual(["gm_test"]);
     expect(h.logs[0]).toMatchObject({ provider: "gemini", status: "ok", tokens_in: 1000 });
+  });
+
+  it("logs Gemini's raw prompt tokens next to the input tokens (patch 05)", async () => {
+    const h = harness({ groq: [down(), down()], gemini: [{ text: GOOD_TEXT, usage: { rawInput: 3241 } }] });
+    const result = await runCapability(writing, INPUT, ctx, h.deps);
+    expect(result.usage).toMatchObject({ input: 1000, rawInput: 3241 });
+    expect(h.logs[0]).toMatchObject({ provider: "gemini", tokens_in: 1000, tokens_in_raw: 3241 });
+  });
+
+  it("logs no raw prompt count when no call reported one (Groq)", async () => {
+    const h = harness({ groq: [{ text: GOOD_TEXT }] });
+    const result = await runCapability(writing, INPUT, ctx, h.deps);
+    expect(result.usage.rawInput).toBeUndefined();
+    expect(h.logs[0].tokens_in_raw).toBeNull();
   });
 
   it("skips the retry and falls back at once when retry-after is longer than 5 s", async () => {

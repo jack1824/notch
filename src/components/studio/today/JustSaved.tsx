@@ -6,8 +6,8 @@ import type { SavedTileView } from "@/lib/data/studio";
 
 // "Just saved to your Swatchbook" on Today (Studio.dc.html:79-88): the last six saved images
 // over their source caption, each opening that item in the Swatchbook. A stored image fills
-// its tile, cropped to it; the seed's items, which have no file, keep their color tile (or
-// the flat a sketch scan draws). Six columns of 120px tiles as drawn; three columns of 96px
+// its tile, cropped to it, on paper-2; the seed's items, which have no file, keep their color
+// tile (or the flat a sketch scan draws). Six columns of 120px tiles as drawn; three columns of 96px
 // tiles on phones, and three at the narrowest desktop width (1024 to 1279), where six would
 // be under 50px wide.
 
@@ -41,9 +41,9 @@ export function JustSaved({ tiles, className }: JustSavedProps) {
             className="group flex flex-col gap-1.5"
           >
             {tile.src ? (
-              // The caption names the link, so the picture is decorative. Its color fills the
-              // tile while it loads.
-              <span className={cx("relative block overflow-hidden", TILE)} style={{ backgroundColor: tile.color }}>
+              // The caption names the link, so the picture is decorative. It sits on paper-2,
+              // never its own first color: a background-removed cut-out would vanish into it.
+              <span className={cx("relative block overflow-hidden bg-paper-2", TILE)}>
                 <Image src={tile.src} alt="" fill unoptimized sizes="120px" className="object-cover" />
               </span>
             ) : tile.garment ? (

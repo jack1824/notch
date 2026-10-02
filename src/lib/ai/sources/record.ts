@@ -10,7 +10,12 @@ import * as z from "zod";
 // The model only ever sees a passage's id (S1..Sn), title, publisher, kind and text; the URL
 // stays on the server and code attaches it to the answer (passages.ts).
 
-/** What kind of source a passage comes from; the UI shows the label on the source chip. */
+/**
+ * What kind of source a passage comes from; the UI shows the label on the source chip. The
+ * research agent (src/lib/research) added paper, thesis, video, web_page, place and thesaurus
+ * (the research judge report §8): a peer-reviewed or preprint paper, a thesis, a video's
+ * description, a page found by web search, a place to visit, and a vocabulary entry (Getty AAT).
+ */
 export const SOURCE_KINDS = [
   "gi_registry",
   "museum_record",
@@ -19,6 +24,12 @@ export const SOURCE_KINDS = [
   "government_report",
   "article",
   "student_note",
+  "paper",
+  "thesis",
+  "video",
+  "web_page",
+  "place",
+  "thesaurus",
 ] as const;
 
 export type SourceKind = (typeof SOURCE_KINDS)[number];
@@ -32,6 +43,12 @@ export const SOURCE_KIND_LABELS: Record<SourceKind, string> = {
   government_report: "Government report",
   article: "Article",
   student_note: "Your notes",
+  paper: "Paper",
+  thesis: "Thesis",
+  video: "Video",
+  web_page: "Web page",
+  place: "Place",
+  thesaurus: "Thesaurus",
 };
 
 /** A calendar date, "2026-10-02". */

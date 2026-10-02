@@ -6,15 +6,15 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Range, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { OptionGroup } from "@/components/ui/OptionGroup";
 import { Sheet, SheetClose } from "@/components/ui/Sheet";
-import { ToastProvider, useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/Toast";
 import { accentStyle } from "@/lib/color";
 import type { CameraMove } from "@/lib/types";
 
 // The Studio's form controls, option pills, sheets and toasts on /dev/components (M3). Copy
 // comes from the mockups: the motion ad's settings (MotionAd.dc.html:61-90), the capture
 // sheet's note (MobileCapture.dc.html:45-46), the Swatchbook's "Add to project"
-// (Swatchbook.dc.html:97-102) and the Workbench checklist (Workbench.dc.html:64). The
-// section has its own ToastProvider, as the Studio shell has one.
+// (Swatchbook.dc.html:97-102) and the Workbench checklist (Workbench.dc.html:64). Its
+// toasts show in the page's one ToastProvider (page.tsx), as the Studio shell has one.
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -309,19 +309,17 @@ function ToastDemo() {
 
 export function StudioControlsSection() {
   return (
-    <ToastProvider>
-      <section aria-labelledby="studio-controls-title" className="flex flex-col gap-10">
-        <h2 id="studio-controls-title" className="font-serif text-34">
-          Fields, option pills, sheets and toasts
-        </h2>
-        <FieldsDemo />
-        <TextAreaSelectDemo />
-        <CheckboxDemo />
-        <RangeDemo />
-        <OptionGroupDemo />
-        <SheetDemo />
-        <ToastDemo />
-      </section>
-    </ToastProvider>
+    <section aria-labelledby="studio-controls-title" className="flex flex-col gap-10">
+      <h2 id="studio-controls-title" className="font-serif text-34">
+        Fields, option pills, sheets and toasts
+      </h2>
+      <FieldsDemo />
+      <TextAreaSelectDemo />
+      <CheckboxDemo />
+      <RangeDemo />
+      <OptionGroupDemo />
+      <SheetDemo />
+      <ToastDemo />
+    </section>
   );
 }

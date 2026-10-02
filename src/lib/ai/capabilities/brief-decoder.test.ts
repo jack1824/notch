@@ -6,9 +6,12 @@ import {
   briefDecoderInput,
   datesWritten,
   daysBetween,
+  isEmptyDecode,
+  isJuryDay,
   juryDateOf,
   midReviewWeek,
   planWindow,
+  usesBriefNumbers,
   weekDates,
   weekOf,
   writtenDate,
@@ -173,6 +176,27 @@ describe("brief_decoder: check", () => {
     expect(briefDecoder.check(card({ dates_in_brief: [{ label: "Jury", as_written: "jury: [jury date]", date: null }] }), input, ctx)).toEqual([]);
   });
 
+  it("asks for a repair when the decode is empty (patch 03; spike bd07 on flash-lite)", () => {
+    const empty = card({ deliverables: [], constraints: [], questions_for_faculty: [], milestones: [], checklist_additions: [] });
+    expect(isEmptyDecode(empty)).toBe(true);
+    expect(briefDecoder.check(empty, input, ctx)).toEqual([
+      "Every field is empty. List the brief's requirements, deliverables, constraints and questions for faculty, or say in unreadable why the brief could not be read.",
+    ]);
+    const past = briefDecoderInput.parse({ ...input, jury_date: "2026-09-20" });
+    expect(briefDecoder.check(empty, past, ctx)).toEqual([
+      "Every field is empty. The jury date has passed, so leave milestones [], but still list the brief's requirements, deliverables, constraints and questions for faculty, or say in unreadable why the brief could not be read.",
+    ]);
+  });
+
+  it("accepts a decode that only says the brief could not be read, or that has one thing in it", () => {
+    const unreadable = card({ deliverables: [], constraints: [], questions_for_faculty: [], milestones: [], checklist_additions: [], unreadable: "The second page is cut off." });
+    expect(isEmptyDecode(unreadable)).toBe(false);
+    expect(briefDecoder.check(unreadable, input, ctx)).toEqual([]);
+    const oneQuestion = card({ deliverables: [], constraints: [], milestones: [], checklist_additions: [], questions_for_faculty: ["When is the jury?"] });
+    expect(isEmptyDecode(oneQuestion)).toBe(false);
+    expect(isEmptyDecode(card({ ...oneQuestion, questions_for_faculty: [], unreadable: "  " }))).toBe(true);
+  });
+
   it("puts the mid review in its week", () => {
     const withMid = briefDecoderInput.parse({ ...input, mid_review_date: "2026-11-13" }); // week 6
     expect(briefDecoder.check(card(), withMid, ctx)).toEqual(["The mid review is in week 6, not week 7."]);
@@ -193,6 +217,34 @@ describe("brief_decoder: finish", () => {
       [8, "2026-11-21", "2026-12-11"],
       [11, "2026-12-12", "2026-12-18"],
     ]);
+  });
+
+  it("puts the mid review on the brief's date and the jury on its day, not on their weeks' last days (the checker's probe)", () => {
+    const withMid = briefDecoderInput.parse({ ...input, mid_review_date: "2026-11-10" }); // week 6: 7 to 13 November
+    const plan = card({
+      milestones: [
+        milestone(1, 2, "Cluster visit, craft study", "research"),
+        milestone(6, 6, "Mid review"),
+        milestone(6, 7, "Mid review and revisions"),
+        milestone(10, 11, "Prepare for the jury", "final"),
+        milestone(11, 11, "Final jury"),
+      ],
+    });
+    expect(briefDecoder.check(plan, withMid, ctx)).toEqual([]);
+    expect(briefDecoder.finish(plan, withMid, ctx).milestones.map((m) => [m.task, m.starts_on, m.ends_on])).toEqual([
+      ["Cluster visit, craft study", "2026-10-02", "2026-10-16"],
+      ["Mid review", "2026-11-10", "2026-11-10"],
+      ["Mid review and revisions", "2026-11-10", "2026-11-20"],
+      ["Prepare for the jury", "2026-12-05", "2026-12-18"],
+      ["Final jury", "2026-12-18", "2026-12-18"],
+    ]);
+  });
+
+  it("tells the jury itself from the work before it", () => {
+    for (const task of ["Jury", "Final jury", "Jury presentation", "Jury: display and viva"]) expect(isJuryDay(task)).toBe(true);
+    for (const task of ["Prepare for jury", "Sample book for the jury", "Mock jury", "Mid review", "Portfolio, sample book, display"]) {
+      expect(isJuryDay(task)).toBe(false);
+    }
   });
 
   it("overwrites any date the model wrote", () => {
@@ -282,6 +334,25 @@ describe("brief_decoder: finish", () => {
       { label: "Display plan", as_written: "14 November 2026", date: "2026-11-14" },
       { label: "Jury", as_written: "mid December", date: null },
     ]);
+  });
+});
+
+describe("brief_decoder: invented counts", () => {
+  it("leaves out a checklist item with a count the brief does not give, and keeps the brief's own", () => {
+    expect(usesBriefNumbers("Produce six fabric developments, minimum", ADITI_BRIEF)).toBe(true);
+    expect(usesBriefNumbers("Draft at least five motif concepts", ADITI_BRIEF)).toBe(false);
+    expect(usesBriefNumbers("Record the craft process", ADITI_BRIEF)).toBe(true);
+    const finished = briefDecoder.finish(
+      card({
+        checklist_additions: [
+          { stage: "develop", label: "6 fabric developments" },
+          { stage: "motif", label: "Draft at least five motif concepts" },
+        ],
+      }),
+      input,
+      ctx,
+    );
+    expect(finished.checklist_additions).toEqual([{ stage: "develop", label: "6 fabric developments" }]);
   });
 });
 

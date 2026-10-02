@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ADITI_ITEMS, aditiContext, PASSAGES, passages } from "../eval/fixtures";
+import { wireSchema } from "../schema";
 import { referencesFor, researchPartner, researchPartnerInput, type ResearchPartnerOutput } from "./research-partner";
 
 const ctx = aditiContext({ passages: passages(PASSAGES.dabuProcess, PASSAGES.dabuBagru) });
@@ -244,5 +245,135 @@ describe("research_partner: how many references are sent", () => {
     expect((parts[0] as { text: string }).text.length).toBeLessThan(8_000);
     // A question that shares no words with any reference sends none.
     expect(referencesFor(researchPartnerInput.parse({ mode: "ask", question: "What is kalamkari?" }), aditiContext({ items }))).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// Research mode (the research agent's writer), patch 02 and patch 04.
+
+
+const research = researchPartnerInput.parse({
+  mode: "research",
+  question: "How is dabu mud-resist printing done in Bagru?",
+  topic: "dabu printing",
+  resources: [
+    { id: "R1", kind: "object", title: "Test dabu cloth", date: "2006", maker: "Test Printer, made", place: "Bagru", publisher: "Test Museum" },
+    { id: "R2", kind: "image", title: "Test dabu blocks", date: null, maker: null, place: null, publisher: "Wikimedia Commons" },
+    { id: "R3", kind: "paper", title: "Test study of dabu", date: "2016", maker: null, place: null, publisher: "Test Journal" },
+  ],
+  covers: ["how the mud resist is made"],
+  places: ["Test Chennai museum, Chennai"],
+});
+
+const researchAnswer = (over: Partial<ResearchPartnerOutput> = {}): ResearchPartnerOutput =>
+  answer({
+    not_found: [{ question: "how long the mud takes to dry", who: "artisans" }],
+    groups: [{ name: "Process", why: "These show the resist stages your brief asks about.", resource_ids: ["R1", "R2"], item_ids: [ADITI_ITEMS.bagruBlock.id] }],
+    look_closer: [{ resource_id: "R1", prompt: "Sketch how the resist edge breaks along the border of the cloth." }],
+    ...over,
+  });
+
+describe("research_partner: research mode", () => {
+  it("shows the writer the cards as short lines and the places, never a link, and asks it to cover the plan's points", () => {
+    const { parts } = researchPartner.build(research, ctx);
+    const [material, sources, request] = parts.map((part) => JSON.parse((part as { text: string }).text));
+    expect(material.material.resources.map((resource: { id: string }) => resource.id)).toEqual(["R1", "R2", "R3"]);
+    expect(material.material.places_to_visit).toEqual(["Test Chennai museum, Chennai"]);
+    expect(sources.sources).toHaveLength(2);
+    expect(request.request).toMatchObject({ mode: "research", covers: ["how the mud resist is made"], passages_sent: ["S1", "S2"] });
+    expect(JSON.stringify(parts)).not.toContain("https://");
+  });
+
+  it("accepts groups and look-closer prompts tied to sent cards, and flags unknown cards and thin groups", () => {
+    expect(researchPartner.check(researchAnswer(), research, ctx)).toEqual([]);
+    const issues = researchPartner.check(
+      researchAnswer({
+        groups: [{ name: "Thin", why: "One card.", resource_ids: ["R1", "R9"], item_ids: [] }],
+        look_closer: [{ resource_id: "R7", prompt: "Look closely." }],
+      }),
+      research,
+      ctx,
+    );
+    expect(issues).toEqual([
+      "groups[0].resource_ids has R9, which is not a resource id in material.resources.",
+      'groups[0] "Thin" needs at least 2 different resources.',
+      "look_closer[0].resource_id R7 is not a resource id in material.resources.",
+    ]);
+  });
+
+  it("finishes with who to ask kept on each gap, groups and prompts on sent cards only", () => {
+    const finished = researchPartner.finish(
+      researchAnswer({ groups: [{ name: "Process", why: "For the brief.", resource_ids: ["R1", "R2", "R9"], item_ids: ["item-gone"] }] }),
+      research,
+      ctx,
+    );
+    expect(finished.not_found).toEqual([{ question: "how long the mud takes to dry", who: "artisans" }]);
+    expect(finished.groups).toEqual([{ name: "Process", why: "For the brief.", resource_ids: ["R1", "R2"], item_ids: [] }]);
+    expect(finished.look_closer).toEqual([{ resource_id: "R1", prompt: "Sketch how the resist edge breaks along the border of the cloth." }]);
+    expect(finished.sources.map((source) => source.id)).toEqual(["S1", "S2"]);
+  });
+
+  it("writes the AI log's line with the cards found", () => {
+    expect(researchPartner.summary(researchPartner.finish(researchAnswer(), research, ctx), research)).toBe("Answered a question on dabu printing, with 2 sources and 3 resources");
+  });
+});
+
+describe("research_partner: patch 02, sources stays out of the model's schema", () => {
+  it("in both dialects", () => {
+    for (const dialect of ["strict", "gemini"] as const) {
+      const wire = wireSchema(researchPartner.output, dialect) as { properties: Record<string, unknown> };
+      expect(Object.keys(wire.properties)).not.toContain("sources");
+      expect(Object.keys(wire.properties)).toEqual(expect.arrayContaining(["claims", "not_found", "groups", "look_closer"]));
+    }
+  });
+
+  it("whatever a model writes there anyway is dropped, and the finished answer has every field", () => {
+    const parsed = researchPartner.output.parse({ ...researchAnswer(), sources: [{ id: "S1", url: "https://invented.example" }] });
+    expect(parsed.sources).toEqual([]);
+    const minimal = researchPartner.output.parse({ claims: [], not_found: [{ question: "q" }], themes: [], outliers: [], from_your_references: [], follow_up_questions: [] });
+    expect(minimal).toMatchObject({ groups: [], look_closer: [], not_found: [{ question: "q", who: null }] });
+  });
+});
+
+describe("research_partner: patch 04, no invented organisations or links in its own words", () => {
+  it("flags an organisation no passage, card or reference names, for the repair call", () => {
+    const issues = researchPartner.check(
+      researchAnswer({ follow_up_questions: ["Contact the Chennai Handloom and Handicrafts Development Corporation for printers."] }),
+      research,
+      ctx,
+    );
+    expect(issues).toEqual([
+      'follow_up_questions[0] names "Chennai Handloom and Handicrafts Development Corporation", which no passage, resource or reference names. Remove it; to say who could help, use not_found\'s who or a plain description.',
+    ]);
+  });
+
+  it("accepts names the data gives (a card's publisher, a place) and plain labels", () => {
+    expect(
+      researchPartner.check(
+        researchAnswer({
+          follow_up_questions: ["Ask the Test Chennai museum about its dabu samples."],
+          groups: [{ name: "Archive Collections", why: "Records from the Test Museum for your brief.", resource_ids: ["R1", "R2"], item_ids: [] }],
+        }),
+        research,
+        ctx,
+      ),
+    ).toEqual([]);
+  });
+
+  it("flags links, and drops whatever still has one or an invented name when finishing", () => {
+    const withLink = researchAnswer({ look_closer: [{ resource_id: "R1", prompt: "See www.free-prints.example for more." }] });
+    expect(researchPartner.check(withLink, research, ctx)).toEqual(["look_closer[0].prompt has a link or web address. Remove it: Notch adds the sources' links itself."]);
+    expect(researchPartner.finish(withLink, research, ctx).look_closer).toEqual([]);
+    const invented = researchAnswer({ follow_up_questions: ["Write to the Bagru Printers Welfare Society.", "Ask the printers about drying."] });
+    expect(researchPartner.finish(invented, research, ctx).follow_up_questions).toEqual(["Ask the printers about drying."]);
+  });
+
+  it("checks ask mode too (the spike's ra09)", () => {
+    const issues = researchPartner.check(
+      answer({ claims: [], not_found: [{ question: "Chennai printers" }], follow_up_questions: ["Contact the Chennai Handloom and Handicrafts Development Corporation."] }),
+      researchPartnerInput.parse({ mode: "ask", question: "Which Chennai printers do single-metre digital printing?" }),
+      aditiContext(),
+    );
+    expect(issues).toHaveLength(1);
   });
 });

@@ -374,19 +374,18 @@ interface TileProps {
   src?: string;
 }
 
-/** The 96 x 120 preview (MobileCapture.dc.html:31): the picture, or a tile marking a link or a note. */
+/**
+ * The 96 x 120 preview (MobileCapture.dc.html:31): the picture, or a tile marking a link or a
+ * note. A picture sits on paper-2, never its own first color: a background-removed cut-out
+ * would vanish into it.
+ */
 function Tile({ item, src }: TileProps) {
   const picture = src ?? item.imageSrc;
   if (picture) {
     return (
       // The stored copy (/api/files) or a file chosen here, which next/image cannot load.
       // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={picture}
-        alt=""
-        className="h-[120px] w-24 shrink-0 object-cover"
-        style={{ backgroundColor: item.color }}
-      />
+      <img src={picture} alt="" className="h-[120px] w-24 shrink-0 bg-paper-2 object-cover" />
     );
   }
   const Icon = item.kind === "note" ? NotebookPen : Link2;

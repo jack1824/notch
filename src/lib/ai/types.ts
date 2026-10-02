@@ -52,6 +52,12 @@ export interface Usage {
   /** Reasoning or thinking tokens, billed as output by both providers. */
   reasoning: number;
   cached: number;
+  /**
+   * Gemini only: `raw_prompt_token`, the prompt the model actually read (system instruction,
+   * response schema and input), which can be well above total_input_tokens (spike 2026-10-03:
+   * 3,241 against 1,801). Left out when the provider does not report it.
+   */
+  rawInput?: number;
 }
 
 export interface AiResponse {

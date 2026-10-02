@@ -8,12 +8,14 @@ import {
   line,
   NOTE_KINDS,
   noteSchema,
+  numbersIn,
   projectPayload,
   uniqueBy,
   uniqueText,
   wordCount,
   type NoteKind,
 } from "./shared";
+import { WRITING_TARGETS, WRITING_TONES, type WritingTarget } from "./labels";
 import { redact, WITHHELD, withheldNamesSchema, withholdNames } from "./withhold";
 
 export { WITHHELD, withholdNames };
@@ -25,25 +27,20 @@ export { WITHHELD, withholdNames };
 // are taken out of everything sent (notes, their labels, the project's title and description,
 // the request) and again from the draft and the AI log's line (withhold.ts).
 //
+// A draft may not add facts: check() also flags any test outcome ("confirmed", "colourfast")
+// or number the student's own words do not have (inventedFacts, patch 04 of the spike), so the
+// one repair call takes them out; a draft that still has them fails rather than reaching her.
+//
 // The draft draws only on the notes the route sends in input.notes (the stage notes, the
 // profile, and the notes of saved items the student picked, as kind "item"), never on every
 // saved item: the store cannot tell a note the student wrote from a caption saved with a pin,
 // and a request has to stay a few thousand tokens. Each note is cut to MAX_NOTE_CHARS and the
 // notes together to NOTES_BUDGET; the quote checks run on exactly the text sent.
 
-export const WRITING_TARGETS = {
-  concept_note: { label: "Concept note", maxWords: 250 },
-  design_statement: { label: "Design statement", maxWords: 150 },
-  caption: { label: "Caption", maxWords: 60 },
-  bio: { label: "Bio", maxWords: 80 },
-  chapter_intro: { label: "Chapter intro", maxWords: 120 },
-} as const;
-
-export type WritingTarget = keyof typeof WRITING_TARGETS;
+// The targets and tones live in labels.ts (client-safe, for the drawer).
+export { WRITING_TARGETS, WRITING_TONES, type WritingTarget };
 
 const TARGET_KEYS = Object.keys(WRITING_TARGETS) as [WritingTarget, ...WritingTarget[]];
-
-export const WRITING_TONES = ["plain", "warm", "formal"] as const;
 
 /** How far over the target's word limit a draft may run before the check asks for a shorter one. */
 export const WORD_SLACK = 1.2;
@@ -101,6 +98,8 @@ Draft the piece of writing request.target names (a concept note, design statemen
 - Keep every square-bracket placeholder from the notes that you use, such as [as told by the artisan] or ${WITHHELD}, exactly as written, and list each in placeholders_kept. Never fill one in. Never say what a motif means unless the notes say it.
 - Credit artisans, clusters and crafts exactly as the notes do.
 - Soften claims the notes do not back up ("zero impact", "fully sustainable") to what they do support, and add a gap asking for the evidence.
+- Never report a test result or outcome the notes do not state: a test the notes call finished is finished, not passed, confirmed, colourfast or proven.
+- Use the numbers the notes give, as they give them. Never add a number (a count, size, price, percentage or year) the notes do not give.
 - based_on: 1 to 10 entries. Each has the kind and ref of one note in material.notes and a quote of 3 to 30 words copied exactly from that note's text, as one continuous span with no ellipsis.
 - gaps: up to 4 short things the student could add or check.
 `;
@@ -149,6 +148,76 @@ function findText(texts: readonly OwnText[], kind: string, ref: string): OwnText
   return texts.find((text) => text.kind === kind && text.ref === ref);
 }
 
+// ---------------------------------------------------------------------------------------
+// Invented facts (spike 2026-10-03, patch 04). gpt-oss-120b turned "four natural dye tests
+// finished" into "confirming colourfastness under wet conditions": a result the student never
+// reported. check() flags every test outcome and every number in the draft that her own words
+// (the notes and project as sent, the labels, her request) do not have, for the one repair.
+
+/**
+ * Words that report how a test came out. Each is allowed in a draft only when the student's own
+ * words use the same claim (her note says "passed the wash test", so the draft may too).
+ */
+export const OUTCOME_CLAIMS: readonly { claim: string; pattern: RegExp }[] = [
+  // Reported forms only: "I still need to confirm the durability" (a 120b draft in the re-run)
+  // is a gap, not a result, so the bare verbs ("confirm", "verify", "certify") are not claims.
+  { claim: "confirmed", pattern: /\bconfirm(?:s|ed|ing)\b/i },
+  { claim: "proven", pattern: /\bprov(?:en|ed|es|ing)\b/i },
+  // "passes" alone is weave talk ("the weft passes over two warps"): only near a test or check.
+  { claim: "passed", pattern: /\bpass(?:ed|es)\b(?=[^.!?\n]{0,60}\b(?:tests?|checks?|wash(?:es|ing)?|rub)\b)|\b(?:tests?|checks?)\b[^.!?\n]{0,60}\bpass(?:ed|es)\b/i },
+  { claim: "certified", pattern: /\bcertifi(?:ed|es)\b/i },
+  { claim: "verified", pattern: /\bverifi(?:ed|es)\b/i },
+  { claim: "guaranteed", pattern: /\bguarantee(?:s|d)\b/i },
+  { claim: "colourfast", pattern: /\bcolou?r[- ]?fast(?:ness)?\b/i },
+  { claim: "washfast", pattern: /\bwash[- ]?fast(?:ness)?\b/i },
+  { claim: "lightfast", pattern: /\blight[- ]?fast(?:ness)?\b/i },
+  { claim: "shrink-proof", pattern: /\bshrink[- ]?(?:proof|resistant)\b/i },
+  { claim: "waterproof", pattern: /\bwater[- ]?(?:proof|resistant)\b/i },
+];
+
+/** The sentence around a place in a text, cut to about 140 characters, for an issue line. */
+function sentenceAt(text: string, at: number): string {
+  const before = text.slice(0, at);
+  const start = Math.max(before.lastIndexOf(". "), before.lastIndexOf("! "), before.lastIndexOf("? "), before.lastIndexOf("\n"));
+  const rest = text.slice(at);
+  const stop = rest.search(/[.!?](\s|$)|\n/);
+  const sentence = text.slice(start < 0 ? 0 : start + 1, stop < 0 ? text.length : at + stop + 1).trim();
+  return clip(sentence, 140);
+}
+
+/** Everything the student wrote that a fact in the draft may come from: the notes and project as sent, their labels and her request. */
+function ownWords(input: WritingInput, ctx: StudentContext): string {
+  const texts = studentTexts(input, ctx);
+  return [...texts.flatMap((text) => [text.label, text.text]), input.request ?? ""].join("\n");
+}
+
+/**
+ * Facts the draft adds that the student's own words do not have: test outcomes ("confirming
+ * colourfastness") and numbers ("12 artisans", "three washes"), each as one issue line for the
+ * repair call. Empty when every claim and number is hers.
+ */
+export function inventedFacts(draft: string, input: WritingInput, ctx: StudentContext): string[] {
+  const own = ownWords(input, ctx);
+  const issues: string[] = [];
+  for (const { claim, pattern } of OUTCOME_CLAIMS) {
+    const match = pattern.exec(draft);
+    if (!match || pattern.test(own)) continue;
+    issues.push(
+      `The draft says "${sentenceAt(draft, match.index)}": "${claim}" is a test result her notes do not report. Say only what the notes say about tests, or write [result] and add a gap.`,
+    );
+  }
+  const ownNumbers = new Set(numbersIn(own).map((number) => number.key));
+  const reported = new Set<string>();
+  for (const number of numbersIn(draft)) {
+    if (ownNumbers.has(number.key) || reported.has(number.key)) continue;
+    reported.add(number.key);
+    issues.push(
+      `The draft gives the number ${number.token} ("${sentenceAt(draft, number.at)}"), which her notes do not give. Use only her numbers, or write [number] and add a gap.`,
+    );
+  }
+  return issues;
+}
+
 /** The word limit for a target. */
 export function wordLimit(target: WritingTarget): number {
   return WRITING_TARGETS[target].maxWords;
@@ -156,7 +225,8 @@ export function wordLimit(target: WritingTarget): number {
 
 export const writing: CapabilityDef<WritingInput, WritingOutput> = {
   id: "writing",
-  promptVersion: 1,
+  // 2: test outcomes and numbers the notes do not give are flagged and repaired (patch 04).
+  promptVersion: 2,
   input: writingInput,
   output: writingOutput,
   needs: { vision: false, maxImages: 0 },
@@ -201,6 +271,7 @@ export const writing: CapabilityDef<WritingInput, WritingOutput> = {
     if (words > Math.ceil(limit * WORD_SLACK)) {
       issues.push(`The draft has ${words} words; a ${WRITING_TARGETS[input.target].label.toLowerCase()} is at most ${limit}.`);
     }
+    issues.push(...inventedFacts(output.draft, input, ctx));
     return issues;
   },
 
@@ -237,6 +308,7 @@ export const writing: CapabilityDef<WritingInput, WritingOutput> = {
     const stage = stageRefs.length === 1 ? input.notes.find((note) => note.kind === "stage" && note.ref === stageRefs[0]) : undefined;
     // The AI log can be public ("How AI was used"): a label may name someone, so it is redacted too.
     const from = stage?.label ? withholdNames(stage.label, input.withheld_names) : null;
-    return from ? `${label} drafted from your ${from} notes` : `${label} drafted from your notes`;
+    // Read by the student in her AI log and by visitors in "How AI was used": no "your".
+    return from ? `${label} drafted from the ${from} notes` : `${label} drafted from the student's notes`;
   },
 };

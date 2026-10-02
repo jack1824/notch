@@ -12,8 +12,12 @@ import {
   uploadImage,
   type ActionResult,
 } from "@/app/studio/actions";
+import { AiLogPanel } from "@/components/studio/assistant/AiLogPanel";
+import { AssistantDrawer } from "@/components/studio/assistant/AssistantDrawer";
 import { Button } from "@/components/ui/Button";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
+import { cx } from "@/lib/cx";
 import type { WorkbenchProjectView } from "@/lib/data/studio";
 import { appendImageFacts, readImage } from "@/lib/image-prep";
 import { SAVE_FAILED } from "@/lib/saving";
@@ -119,6 +123,9 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
   // What was tried while the brief or a final look was missing, for the message that says so.
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // The Assistant drawer and the "Stages | AI log" switch (docs/SCREENS.md §13, §14).
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [pageView, setPageView] = useState<"stages" | "log">("stages");
 
   const statuses = useMemo(() => liveStatuses(view.stages, live), [view.stages, live]);
   const progress = useMemo(() => liveProgress(view.stages, live), [view.stages, live]);
@@ -319,13 +326,25 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
           </nav>
           <ProjectTitle title={title} onRename={rename} />
         </div>
-        <PublishActions
-          published={published}
-          previewHref={previewHref}
-          onPreview={preview}
-          onPublish={publish}
-          onUnpublish={unpublish}
-        />
+        {/* "Stages | AI log" over the publish actions, so the title keeps its width. */}
+        <div className="flex flex-col items-start gap-3 @5xl:items-end">
+          <SegmentedControl
+            aria-label="View"
+            options={[
+              { value: "stages", label: "Stages" },
+              { value: "log", label: "AI log" },
+            ]}
+            value={pageView}
+            onValueChange={setPageView}
+          />
+          <PublishActions
+            published={published}
+            previewHref={previewHref}
+            onPreview={preview}
+            onPublish={publish}
+            onUnpublish={unpublish}
+          />
+        </div>
       </header>
 
       {/* Present from the start, so the message is announced when it appears. */}
@@ -358,6 +377,11 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
       />
 
       <div className="flex flex-col gap-5 xl:min-h-0 xl:flex-1 xl:flex-row">
+        {pageView === "log" ? (
+          <AiLogPanel projectId={projectId} onOpenAssistant={() => setAssistantOpen(true)} className="xl:flex-1" />
+        ) : null}
+        {/* Hidden, not unmounted, under the AI log, so a brief being typed keeps its text. */}
+        <div hidden={pageView === "log"} className="contents">
         <StagePanel
           stage={stage}
           status={statuses[stage.key]}
@@ -367,6 +391,8 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
           id={panelId}
           tabId={tabId(stage.key)}
           footer={<ReferencesStrip references={view.references} />}
+          onOpenAssistant={() => setAssistantOpen(true)}
+          assistantOpen={assistantOpen}
           className="xl:flex-1"
         >
           {stage.techPackStage ? (
@@ -388,12 +414,26 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
             />
           )}
         </StagePanel>
+        </div>
+
+        <AssistantDrawer
+          open={assistantOpen}
+          onOpenChange={setAssistantOpen}
+          projectId={projectId}
+          projectTitle={title}
+          stage={{ key: stage.key, label: stage.label }}
+          stages={view.stages.map(({ key, label }) => ({ key, label }))}
+        />
 
         <aside
           aria-label="About this project"
           // The capture button floats over the bottom right from lg, so the column ends
-          // 96px above the page's bottom edge (72 here plus the page's 24).
-          className="grid content-start gap-4 md:grid-cols-2 xl:flex xl:w-[320px] xl:shrink-0 xl:flex-col xl:pb-18"
+          // 96px above the page's bottom edge (72 here plus the page's 24). The Assistant
+          // drawer takes this column's place while it is open (Assistant.dc.html).
+          className={cx(
+            "grid content-start gap-4 md:grid-cols-2 xl:flex xl:w-[320px] xl:shrink-0 xl:flex-col xl:pb-18",
+            assistantOpen && "xl:hidden",
+          )}
         >
           <ProjectSidePanels
             projectId={projectId}

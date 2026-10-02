@@ -187,9 +187,13 @@ function CardShell({
 export interface SwatchCardProps extends CardBaseProps {
   /** Mono provenance caption, from sourceCaption(item) in src/lib/captions.ts. */
   caption: string;
-  /** Block color when there is no image (the item's palette[0].hex); also the image's loading fill. */
+  /**
+   * Block color when there is no image (the item's palette[0].hex). Ignored with an image,
+   * which always sits on paper-2: the palette is read from opaque pixels only, so a
+   * background-removed cut-out would vanish into its own first color.
+   */
   color?: string;
-  /** A saved image. Without it the block is a solid `color`, or shows `children`. */
+  /** A saved image, on paper-2. Without it the block is a solid `color`, or shows `children`. */
   image?: { src: string; alt: string };
   /**
    * Display size of the image block in px. On the table the block is exactly this size; in
@@ -217,6 +221,8 @@ export function SwatchCard({
   const captionId = useId();
   const onTable = placement === "table";
   const Caption = onSelect ? "span" : "figcaption";
+  // A stored picture is on the neutral backdrop; only an item without one is its color.
+  const fill = image ? undefined : color;
 
   return (
     <CardShell
@@ -235,11 +241,11 @@ export function SwatchCard({
         className={cx(
           // The swatch color is the content, so it stays in forced-colors mode.
           "flex shrink-0 items-center justify-center overflow-hidden forced-color-adjust-none",
-          !color && "bg-paper-2",
+          !fill && "bg-paper-2",
           !onTable && "w-full",
         )}
         style={{
-          backgroundColor: color,
+          backgroundColor: fill,
           ...(onTable
             ? { width: imageWidth, height: imageHeight }
             : { aspectRatio: `${imageWidth} / ${imageHeight}` }),

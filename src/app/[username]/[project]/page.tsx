@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 
+import { AiLogSection } from "@/components/portfolio/AiLogSection";
 import { Chapter } from "@/components/portfolio/Chapter";
 import { ChapterNav } from "@/components/portfolio/ChapterNav";
 import { MobileActionBar } from "@/components/portfolio/MobileActionBar";
@@ -10,6 +11,7 @@ import { PortfolioHeader } from "@/components/portfolio/PortfolioHeader";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import { ProjectCard } from "@/components/portfolio/ProjectCard";
 import { ProjectHero } from "@/components/portfolio/ProjectHero";
+import { getPublicAiLog } from "@/lib/ai-server/public-log";
 import { getProjectPage } from "@/lib/data/public";
 
 // A published project, chapter by chapter (docs/SCREENS.md, 2; Portfolio.dc.html,
@@ -45,6 +47,8 @@ export default async function ProjectPage({ params }: PageProps<"/[username]/[pr
   const { username, project: slug } = await params;
   const page = await loadProjectPage(username, slug);
   if (!page) notFound();
+  // "How AI was used": null unless the student left it on (projects.show_ai_log) and the Assistant helped.
+  const aiLog = await getPublicAiLog(username, slug);
 
   const { profile, project, chapters, moreWork } = page;
 
@@ -68,6 +72,8 @@ export default async function ProjectPage({ params }: PageProps<"/[username]/[pr
             ))}
           </div>
         )}
+
+        {aiLog ? <AiLogSection groups={aiLog} /> : null}
 
         {moreWork.length > 0 && (
           <section

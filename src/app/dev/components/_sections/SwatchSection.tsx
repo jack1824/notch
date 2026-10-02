@@ -4,6 +4,7 @@ import { NoteCard, SwatchCard } from "@/components/ui/SwatchCard";
 import { sourceCaption } from "@/lib/captions";
 import { cx } from "@/lib/cx";
 import { COLORS, ID, items, projects } from "@/lib/mock";
+import { CUTOUT_DRESS } from "./demo-pictures";
 import { ColorFilterDemo, CuttingTableDemo, SwatchGridDemo } from "./SwatchDemos";
 import { MOCK_SCALE, PaletteStripes, SketchFlat } from "./SwatchParts";
 
@@ -100,6 +101,15 @@ export function SwatchSection() {
               image={{ src: TEST_PATTERN, alt: "Test pattern of khadi dots on madder red" }}
               imageWidth={180}
               imageHeight={220}
+            />
+          </Example>
+          <Example label="A cut-out on paper-2, never its own color" width="w-[180px]">
+            <SwatchCard
+              caption="Upload"
+              color={COLORS.madderRed.hex}
+              image={{ src: CUTOUT_DRESS, alt: "Test picture of a printed dress, cut out of its photo" }}
+              imageWidth={180}
+              imageHeight={225}
             />
           </Example>
           <Example label="Garment flat as children" width="w-[180px]">

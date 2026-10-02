@@ -257,3 +257,58 @@ export function uniqueBy<T>(items: readonly T[], key: (item: T) => string): T[] 
 export function itemIds(ctx: StudentContext, limit = MAX_ITEMS_SENT): Set<string> {
   return new Set(ctx.items.slice(0, limit).map((item) => item.id));
 }
+
+// ---------------------------------------------------------------------------------------
+// Numbers a text gives, for the invented-number guards (writing's inventedFacts, the brief
+// decoder's checklist items): digits and number words compare as the same number.
+
+/** Number words, as the digits they stand for, so "four" in a draft matches "4" in a note. "one" is left out: it is mostly a pronoun. */
+const UNITS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"] as const;
+const TENS: Readonly<Record<string, number>> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const NUMBER_WORDS: Readonly<Record<string, number>> = {
+  ...Object.fromEntries(UNITS.slice(1).map((word, index) => [word, index + 2])),
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  dozen: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  ...TENS,
+  hundred: 100,
+  thousand: 1000,
+  lakh: 100_000,
+  crore: 10_000_000,
+};
+
+// "forty-two" first, so it is read whole; then digits ("1,500", "2.5", "28" in "28cm"); then words.
+const NUMBER_TOKEN = new RegExp(
+  [
+    `\\b(?:${Object.keys(TENS).join("|")})[- ](?:${UNITS.join("|")})\\b`,
+    "\\d+(?:[.,]\\d+)*",
+    `\\b(?:${Object.keys(NUMBER_WORDS).join("|")})s?\\b`,
+  ].join("|"),
+  "gi",
+);
+
+/** A number as it is compared: digits without separators ("1,500" is 1500), number words as digits. */
+function numberKey(token: string): string {
+  const lower = token.toLowerCase();
+  const compound = /^([a-z]+)[- ]([a-z]+)$/.exec(lower);
+  if (compound && TENS[compound[1]] !== undefined) {
+    return String(TENS[compound[1]] + UNITS.indexOf(compound[2] as (typeof UNITS)[number]) + 1);
+  }
+  const word = NUMBER_WORDS[lower] ?? NUMBER_WORDS[lower.replace(/s$/, "")];
+  if (word !== undefined) return String(word);
+  // Thousands and lakh separators go; a decimal comma reads as a point ("2,5" is 2.5).
+  return /^\d{1,3}(?:,\d{2,3})+$/.test(token) ? token.replace(/,/g, "") : token.replace(/,/g, ".");
+}
+
+/** Every number a text gives, by its key ("four" and "4" are both "4"), with where it is. */
+export function numbersIn(text: string): { key: string; at: number; token: string }[] {
+  return [...text.matchAll(NUMBER_TOKEN)].map((match) => ({ key: numberKey(match[0]), at: match.index, token: match[0] }));
+}

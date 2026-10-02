@@ -119,9 +119,11 @@ export function SourcePane({
 
       <figure className={cx(figure, "col-start-1 row-start-2", hasPhotos ? "sm:row-end-5" : "sm:row-end-4")}>
         <figcaption className={caption}>Your photo</figcaption>
+        {/* A photo sits on paper-2 (a background-removed cut-out would vanish into the
+            project color); the drawn flat keeps the project color it is drawn on. */}
         <div
-          className={cx(tile, "relative flex shrink-0 items-center justify-center overflow-hidden")}
-          style={{ backgroundColor: project.color }}
+          className={cx(tile, "relative flex shrink-0 items-center justify-center overflow-hidden", photo && "bg-paper-2")}
+          style={photo ? undefined : { backgroundColor: project.color }}
         >
           {photo ? (
             // A local object URL or a stored file, sized by its tile; next/image adds nothing here.

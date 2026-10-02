@@ -78,14 +78,22 @@ function textOf(content: unknown): string {
     .join("");
 }
 
-/** Usage from an interaction's `usage`: thought tokens are billed as output. */
+/**
+ * Usage from an interaction's `usage`: thought tokens are billed as output. `raw_prompt_token`
+ * (seen in every spike answer, 2026-10-03; not in the docs) is the prompt the model read with
+ * the system instruction and schema, often far above total_input_tokens: kept as rawInput so
+ * the log shows both (patch 05), and left out when an answer does not carry it.
+ */
 export function interactionUsage(usage: unknown): Usage {
-  return {
+  const out: Usage = {
     input: num(field(usage, "total_input_tokens")),
     output: num(field(usage, "total_output_tokens")),
     reasoning: num(field(usage, "total_thought_tokens")),
     cached: num(field(usage, "total_cached_tokens")),
   };
+  const raw = field(usage, "raw_prompt_token");
+  if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) out.rawInput = raw;
+  return out;
 }
 
 const SAFETY = /SAFETY|BLOCKLIST|PROHIBITED|SPII|blocked/i;

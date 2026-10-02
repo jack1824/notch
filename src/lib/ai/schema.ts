@@ -14,7 +14,8 @@ import * as z from "zod";
 // "gemini": the Interactions API's structured output subset (gemini-structured.txt, page
 // updated 2026-09-23): type (null via a type array), title, description, properties, required,
 // additionalProperties, enum, format (date-time, date, time only), minimum, maximum, items,
-// prefixItems, minItems, maxItems, anyOf. `$ref` and `$defs` are kept: the generateContent
+// prefixItems, minItems, maxItems, anyOf. minItems and maxItems are left out all the same (the
+// spike's patch 01, see KEEP below): they go into the description as a hint. `$ref` and `$defs` are kept: the generateContent
 // reference lists them; the Interactions page does not mention them either way (unconfirmed).
 // Removed: $schema, pattern, minLength, maxLength, default, other formats and anything else.
 //
@@ -70,7 +71,14 @@ const wireCache = new WeakMap<z.ZodType, Map<WireDialect, JsonSchema>>();
 // Keys copied as they are (after their values are converted where they hold schemas).
 const KEEP: Record<WireDialect, ReadonlySet<string>> = {
   strict: new Set(["type", "description", "enum", "$ref"]),
-  gemini: new Set(["type", "description", "title", "enum", "$ref", "minItems", "maxItems"]),
+  // minItems and maxItems are NOT sent to Gemini (spike 2026-10-03, patch 01): with them,
+  // research_partner's schema (bounded arrays nested in bounded arrays, two 12-value enums) is
+  // refused with "400 Request contains an invalid argument" by gemini-3.5-flash-lite and
+  // gemini-3.8-flash; the same schema without them, or without its sources field, is accepted
+  // (Google documents a 400 for schemas whose constraints have "too many states"). They become
+  // description hints, as in strict mode, and zod still enforces them on the answer (json.ts),
+  // so an answer with too many or too few items gets the one repair call instead of a 400.
+  gemini: new Set(["type", "description", "title", "enum", "$ref"]),
 };
 
 // Keys no dialect can express: refused rather than silently weakened.
@@ -222,10 +230,9 @@ function convert(node: unknown, dialect: WireDialect, path: string, isRoot = fal
       hints.push(`exactly ${tuple.length} items, in order`);
     }
   }
-  if (dialect === "strict") {
-    const items = rangeHint(node.minItems, node.maxItems, "items");
-    if (items && !Array.isArray(node.prefixItems)) hints.push(items);
-  }
+  // Both dialects: array sizes as a hint ("At most 8 items"); neither sends minItems or maxItems.
+  const items = rangeHint(node.minItems, node.maxItems, "items");
+  if (items && !Array.isArray(node.prefixItems)) hints.push(items);
   if (node.uniqueItems === true) hints.push("no duplicates");
 
   // Objects.

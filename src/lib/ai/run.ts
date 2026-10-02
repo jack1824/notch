@@ -60,6 +60,7 @@ import {
 //      in a <student_data> block, so nothing the student or the web wrote is ever an instruction
 //   6. inputHash = sha256(capability, prompt version, model, owner, system, parts with image
 //      digests, input); deps.cache.get → a hit returns at once: no call, no row, not counted
+//      (options.fresh skips the lookup: a new answer asked for on purpose)
 //   7. deps.quota.check (monthly allowance, per-minute rate)  else "allowance_used" / "too_many_requests"
 //   8. call the primary; on rate_limited or unavailable retry once after a backoff (honouring
 //      retry-after up to 5 s; a longer retry-after skips straight to the fallback), then the
@@ -117,6 +118,12 @@ export interface AiActionLog {
   input_hash: string;
   output: unknown;
   tokens_in: number;
+  /**
+   * Gemini's raw_prompt_token summed over the action's calls (system instruction and schema
+   * included), next to tokens_in; null when no call reported it (Groq). Not a column yet: the
+   * logger prints it (src/lib/ai-server), and logAiAction does not store it.
+   */
+  tokens_in_raw?: number | null;
   tokens_out: number;
   tokens_reasoning: number;
   provider: ProviderId | null;
@@ -157,6 +164,12 @@ export interface RunOptions {
   slot?: TextSlot;
   /** false when the action is part of one already counted (a mock-jury session's feedback). */
   counts?: boolean;
+  /**
+   * true when the student asked for a new answer on purpose ("Start a new session" of a practice
+   * jury): the cache is not read, so the action runs and counts as usual. Its answer is logged
+   * and becomes the one the next identical request gets.
+   */
+  fresh?: boolean;
 }
 
 interface RunMeta {
@@ -193,6 +206,8 @@ function addUsage(total: Usage, more: Usage): void {
   total.output += more.output;
   total.reasoning += more.reasoning;
   total.cached += more.cached;
+  // Gemini's raw prompt count (patch 05): summed only over the calls that reported one.
+  if (more.rawInput !== undefined) total.rawInput = (total.rawInput ?? 0) + more.rawInput;
 }
 
 function sha256(text: string): string {
@@ -330,7 +345,7 @@ export async function runCapability<I, O>(
     capability: def.id,
     notBefore: new Date(started - config.limits.cacheDays * DAY_MS).toISOString(),
   };
-  if (config.limits.cacheDays > 0) {
+  if (config.limits.cacheDays > 0 && !options.fresh) {
     const hit = await deps.cache.get(lookup);
     if (hit !== null && hit !== undefined) {
       const cachedValue = hit as O;
@@ -508,6 +523,7 @@ function row<I, O>(
     input_hash: result.inputHash ?? "",
     output,
     tokens_in: result.usage.input,
+    tokens_in_raw: result.usage.rawInput ?? null,
     tokens_out: result.usage.output,
     tokens_reasoning: result.usage.reasoning,
     provider: result.route?.provider ?? null,

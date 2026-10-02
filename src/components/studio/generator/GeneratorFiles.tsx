@@ -165,10 +165,10 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
         <p className="text-13 text-ink-2">No photos yet. Add your looks and sketches to lay them out.</p>
       )}
 
-      <p className="text-13 text-ink-2">Backgrounds are removed when you export. Palette pulled from your images.</p>
-
       {project.palette.length > 0 ? (
         <>
+          {/* Nothing here promises background removal: it is not built yet (CLAUDE.md, M7). */}
+          <p className="text-13 text-ink-2">Palette pulled from your images.</p>
           <div aria-hidden="true" className="flex gap-1">
             {project.palette.map((color, index) => (
               <span key={`${index}-${color.hex}`} title={color.name} className="h-6 flex-1" style={{ backgroundColor: color.hex }} />

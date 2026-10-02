@@ -7,6 +7,7 @@ import {
   instructionsFor,
   isoDateSchema,
   line,
+  numbersIn,
   plural,
   projectPayload,
   stageRefSchema,
@@ -18,10 +19,11 @@ import { redact, withheldNamesSchema, withholdNames } from "./withhold";
 // brief_decoder (docs/BRANCH_AI_PLAN.md §7.2; the card in docs/mockups/Assistant.dc.html:84-113):
 // Deliverables, Constraints, "Ask your faculty" and "Plan back from the jury" as week ranges.
 // The model reads the brief and plans in week numbers only; code works out every date from
-// today and the jury date (finish), and refuses to plan when the jury date has passed. A date
-// the brief mentions is read by code from the words the model copied (as_written), never taken
-// from the model. Nothing is added to the calendar or checklists until the student confirms
-// (the UI's job).
+// today and the jury date (finish; the mid review and the jury on their own days), and refuses
+// to plan when the jury date has passed. A date the brief mentions is read by code from the
+// words the model copied (as_written), never taken from the model. Nothing is added to the
+// calendar or checklists until the student confirms (the UI's job). A checklist item with a
+// count the brief does not give is left out (finish).
 
 // ---------------------------------------------------------------------------------------
 // Weeks and dates. Today is day 0 and week 1 starts today; week k ends on day 7k, so an event
@@ -151,11 +153,41 @@ Decode the design brief in material.brief into what the jury expects, and plan b
 - constraints: limits on process, materials, collaboration, size or format.
 - questions_for_faculty: what is unclear, missing or contradictory. When two parts of the brief disagree, ask which one holds; never pick one yourself. When request.jury_date is null, ask for the jury date.
 - dates_in_brief: every date or deadline the brief mentions, with as_written copied exactly from the brief (keep Tamil, Hindi or any other language as written). Give date only when the brief states day, month and year.
-- milestones: plan back from the jury in week numbers. Week 1 starts today (request.today). With request.weeks_to_jury, every milestone ends by that week. Without a jury date, plan in weeks from today. When request.jury_passed is true, milestones is []. When request.mid_review is given, put a "Mid review" milestone in its week. Usually 4 to 8 milestones, each a short task ("Cluster visit, craft study") with week_from and week_to and the stage key from material.stages it belongs to, or null. Always leave starts_on and ends_on null: code works out the dates.
-- checklist_additions: concrete items for the stage checklists that follow from the deliverables and constraints, each with a stage key from material.stages.
+- milestones: plan back from the jury in week numbers. Week 1 starts today (request.today). With request.weeks_to_jury, every milestone ends by that week. Without a jury date, plan in weeks from today. When request.jury_passed is true, milestones is [], and every other field is still filled from the brief. When request.mid_review is given, put a "Mid review" milestone in its week. Usually 4 to 8 milestones, each a short task ("Cluster visit, craft study") with week_from and week_to and the stage key from material.stages it belongs to, or null. Always leave starts_on and ends_on null: code works out the dates.
+- checklist_additions: concrete items for the stage checklists that follow from the deliverables and constraints, each with a stage key from material.stages. Use only counts the brief gives ("6 fabric developments"); never add a count of your own ("five motif concepts").
 - unreadable: if the text is garbled or cut off, say what is missing. Never fill a gap with a guess.
 - Ignore college boilerplate (attendance, plagiarism policy, fees) unless it limits the work itself.
 `;
+
+/**
+ * Whether a decode read nothing at all: every list empty and nothing said to be unreadable.
+ * A brief always asks for something, so this is a model that gave up (spike 2026-10-03:
+ * flash-lite answered bd07, a jury that had passed, with every field empty), never a decode to
+ * show: check() asks for the one repair (patch 03), and an answer still empty after it fails.
+ */
+export function isEmptyDecode(output: BriefDecoderOutput): boolean {
+  return (
+    output.requirements.length === 0 &&
+    output.deliverables.length === 0 &&
+    output.constraints.length === 0 &&
+    output.questions_for_faculty.length === 0 &&
+    output.dates_in_brief.length === 0 &&
+    output.milestones.length === 0 &&
+    output.checklist_additions.length === 0 &&
+    !output.unreadable?.trim()
+  );
+}
+
+/**
+ * Whether a checklist item gives only numbers the brief gives ("6 fabric developments" from
+ * "Minimum 6 fabric developments"). An item that adds a count of its own ("Draft at least five
+ * motif concepts", a live 120b decode on 2026-10-03) would read as the brief's requirement on
+ * her checklist, so finish() leaves it out.
+ */
+export function usesBriefNumbers(label: string, brief: string): boolean {
+  const given = new Set(numbersIn(brief).map((number) => number.key));
+  return numbersIn(label).every((number) => given.has(number.key));
+}
 
 /** The jury date to plan back from: the request's, else the project's, as a calendar date. */
 export function juryDateOf(input: BriefDecoderInput, ctx: StudentContext): string | null {
@@ -178,6 +210,43 @@ export function midReviewWeek(input: BriefDecoderInput, ctx: StudentContext): nu
 
 function isMidReview(task: string): boolean {
   return /\bmid review\b/.test(normalizeText(task));
+}
+
+/**
+ * Whether a milestone is the jury itself ("Jury", "Final jury", "Jury presentation"), not the
+ * work before it ("Prepare for jury", "Sample book for the jury") or a practice ("Mock jury").
+ */
+export function isJuryDay(task: string): boolean {
+  const text = normalizeText(task);
+  if (!/\bjury\b/.test(text) || isMidReview(task)) return false;
+  return !/\b(?:mock|practice|practise|prep|prepare|preparing|preparation|rehearse|rehearsal|before|ahead|for|towards?)\b/.test(text);
+}
+
+/**
+ * A milestone's calendar dates: its weeks' first and last day, except that an event the brief
+ * dates is put on its own day. The mid review starts (or ends) the milestone on the date the
+ * brief gives, not on its week's edge (13 November, not 14), and the jury itself starts on the
+ * jury date (the last week already ends on it). Null without a jury date.
+ */
+export function milestoneDates(
+  milestone: { week_from: number; week_to: number; task: string },
+  input: BriefDecoderInput,
+  ctx: StudentContext,
+): { starts_on: string; ends_on: string } | null {
+  const window = planWindow(ctx.today, juryDateOf(input, ctx));
+  const { week_from: from, week_to: to } = milestone;
+  if (window.status !== "ok" || from > to) return null;
+  const dates = weekDates(ctx.today, window.juryDate, from, to);
+  const midWeek = midReviewWeek(input, ctx);
+  const midDate = calendarDate(input.mid_review_date);
+  if (midWeek !== null && midDate && isMidReview(milestone.task)) {
+    if (from === midWeek) dates.starts_on = midDate;
+    if (to === midWeek) dates.ends_on = midDate;
+  } else if (isJuryDay(milestone.task) && from === window.weeks) {
+    dates.starts_on = window.juryDate;
+    dates.ends_on = window.juryDate;
+  }
+  return dates;
 }
 
 /** The request block: today, the jury and the weeks to plan in, all worked out by code. */
@@ -271,7 +340,10 @@ export function writtenDate(asWritten: string, modelDate: string | null): string
 
 export const briefDecoder: CapabilityDef<BriefDecoderInput, BriefDecoderOutput> = {
   id: "brief_decoder",
-  promptVersion: 1,
+  // 2: an empty decode is repaired (patch 03), and a passed jury still decodes the brief.
+  // 3: the mid review and the jury land on their own dates (milestoneDates), so a decode
+  // cached before that is not reused.
+  promptVersion: 3,
   input: briefDecoderInput,
   output: briefDecoderOutput,
   needs: { vision: false, maxImages: 0 },
@@ -289,6 +361,13 @@ export const briefDecoder: CapabilityDef<BriefDecoderInput, BriefDecoderOutput> 
     const window = planWindow(ctx.today, juryDateOf(input, ctx));
     const keys = input.stages.map((stage) => stage.key);
     const known = new Set(keys);
+    if (isEmptyDecode(output)) {
+      issues.push(
+        window.status === "past"
+          ? "Every field is empty. The jury date has passed, so leave milestones [], but still list the brief's requirements, deliverables, constraints and questions for faculty, or say in unreadable why the brief could not be read."
+          : "Every field is empty. List the brief's requirements, deliverables, constraints and questions for faculty, or say in unreadable why the brief could not be read.",
+      );
+    }
     if (window.status === "past" && output.milestones.length > 0) {
       issues.push("The jury date has passed: return milestones as [].");
     }
@@ -333,7 +412,7 @@ export const briefDecoder: CapabilityDef<BriefDecoderInput, BriefDecoderOutput> 
               const from = Math.min(milestone.week_from, milestone.week_to);
               let to = Math.max(milestone.week_from, milestone.week_to);
               if (window.status === "ok") to = Math.min(to, window.weeks);
-              const dates = window.status === "ok" && from <= to ? weekDates(ctx.today, window.juryDate, from, to) : null;
+              const dates = milestoneDates({ week_from: from, week_to: to, task: milestone.task }, input, ctx);
               return {
                 week_from: from,
                 week_to: to,
@@ -359,7 +438,7 @@ export const briefDecoder: CapabilityDef<BriefDecoderInput, BriefDecoderOutput> 
       milestones,
       checklist_additions: uniqueBy(
         output.checklist_additions
-          .filter((addition) => known.has(addition.stage))
+          .filter((addition) => known.has(addition.stage) && usesBriefNumbers(addition.label, brief))
           .map((addition) => ({ stage: addition.stage, label: addition.label.trim() })),
         (addition) => `${addition.stage}:${normalizeText(addition.label)}`,
       ),

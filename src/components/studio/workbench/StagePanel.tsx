@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { AssistantButton } from "@/components/studio/assistant/AssistantButton";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
@@ -25,6 +26,10 @@ export interface StagePanelProps {
   footer: ReactNode;
   id: string;
   tabId: string;
+  /** Opens the Assistant drawer with this stage's capabilities (docs/SCREENS.md §6, §13). */
+  onOpenAssistant?: () => void;
+  /** Whether the drawer is open, for the button's aria-expanded. */
+  assistantOpen?: boolean;
   className?: string;
 }
 
@@ -38,6 +43,8 @@ export function StagePanel({
   footer,
   id,
   tabId,
+  onOpenAssistant,
+  assistantOpen = false,
   className,
 }: StagePanelProps) {
   const neededId = useId();
@@ -52,9 +59,16 @@ export function StagePanel({
       gap={16}
       className={cx("min-w-0", className)}
     >
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2 className="font-serif text-34 leading-none">{stage.label}</h2>
-        <span className="shrink-0 text-14 text-ink-2">{STATUS_LABEL[status]}</span>
+        <div className="flex shrink-0 items-baseline gap-3">
+          <span className="text-14 text-ink-2">{STATUS_LABEL[status]}</span>
+          {onOpenAssistant ? (
+            <AssistantButton onClick={onOpenAssistant} aria-expanded={assistantOpen} data-assistant-opener="">
+              Assistant
+            </AssistantButton>
+          ) : null}
+        </div>
       </div>
       <p className="max-w-[620px] text-15 leading-[1.55] text-ink-2">{stage.hint}</p>
 

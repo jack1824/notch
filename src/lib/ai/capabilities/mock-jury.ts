@@ -14,6 +14,7 @@ import {
   stageRefSchema,
   unknownIds,
 } from "./shared";
+import { FEEDBACK_SUMMARY, isFeedbackSummary, JURY_LEVEL_LABELS, JURY_LEVELS, type JuryLevel } from "./labels";
 import { redact, withheldNamesSchema, withholdNames } from "./withhold";
 
 // mock_jury (docs/BRANCH_AI_PLAN.md §7.2; docs/mockups/MockJury.dc.html; docs/SCREENS.md §27):
@@ -25,12 +26,8 @@ import { redact, withheldNamesSchema, withholdNames } from "./withhold";
 // one action (judge.md §3): each feedback input names its session (the counted mock_jury
 // action) and its turn, and the route checks both before it runs the turn uncounted.
 
-export const JURY_LEVELS = ["warm_up", "core", "hard"] as const;
-
-export type JuryLevel = (typeof JURY_LEVELS)[number];
-
-/** As the mockup labels them (MockJury.dc.html:49, "Question 4 of 10 | Core"). */
-export const JURY_LEVEL_LABELS: Record<JuryLevel, string> = { warm_up: "Warm-up", core: "Core", hard: "Hard" };
+// The levels, their labels and the feedback line live in labels.ts (client-safe, for the drawer).
+export { FEEDBACK_SUMMARY, isFeedbackSummary, JURY_LEVEL_LABELS, JURY_LEVELS, type JuryLevel };
 
 export const MIN_QUESTIONS = 8;
 export const MAX_QUESTIONS = 12;
@@ -315,7 +312,7 @@ export const mockJuryFeedback: CapabilityDef<MockJuryFeedbackInput, MockJuryFeed
   },
 
   summary(_output, input) {
-    return `Practice session, feedback on answer ${input.session.turn}`;
+    return `${FEEDBACK_SUMMARY} ${input.session.turn}`;
   },
 };
 

@@ -99,7 +99,7 @@ function walk(node: unknown, path = "$", out: [string, JsonSchema][] = []): [str
 }
 
 const STRICT_ALLOWED = new Set(["type", "description", "enum", "$ref", "$defs", "properties", "required", "additionalProperties", "items", "anyOf"]);
-const GEMINI_FORBIDDEN = ["$schema", "pattern", "minLength", "maxLength", "default", "const", "oneOf", "propertyNames", "exclusiveMinimum", "exclusiveMaximum"];
+const GEMINI_FORBIDDEN = ["$schema", "pattern", "minLength", "maxLength", "minItems", "maxItems", "default", "const", "oneOf", "propertyNames", "exclusiveMinimum", "exclusiveMaximum"];
 
 describe("wireSchema, strict (Groq)", () => {
   for (const [name, schema] of Object.entries(ALL)) {
@@ -207,10 +207,12 @@ describe("wireSchema, gemini", () => {
     });
   }
 
-  it("keeps what Gemini supports: array bounds, real number bounds, required, date formats, enums", () => {
+  it("keeps what Gemini supports: real number bounds, required, date formats, enums", () => {
     const jury = wireSchema(mockJury, "gemini") as { properties: Record<string, JsonSchema> };
-    expect(jury.properties.questions.minItems).toBe(8);
-    expect(jury.properties.questions.maxItems).toBe(12);
+    // Array bounds are a hint, never sent (spike 2026-10-03: they made Gemini refuse research_partner).
+    expect(jury.properties.questions.minItems).toBeUndefined();
+    expect(jury.properties.questions.maxItems).toBeUndefined();
+    expect(jury.properties.questions.description).toContain("8 to 12 items");
     const range = wireSchema(rangeCritic, "gemini") as { properties: { observations: { items: { properties: Record<string, { items: JsonSchema }> } } } };
     expect(range.properties.observations.items.properties.looks.items).toEqual({ type: "integer", minimum: 1, maximum: 18 });
     const brief = wireSchema(briefDecoder, "gemini") as {

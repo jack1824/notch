@@ -101,7 +101,8 @@ export type {
   WritingOutput,
 };
 export type { MockJuryFeedbackInput, MockJuryFeedbackOutput } from "./mock-jury";
-export { coversAnswerProblem, juryOwnTexts, MAX_FEEDBACK_TURNS } from "./mock-jury";
+export { coversAnswerProblem, FEEDBACK_SUMMARY, isFeedbackSummary, juryOwnTexts, JURY_LEVEL_LABELS, MAX_FEEDBACK_TURNS } from "./mock-jury";
+export { WRITING_TARGETS, WRITING_TONES, type WritingTarget } from "./writing";
 export { datesWritten, writtenDate } from "./brief-decoder";
 export { blocks, calendarDate, COMMON_RULES, jsonPart, MATERIAL, MAX_ITEMS_SENT, relevantItems, REQUEST, SOURCES, type BlockOptions } from "./shared";
 export { redact, replacementFor, WITHHELD, withheldNamesSchema, withholdNames, type WithheldName } from "./withhold";

@@ -16,7 +16,8 @@ import { itemLabel, type BookItem } from "./model";
 // card and Enter and Space keep selecting it: the listeners are pointer listeners, never a
 // keyboard sensor. The card keeps its identity across the two views through data-flip-id,
 // which the grid and cutting-table switch animates with GSAP Flip. A stored image (imageSrc)
-// fills the card's image block; the seed's items keep their color tile. A picture still
+// fills the card's image block on paper-2, never its own first color (a background-removed
+// cut-out would vanish into it); the seed's items keep their color tile. A picture still
 // uploading moves on the table but carries no drag data, so the sidebar offers it no
 // projects until it has a saved id.
 
@@ -116,7 +117,7 @@ export function SwatchItemCard({
       {...shared}
       title={item.title ?? undefined}
       caption={item.caption}
-      color={item.color ?? undefined}
+      color={item.imageSrc ? undefined : (item.color ?? undefined)}
       image={item.imageSrc ? { src: item.imageSrc, alt: item.altText ?? label } : undefined}
       imageWidth={item.tableWidth}
       imageHeight={item.tableHeight}
