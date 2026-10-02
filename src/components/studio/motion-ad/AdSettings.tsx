@@ -11,21 +11,28 @@ import { AD_TEXT_MAX, FORMAT_OPTIONS, LENGTH_OPTIONS, type AdSettingsState } fro
 // The motion ad's settings (MotionAd.dc.html:60-90): camera move, depth strength, text on
 // the ad, length, format and the Notch credit, in the mockup's order and 18px apart. The
 // right pane holds them from lg up; below lg they open in a sheet. "Render video" is not
-// part of them: each place puts it where it belongs.
+// part of them: each place puts it where it belongs. While a video records they are
+// locked (a disabled fieldset), so the video is made with the settings it started with.
 
 export interface AdSettingsProps {
   settings: AdSettingsState;
   onChange: (patch: Partial<AdSettingsState>) => void;
+  /** While the video records, nothing can change. */
+  locked?: boolean;
   className?: string;
 }
 
-export function AdSettings({ settings, onChange, className }: AdSettingsProps) {
+export function AdSettings({ settings, onChange, locked = false, className }: AdSettingsProps) {
   const moveId = useId();
   const lengthId = useId();
   const formatId = useId();
 
   return (
-    <div className={cx("flex flex-col gap-4.5", className)}>
+    <fieldset
+      disabled={locked}
+      aria-label={locked ? "Settings, locked while the video renders" : undefined}
+      className={cx("m-0 flex min-w-0 flex-col gap-4.5 border-0 p-0", className)}
+    >
       <div className="flex flex-col gap-2">
         <span id={moveId} className="text-14 font-semibold">
           Camera move
@@ -89,6 +96,6 @@ export function AdSettings({ settings, onChange, className }: AdSettingsProps) {
       <Checkbox tone="indigo" checked={settings.credit} onChange={(event) => onChange({ credit: event.target.checked })}>
         Add a small Notch credit
       </Checkbox>
-    </div>
+    </fieldset>
   );
 }

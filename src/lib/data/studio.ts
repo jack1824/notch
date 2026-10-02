@@ -19,6 +19,7 @@ import type {
   Hex,
   Item,
   ItemKind,
+  ItemSource,
   PaletteColor,
   Profile,
   Project,
@@ -113,8 +114,40 @@ export interface StudioPictureView {
   garment: Garment | null;
   /** The item title, or its source caption when it has none. */
   label: string;
+  /** What the picture shows, for its alt: the student's description, else its title; null when it has neither. */
+  alt: string | null;
   width: number;
   height: number;
+}
+
+/** The tile color of an item without a stored image, and behind one while it loads. */
+const EMPTY_TILE: Hex = "#E6E8E1";
+
+/** An item's description for its alt text: alt_text, else its title (docs/BUILD_PLAN.md, M5). */
+export function altOf(item: Pick<Item, "alt_text" | "title">): string | null {
+  return item.alt_text?.trim() || item.title?.trim() || null;
+}
+
+/** The address an item was saved from, when it is a web page the student can open. */
+export function sourceHrefOf(item: Pick<Item, "url">): string | null {
+  if (!item.url) return null;
+  try {
+    const url = new URL(item.url);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "pinterest.com" for a saved address, without "www."; null without one. */
+function siteOf(item: Pick<Item, "url">): string | null {
+  const href = sourceHrefOf(item);
+  return href ? new URL(href).hostname.replace(/^www\./, "") : null;
+}
+
+/** A picture whose colors have not been read yet: the browser reads them and saves them (saveItemPalettes). */
+function needsPalette(item: Item): boolean {
+  return item.kind === "image" && item.storage_path !== null && item.palette.length === 0;
 }
 
 function stagesOf(t: Tables, projectId: UUID): ProjectStage[] {
@@ -160,9 +193,10 @@ function pictureOf(item: Item, garment: Garment | null = null): StudioPictureVie
   return {
     id: item.id,
     src: fileHref(item.storage_path),
-    color: item.palette[0]?.hex ?? "#E6E8E1",
+    color: item.palette[0]?.hex ?? EMPTY_TILE,
     garment: garment ?? studioMock.ITEM_SKETCH[item.id] ?? null,
     label: item.title ?? sourceCaption(item),
+    alt: altOf(item),
     width: item.width,
     height: item.height,
   };
@@ -294,7 +328,7 @@ export function todayView(t: Tables, owner: Profile): TodayView {
     justSaved: saved.map((item) => ({
       id: item.id,
       src: fileHref(item.storage_path),
-      color: item.palette[0]?.hex ?? "#E6E8E1",
+      color: item.palette[0]?.hex ?? EMPTY_TILE,
       garment: studioMock.ITEM_SKETCH[item.id] ?? null,
       caption: savedFromCaption(item),
       title: item.title,
@@ -343,15 +377,29 @@ export interface SwatchItemView {
   kind: ItemKind;
   title: string | null;
   note: string | null;
+  /** The student's description of the picture (alt_text): its alt, before the title. Images only. */
+  altText: string | null;
+  /** Where it was saved from (upload, camera, share_sheet, pinterest, instagram, web). */
+  source: ItemSource;
   /** Mono provenance caption: "Camera, Fort Kochi". */
   caption: string;
   /** "Saved from your camera, Fort Kochi" (Swatchbook.dc.html:80). */
   savedFrom: string;
+  /** The page it was saved from (a pin, a post, a site), to open in a new tab; null when there is none. */
+  sourceHref: string | null;
+  /** That page's site, "pinterest.com": what a link without a picture shows. */
+  site: string | null;
   /** palette[0]: the tile color for an item without a stored image, and behind one while it loads. */
   color: Hex;
-  /** The stored image (fileHref), or null for an item without a file (the seed's). */
+  /** The stored image (fileHref), or null for an item without a file (the seed's, a link without its picture). */
   imageSrc: string | null;
   palette: PaletteColor[];
+  /**
+   * A stored picture whose colors have not been read (saved by the share target, from a
+   * link, or when the read timed out): the Swatchbook reads it when idle and saves it with
+   * saveItemPalettes (readPalettes in src/lib/image-prep.ts).
+   */
+  needsPalette: boolean;
   tags: string[];
   /** Outline flat for a sketch scan (Swatchbook.dc.html:63). */
   sketch: Garment | null;
@@ -416,11 +464,16 @@ export function swatchbookView(t: Tables, owner: Profile): SwatchbookView {
       kind: item.kind,
       title: item.title,
       note: item.note,
+      altText: item.kind === "image" ? (item.alt_text ?? null) : null,
+      source: item.source,
       caption: sourceCaption(item),
       savedFrom: savedFromLine(item),
-      color: item.palette[0]?.hex ?? "#E6E8E1",
+      sourceHref: sourceHrefOf(item),
+      site: siteOf(item),
+      color: item.palette[0]?.hex ?? EMPTY_TILE,
       imageSrc: fileHref(item.storage_path),
       palette: item.palette,
+      needsPalette: needsPalette(item),
       tags: item.tags,
       sketch: studioMock.ITEM_SKETCH[item.id] ?? null,
       ...tableCardSize(item.width, item.height),
@@ -438,6 +491,81 @@ export function swatchbookView(t: Tables, owner: Profile): SwatchbookView {
     tags: tagOptions(own),
     projects: activeProjects(t, owner).map(refOf),
   };
+}
+
+// ---------------------------------------------------------------------------------------
+// Share page (/share-target)
+// ---------------------------------------------------------------------------------------
+
+/** An item the share target just saved, as the share page shows it. */
+export interface SharedItemView {
+  id: UUID;
+  kind: ItemKind;
+  title: string | null;
+  note: string | null;
+  altText: string | null;
+  source: ItemSource;
+  /** "Pinterest, The Indian Ethnic Co." */
+  caption: string;
+  /** "Saved from Pinterest, The Indian Ethnic Co." */
+  savedFrom: string;
+  sourceHref: string | null;
+  site: string | null;
+  /** The stored picture; null for a note or a link saved without its picture. */
+  imageSrc: string | null;
+  color: Hex;
+  palette: PaletteColor[];
+  /** A picture whose colors the page reads and saves (saveItemPalettes). */
+  needsPalette: boolean;
+  width: number;
+  height: number;
+  tags: string[];
+  /** Projects it is in already. */
+  projectIds: UUID[];
+}
+
+export interface ShareView {
+  /** The student's own items among the ids asked for, in that order; others' and unknown ids are left out. */
+  items: SharedItemView[];
+  /** "Save to": the active projects. "Swatchbook only" and "Someday" are added by the page. */
+  projects: StudioProjectRef[];
+}
+
+export async function getShareView(itemIds: readonly string[]): Promise<ShareView> {
+  const { t, owner } = await session();
+  return shareView(t, owner, itemIds);
+}
+
+export function shareView(t: Tables, owner: Profile, itemIds: readonly string[]): ShareView {
+  const items = [...new Set(itemIds)].flatMap((id): SharedItemView[] => {
+    const item = t.items.find((candidate) => candidate.id === id && candidate.owner_id === owner.id);
+    if (!item) return [];
+    return [
+      {
+        id: item.id,
+        kind: item.kind,
+        title: item.title,
+        note: item.note,
+        altText: item.kind === "image" ? (item.alt_text ?? null) : null,
+        source: item.source,
+        caption: sourceCaption(item),
+        savedFrom: savedFromLine(item),
+        sourceHref: sourceHrefOf(item),
+        site: siteOf(item),
+        imageSrc: fileHref(item.storage_path),
+        color: item.palette[0]?.hex ?? EMPTY_TILE,
+        palette: item.palette,
+        needsPalette: needsPalette(item),
+        width: item.width,
+        height: item.height,
+        tags: item.tags,
+        projectIds: [
+          ...new Set(t.project_items.filter((link) => link.item_id === item.id).map((link) => link.project_id)),
+        ],
+      },
+    ];
+  });
+  return { items, projects: activeProjects(t, owner).map(refOf) };
 }
 
 // ---------------------------------------------------------------------------------------

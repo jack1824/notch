@@ -1,47 +1,33 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { currentStudentUsername } from "@/lib/data/persona";
-import { studentOf } from "@/lib/data/studio";
-import { fileHref, IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/files";
-import { IMAGE_TOO_LARGE, IMAGE_TYPE_REFUSED, MAX_TEXT, SAVE_FAILED } from "@/lib/saving";
-import { readTables, removeUpload, saveUpload, writeTables } from "@/lib/store/db";
+import { MAX_PALETTE, paletteFromHexes } from "@/lib/palette";
+import { imageProblem, MAX_TEXT } from "@/lib/saving";
 import * as edits from "@/lib/store/edits";
-import type { Tables } from "@/lib/store/tables";
-import type { Profile } from "@/lib/types";
+import {
+  editAsStudent as edit,
+  savedItemOf,
+  storeAttachedImage,
+  storeImageItem,
+  storeLinkItem,
+  storeNoteItem,
+} from "@/lib/store/student";
+import type { ItemKind, PaletteColor } from "@/lib/types";
 import { workbenchHref } from "@/lib/studio-nav";
 
 // Every Studio edit, saved to the local store (docs/BUILD_PLAN.md, L0). Each action checks
 // its input (these are public endpoints, whatever the UI sends), runs one change from
-// src/lib/store/edits.ts as the signed-in student, and refreshes every page, so the Studio
-// and the public portfolio show the change on the next render. They answer with an
-// ActionResult instead of throwing, so the screen can say what went wrong in a toast.
+// src/lib/store/edits.ts as the signed-in student (src/lib/store/student.ts, which also
+// refreshes every page, so the Studio and the public portfolio show the change on the next
+// render), and answers with an ActionResult instead of throwing, so the screen can say what
+// went wrong in a toast. Only actions are exported from here: every export of a "use server"
+// file is a public endpoint, so the shared save helpers live in src/lib/store/student.ts.
 //
 // Client components call them directly; the screens keep their own state for an instant
 // response and use the result only to report a failure (or, for a new project or an upload,
-// to learn the new id).
+// to learn the new id). Never await one inside a transition: it holds back navigation.
 
 export type ActionResult<T = null> = { ok: true; value: T } | { ok: false; error: string };
-
-
-/** Runs one change as the signed-in student and refreshes the pages that show it. */
-async function edit<T>(
-  change: (t: Tables, owner: Profile, ctx: edits.EditContext) => T | Promise<T>,
-): Promise<ActionResult<T>> {
-  const username = await currentStudentUsername();
-  const ctx = edits.editContext();
-  try {
-    const value = await writeTables((t) => change(t, studentOf(t, username), ctx));
-    // The Studio and the public pages both read the store; one change can show on any of them.
-    revalidatePath("/", "layout");
-    return { ok: true, value };
-  } catch (error) {
-    if (error instanceof edits.EditError) return { ok: false, error: error.message };
-    console.error(error);
-    return { ok: false, error: SAVE_FAILED };
-  }
-}
 
 /** Checks an action's input; a failed check answers like a failed edit. */
 function parse<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> | null {
@@ -160,11 +146,28 @@ export async function saveStageBody(projectId: string, stage: string, body: stri
 // Items
 // ---------------------------------------------------------------------------------------
 
-/** A saved item as the screens need it: its id, and where its image loads from. */
+/** A saved item as the screens need it. */
 export interface SavedItem {
   id: string;
+  kind: ItemKind;
+  /** Where its picture loads from (/api/files/...); null for a note, or a link saved without its picture. */
   imageSrc: string | null;
+  /** Its size in pixels, as saved: the cutting table card keeps its proportions. */
+  width: number;
+  height: number;
+  /** The named palette saved with it, most used first; [] until its colors are read. */
+  palette: PaletteColor[];
 }
+
+/** A saved link: the item, and the sentence to show when its picture could not be fetched. */
+export interface SavedLink {
+  item: SavedItem;
+  /** Why the link was saved without its picture (LINK_PROBLEM_TEXT); null when the picture came with it. */
+  notice: string | null;
+}
+
+/** A color as the browser read it: "#8E3328". The server names it (paletteFromHexes). */
+const HexColor = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 const ImageMeta = z.object({
   source: z.enum(["upload", "camera"]).default("upload"),
@@ -175,6 +178,8 @@ const ImageMeta = z.object({
   tags: z.array(z.string().max(40)).max(10).optional(),
   width: Finite.positive().optional(),
   height: Finite.positive().optional(),
+  /** The colors read in the browser, most used first. */
+  palette: z.array(HexColor).max(MAX_PALETTE * 2).optional(),
   /** Where it lands on the cutting table. */
   x: Finite.optional(),
   y: Finite.optional(),
@@ -193,6 +198,10 @@ function formText(form: FormData, name: string): string | undefined {
   return typeof raw === "string" && raw !== "" ? raw : undefined;
 }
 
+function formTexts(form: FormData, name: string): string[] {
+  return form.getAll(name).filter((value): value is string => typeof value === "string");
+}
+
 /**
  * Saves one image to the Swatchbook (a capture, a picture dropped on the page, an upload to
  * a stage), and adds it to a project when `projectId` is set: to `stage`, or to the
@@ -200,65 +209,48 @@ function formText(form: FormData, name: string): string | undefined {
  *
  * Form fields: `file`, and optionally `source` ("upload" or "camera"), `projectId`, `stage`,
  * `note`, `tags` (repeated), `width` and `height` (the image's pixel size, read in the
- * browser), `x`, `y` and `rotation` (a place on the cutting table).
+ * browser), `palette` (repeated hexes read in the browser, most used first: appendImageFacts
+ * in src/lib/image-prep.ts sets these), `x`, `y` and `rotation` (a place on the cutting
+ * table). The palette's names go first in the item's tags.
  */
 export async function uploadImage(form: FormData): Promise<ActionResult<SavedItem>> {
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose an image to save." };
-  const extension = IMAGE_TYPES[file.type];
-  if (!extension) return { ok: false, error: IMAGE_TYPE_REFUSED };
-  if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: IMAGE_TOO_LARGE };
+  // A quick answer for an obvious refusal; storeImageItem checks the bytes themselves.
+  const problem = imageProblem(file);
+  if (problem) return { ok: false, error: problem };
   const meta = parse(ImageMeta, {
     source: formText(form, "source"),
     projectId: formText(form, "projectId"),
     stage: formText(form, "stage") ?? null,
     note: formText(form, "note"),
-    tags: form.getAll("tags").filter((tag): tag is string => typeof tag === "string"),
+    tags: formTexts(form, "tags"),
     width: formNumber(form, "width"),
     height: formNumber(form, "height"),
+    palette: formTexts(form, "palette"),
     x: formNumber(form, "x"),
     y: formNumber(form, "y"),
     rotation: formNumber(form, "rotation"),
   });
   if (!meta) return INVALID;
-
-  const username = await currentStudentUsername();
-  const itemId = crypto.randomUUID();
-  let storagePath: string;
+  let bytes: Uint8Array;
   try {
-    // The owner's id names the folder.
-    const ownerId = studentOf(await readTables(), username).id;
-    storagePath = await saveUpload(ownerId, itemId, extension, new Uint8Array(await file.arrayBuffer()));
-  } catch (error) {
-    console.error(error);
-    return { ok: false, error: SAVE_FAILED };
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return INVALID;
   }
-
-  const result = await edit((t, owner, ctx) => {
-    const item = edits.addItem(
-      t,
-      owner,
-      {
-        id: itemId,
-        kind: "image",
-        title: null,
-        note: meta.note,
-        storage_path: storagePath,
-        source: meta.source,
-        tags: meta.tags,
-        width: meta.width,
-        height: meta.height,
-        canvas:
-          meta.x !== undefined && meta.y !== undefined ? { x: meta.x, y: meta.y, rotation: meta.rotation ?? 0 } : null,
-      },
-      ctx,
-    );
-    if (meta.projectId) edits.linkItem(t, owner, item.id, meta.projectId, meta.stage ?? null, ctx);
-    return { id: item.id, imageSrc: fileHref(item.storage_path) };
+  return storeImageItem({
+    bytes,
+    source: meta.source,
+    note: meta.note,
+    tags: meta.tags,
+    palette: meta.palette,
+    width: meta.width,
+    height: meta.height,
+    projectId: meta.projectId,
+    stage: meta.stage ?? null,
+    canvas: meta.x !== undefined && meta.y !== undefined ? { x: meta.x, y: meta.y, rotation: meta.rotation ?? 0 } : null,
   });
-  // Nothing refers to the file when the item was not saved.
-  if (!result.ok) await removeUpload(storagePath).catch(() => undefined);
-  return result;
 }
 
 const TextItem = z.object({
@@ -273,33 +265,148 @@ const TextItem = z.object({
   rotation: Finite.optional(),
 });
 
-/** Saves a link or a note to the Swatchbook, and to a project's references when `projectId` is set. */
+/**
+ * Saves a note to the Swatchbook, and to a project's references when `projectId` is set.
+ * A link saved here keeps only its address; saveLink also fetches its picture and credit.
+ */
 export async function saveTextItem(input: z.input<typeof TextItem>): Promise<ActionResult<SavedItem>> {
   const data = parse(TextItem, input);
   if (!data) return INVALID;
-  if (data.kind === "link" && !data.url) return { ok: false, error: "Paste a full web address." };
-  if (data.kind === "note" && !data.note?.trim()) return { ok: false, error: "Write the note first." };
+  const canvas = data.x !== undefined && data.y !== undefined ? { x: data.x, y: data.y, rotation: data.rotation ?? 0 } : null;
+  if (data.kind === "note") {
+    return storeNoteItem({ note: data.note ?? "", projectId: data.projectId, tags: data.tags, canvas });
+  }
+  if (!data.url) return { ok: false, error: "Paste a full web address." };
+  const url = data.url;
   return edit((t, owner, ctx) => {
     const item = edits.addItem(
       t,
       owner,
       {
-        kind: data.kind,
+        kind: "link",
         note: data.note,
-        url: data.url,
-        // A note typed in the Studio: "upload" is the closest source.
-        source: data.kind === "link" ? "web" : "upload",
+        url,
+        source: "web",
         source_label: data.sourceLabel,
         tags: data.tags,
-        width: data.kind === "link" ? 1080 : 1140,
-        height: data.kind === "link" ? 720 : 720,
-        canvas: data.x !== undefined && data.y !== undefined ? { x: data.x, y: data.y, rotation: data.rotation ?? 0 } : null,
+        width: 1080,
+        height: 720,
+        canvas,
       },
       ctx,
     );
     if (data.projectId) edits.linkItem(t, owner, item.id, data.projectId, null, ctx);
-    return { id: item.id, imageSrc: null };
+    return savedItemOf(item);
   });
+}
+
+const LinkInput = z.object({
+  /** Raw text: a share sheet sends "Title https://pin.it/x"; the first address in it counts. */
+  url: z.string().trim().min(1).max(MAX_TEXT.link),
+  note: z.string().max(MAX_TEXT.note).optional(),
+  projectId: Id.optional(),
+  tags: z.array(z.string().max(40)).max(10).optional(),
+  x: Finite.optional(),
+  y: Finite.optional(),
+  rotation: Finite.optional(),
+});
+
+/**
+ * "Paste a link": saves it with the picture behind it (a Pinterest pin, an Instagram post,
+ * a page's preview image) and its credit. `item` is a picture when one came back, else a
+ * link, with `notice` saying why and that the student can add the picture (attachImage).
+ * Refused, with nothing saved, only for text that is not a link or an address Notch must not
+ * open (a private network). Fetching takes up to 15 seconds: show "Saving" meanwhile.
+ */
+export async function saveLink(input: z.input<typeof LinkInput>): Promise<ActionResult<SavedLink>> {
+  const data = parse(LinkInput, input);
+  if (!data) return INVALID;
+  return storeLinkItem({
+    url: data.url,
+    note: data.note,
+    projectId: data.projectId,
+    tags: data.tags,
+    canvas: data.x !== undefined && data.y !== undefined ? { x: data.x, y: data.y, rotation: data.rotation ?? 0 } : null,
+  });
+}
+
+/**
+ * "Add the picture" for a link saved without one: the student's own file (a screenshot)
+ * becomes the item's picture, which keeps the link's address, credit and title. Form
+ * fields: `file`, and optionally `width`, `height` and `palette` (appendImageFacts).
+ */
+export async function attachImage(itemId: string, form: FormData): Promise<ActionResult<SavedItem>> {
+  const id = parse(Id, itemId);
+  if (!id) return INVALID;
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose an image to save." };
+  const problem = imageProblem(file);
+  if (problem) return { ok: false, error: problem };
+  const meta = parse(ImageMeta.pick({ width: true, height: true, palette: true }), {
+    width: formNumber(form, "width"),
+    height: formNumber(form, "height"),
+    palette: formTexts(form, "palette"),
+  });
+  if (!meta) return INVALID;
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return INVALID;
+  }
+  return storeAttachedImage(id, { bytes, ...meta });
+}
+
+const Details = z.object({
+  title: z.string().max(MAX_TEXT.title).nullable().optional(),
+  alt_text: z.string().max(MAX_TEXT.alt).nullable().optional(),
+  note: z.string().max(MAX_TEXT.note).nullable().optional(),
+});
+
+/**
+ * "Edit details": an item's title, its description of the picture (alt_text, images only;
+ * public pages read it out) and its note. A field left out stays as it is; "" or null
+ * clears it (a note item's text cannot be cleared). Answers with the details as saved.
+ */
+export async function editItemDetails(itemId: string, details: z.input<typeof Details>) {
+  const data = parse(z.object({ itemId: Id, details: Details }), { itemId, details });
+  if (!data) return INVALID;
+  return edit((t, owner) => {
+    const item = edits.editItemDetails(t, owner, data.itemId, data.details);
+    return { title: item.title, alt_text: item.alt_text, note: item.note };
+  });
+}
+
+const PaletteEntries = z
+  .array(
+    z.object({
+      itemId: Id,
+      hexes: z.array(HexColor).min(1).max(MAX_PALETTE * 2),
+      width: Finite.positive().optional(),
+      height: Finite.positive().optional(),
+    }),
+  )
+  .min(1)
+  .max(8);
+
+/**
+ * Fills in the palettes of pictures saved without one (shares, saved links, reads that timed
+ * out), read in the browser (readPalettes in src/lib/image-prep.ts): at most 8 per call, one
+ * call per visit. The server names the colors. Pictures that have a palette already, or are
+ * not the student's, are skipped, never refused; `saved` lists the ones filled in. A size
+ * given replaces the one guessed when the picture was saved.
+ */
+export async function saveItemPalettes(entries: z.input<typeof PaletteEntries>) {
+  const data = parse(PaletteEntries, entries);
+  if (!data) return INVALID;
+  return edit((t, owner) => ({
+    saved: data.flatMap((entry) => {
+      const palette = paletteFromHexes(entry.hexes);
+      return edits.setItemPalette(t, owner, entry.itemId, palette, entry)
+        ? [{ id: entry.itemId, palette }]
+        : [];
+    }),
+  }));
 }
 
 /** Where a card sits on the cutting table. */

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ID } from "../mock";
 import { buildSeed } from "../store/seed";
-import { createProject, editContext } from "../store/edits";
-import { studentOf, todayView, workbenchProjectView } from "./studio";
+import { addItem, createProject, editContext } from "../store/edits";
+import { shareView, studentOf, swatchbookView, todayView, workbenchProjectView } from "./studio";
 
 // The builders run on the seed, so nothing here reads or writes the store on disk. The
 // default student is Aditi Rao, Textile design (src/lib/data/persona.ts).
@@ -69,5 +69,73 @@ describe("workbenchProjectView", () => {
     // A stage with no list of its own shows its template's.
     expect(view?.stages[1].checklist.length).toBeGreaterThan(0);
     expect(view?.missingToPublish).toEqual(["Brief", "Final looks"]);
+  });
+});
+
+describe("swatchbookView", () => {
+  it("gives each card its description, source page and palette state", () => {
+    const view = swatchbookView(t, aditi);
+    const sketch = view.items.find((item) => item.id === ID.item.sketchbookScan);
+    expect(sketch).toMatchObject({
+      altText: "Pencil sketch of look 3, an A-line khadi dress",
+      source: "upload",
+      sourceHref: null,
+      needsPalette: false,
+    });
+    // The seed's pictures have no stored file, so none waits for its colors.
+    expect(view.items.some((item) => item.needsPalette)).toBe(false);
+    expect(view.items.find((item) => item.kind === "note")?.altText).toBeNull();
+  });
+
+  it("marks a stored picture without colors, and keeps a link's address and site", () => {
+    const tables = buildSeed();
+    const ctx = editContext();
+    const shared = addItem(tables, aditi, { kind: "image", source: "share_sheet", storage_path: `${aditi.id}/x.jpg` }, ctx);
+    const link = addItem(
+      tables,
+      aditi,
+      { kind: "link", source: "pinterest", url: "https://www.pinterest.com/pin/12345678/", source_label: "Test pinner" },
+      ctx,
+    );
+    const bad = addItem(tables, aditi, { kind: "link", source: "web", url: "javascript:alert(1)" }, ctx);
+    const items = swatchbookView(tables, aditi).items;
+    expect(items.find((item) => item.id === shared.id)).toMatchObject({ needsPalette: true, imageSrc: `/api/files/${aditi.id}/x.jpg` });
+    expect(items.find((item) => item.id === link.id)).toMatchObject({
+      sourceHref: "https://www.pinterest.com/pin/12345678/",
+      site: "pinterest.com",
+      caption: "Pinterest, Test pinner",
+      needsPalette: false,
+    });
+    expect(items.find((item) => item.id === bad.id)).toMatchObject({ sourceHref: null, site: null });
+  });
+});
+
+describe("shareView", () => {
+  it("gives the student's own shared items in order, and the projects to save to", () => {
+    const tables = buildSeed();
+    const ctx = editContext();
+    const first = addItem(tables, aditi, { kind: "image", source: "share_sheet", storage_path: `${aditi.id}/a.jpg` }, ctx);
+    const second = addItem(tables, aditi, { kind: "note", source: "share_sheet", note: "Test note" }, ctx);
+    const view = shareView(tables, aditi, [second.id, first.id, first.id, ID.item.workwearBoard, "nope"]);
+    expect(view.items.map((item) => item.id)).toEqual([second.id, first.id]);
+    expect(view.items[1]).toMatchObject({ kind: "image", needsPalette: true, palette: [], caption: "Share sheet", projectIds: [] });
+    expect(view.projects.map((project) => project.title)).toEqual([
+      "Monsoon, reworked in khadi",
+      "Kolam, knitted",
+      "Kora cotton, woven",
+    ]);
+    expect(shareView(tables, aditi, []).items).toEqual([]);
+  });
+});
+
+describe("Studio pictures", () => {
+  it("carry the description, else the title, for their alt text", () => {
+    const view = workbenchProjectView(t, aditi, ID.project.monsoon);
+    const references = view?.references ?? [];
+    expect(references.find((picture) => picture.id === ID.item.sketchbookScan)?.alt).toBe(
+      "Pencil sketch of look 3, an A-line khadi dress",
+    );
+    expect(references.find((picture) => picture.id === ID.item.lateriteWall)?.alt).toBe("Laterite wall after rain");
+    expect(references.find((picture) => picture.id === ID.item.ajrakh)?.alt).toBeNull();
   });
 });

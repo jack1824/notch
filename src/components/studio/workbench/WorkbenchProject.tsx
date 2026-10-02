@@ -15,9 +15,11 @@ import {
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import type { WorkbenchProjectView } from "@/lib/data/studio";
+import { appendImageFacts, readImage } from "@/lib/image-prep";
 import { SAVE_FAILED } from "@/lib/saving";
 import { BriefContent } from "./BriefContent";
 import { PictureBoard, type UploadedPicture } from "./PictureBoard";
+import { checkChosenFiles, refusedToast } from "./picture-files";
 import { ProjectSidePanels } from "./ProjectSidePanels";
 import { ProjectTitle } from "./ProjectTitle";
 import { PublishActions } from "./PublishActions";
@@ -79,18 +81,6 @@ async function attempt<T>(action: () => Promise<ActionResult<T>>): Promise<Actio
     return await action();
   } catch {
     return { ok: false, error: SAVE_FAILED };
-  }
-}
-
-/** An image's pixel size, read in the browser for the stored item; null when it cannot be read. */
-async function naturalSize(file: File): Promise<{ width: number; height: number } | null> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const size = { width: bitmap.width, height: bitmap.height };
-    bitmap.close();
-    return size;
-  } catch {
-    return null;
   }
 }
 
@@ -212,10 +202,19 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
     return result.ok;
   }
 
-  /** "Upload images": each file shows at once from its object URL and saves on its own. */
+  /**
+   * "Upload images": each file shows at once from its object URL and saves on its own, with
+   * its pixel size and named palette read in the browser first (readImage; a picture whose
+   * colors cannot be read in time saves without them, and the Swatchbook fills them in).
+   * A file the store would refuse (its type, its size) never shows a tile: a toast says why
+   * and names it. A save that fails takes its tile away with a toast naming the file, which
+   * may land on another page if the student has moved on.
+   */
   function addUploads(files: File[]) {
     const key = stage.key;
-    for (const file of files) {
+    const { accepted, refused } = checkChosenFiles(files);
+    refused.forEach((group) => toast(refusedToast(group)));
+    for (const file of accepted) {
       const upload: PendingUpload = {
         id: crypto.randomUUID(),
         url: URL.createObjectURL(file),
@@ -229,18 +228,14 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
         form.set("file", file);
         form.set("projectId", projectId);
         form.set("stage", key);
-        const size = await naturalSize(file);
-        if (size) {
-          form.set("width", String(size.width));
-          form.set("height", String(size.height));
-        }
+        appendImageFacts(form, await readImage(file));
         const result = await attempt(() => uploadImage(form));
         if (result.ok) {
           // The tile stays until the refreshed props show the saved picture in its place.
           pendingUploads.saved(id, (pending) => ({ ...pending, itemId: result.value.id }));
         } else {
           pendingUploads.failed(id);
-          toast({ title: result.error });
+          toast({ title: result.error, description: file.name });
         }
       })();
       inFlight.current.add(sent);

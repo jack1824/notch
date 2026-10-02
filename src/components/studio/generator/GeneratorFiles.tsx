@@ -7,20 +7,23 @@ import { GarmentPlaceholder } from "@/components/ui/GarmentPlaceholder";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
 import type { StudioPictureView, StudioProjectRef, ToolProjectView } from "@/lib/data/studio";
-import { imageProblem, settle } from "@/lib/saving";
+import { appendImageFacts, readImage } from "@/lib/image-prep";
+import { settle } from "@/lib/saving";
 import type { UUID } from "@/lib/types";
 import { ProjectSwitcher } from "../ProjectSwitcher";
+import { checkChosenFiles, pictureName, refusedToast } from "../workbench/picture-files";
 
 // The generator's left pane, "Your files" (Generator.dc.html:30-39): the project switcher,
 // the project's pictures, the palette pulled from them and "Add photos or sketches". Each
 // photo the student adds is saved to the Swatchbook and the project's references
-// (uploadImage in src/app/studio/actions.ts, one call per photo). It shows as a tile straight
-// away (an object URL, released when the pane goes), gives way to the stored picture when the
-// page's files come back with it, and leaves with a toast if it could not be saved.
+// (uploadImage in src/app/studio/actions.ts, one call per photo). A file the store would
+// refuse (its type, its size) never shows a tile or joins the count: a toast names it at once.
+// The rest show as tiles straight away (an object URL, released when the pane goes), give way
+// to the stored picture when the page's files come back with it, and leave with a toast if
+// they could not be saved. Stored pictures sit on paper-2, never their own first color: a
+// background-removed cut-out would vanish into it.
 
 const GENERATOR_HREF = "/studio/tools/portfolio-generator";
-
-/** What an upload that never reached the store says. */
 
 interface AddedFile {
   key: number;
@@ -30,32 +33,17 @@ interface AddedFile {
   itemId: UUID | null;
 }
 
-/** The pixel size of a chosen image, read in the browser; null when it cannot be decoded. */
-async function imageSize(url: string): Promise<{ width: number; height: number } | null> {
-  const image = new window.Image();
-  image.src = url;
-  try {
-    await image.decode();
-    return image.naturalWidth > 0 ? { width: image.naturalWidth, height: image.naturalHeight } : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Saves one chosen photo to the project's references. */
-async function upload(file: File, url: string, projectId: UUID) {
-  // The store's own checks, made here so a large file never makes the trip.
-  const problem = imageProblem(file);
-  if (problem) return { ok: false as const, error: problem };
+/**
+ * Saves one chosen photo (already checked with checkChosenFiles) to the project's references,
+ * with its pixel size and named palette read in the browser (readImage; a photo whose colors
+ * cannot be read in time saves without them, and the Swatchbook fills them in).
+ */
+async function upload(file: File, projectId: UUID) {
   const form = new FormData();
   form.set("file", file);
   form.set("source", "upload");
   form.set("projectId", projectId);
-  const size = await imageSize(url);
-  if (size) {
-    form.set("width", String(size.width));
-    form.set("height", String(size.height));
-  }
+  appendImageFacts(form, await readImage(file));
   return settle(uploadImage(form));
 }
 
@@ -97,9 +85,13 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
   }, [files, added]);
 
   async function addFiles(event: ChangeEvent<HTMLInputElement>) {
-    const chosen = Array.from(event.target.files ?? []).filter((file) => file.type.startsWith("image/"));
+    // Every chosen file is checked before any tile shows, so a refused one (the picker's "All
+    // files" lets a PDF through) is never counted and is named in a toast right away.
+    const { accepted: chosen, refused } = checkChosenFiles(Array.from(event.target.files ?? []));
     // Let the same file be chosen again.
     event.target.value = "";
+    refused.forEach((group) => toast(refusedToast(group)));
+    if (chosen.length === 0) return;
     const next: AddedFile[] = chosen.map((file) => ({
       key: nextKey.current++,
       url: URL.createObjectURL(file),
@@ -111,7 +103,7 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
     // One at a time, so they join the references in the order chosen.
     for (const [index, file] of chosen.entries()) {
       const { key, url } = next[index];
-      const result = await upload(file, url, project.id);
+      const result = await upload(file, project.id);
       if (result.ok) {
         const itemId = result.value.id;
         setAdded((list) => list.map((entry) => (entry.key === key ? { ...entry, itemId } : entry)));
@@ -142,8 +134,8 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
           {files.map((file) => (
             <li key={file.id}>
               {file.src ? (
-                <span className="relative block h-20 overflow-hidden" style={{ backgroundColor: file.color }}>
-                  <Image src={file.src} alt={file.label} fill unoptimized className="object-cover" />
+                <span className="relative block h-20 overflow-hidden bg-paper-2">
+                  <Image src={file.src} alt={pictureName(file)} fill unoptimized className="object-cover" />
                 </span>
               ) : file.garment ? (
                 // The final look with its flat; a sketch scan as the outline only
@@ -151,13 +143,13 @@ export function GeneratorFiles({ project, projects, files, heroId, className, ..
                 <GarmentPlaceholder
                   garment={file.garment}
                   color={file.color}
-                  label={file.label}
+                  label={pictureName(file)}
                   detail={file.id === heroId}
                   strokeWidth={2.5}
                   className="h-20"
                 />
               ) : (
-                <div role="img" aria-label={file.label} className="h-20" style={{ backgroundColor: file.color }} />
+                <div role="img" aria-label={pictureName(file)} className="h-20" style={{ backgroundColor: file.color }} />
               )}
             </li>
           ))}

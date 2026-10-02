@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { ID } from "../mock";
+import { editItemDetails } from "../store/edits";
 import { buildSeed } from "../store/seed";
-import { portfolioView, projectPageView, showcaseView } from "./public";
+import { creditOf, portfolioView, projectPageView, showcaseView } from "./public";
+import { studentOf } from "./studio";
 
 // The builders run on the seed, so nothing here reads or writes the store on disk.
 const t = buildSeed();
@@ -93,6 +96,36 @@ describe("projectPageView", () => {
       expect(final?.pictures[0]?.alt).toBeTruthy();
       expect(final?.pictures[0]?.alt).not.toBe("Final garment");
     }
+  });
+
+  it("names a picture by its description, then its title, and leaves the rest decorative", () => {
+    const tables = buildSeed();
+    const mood = () =>
+      projectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")?.chapters.find((chapter) => chapter.stage === "mood");
+    const alt = (id: string) => mood()?.pictures.find((picture) => picture.id === id)?.alt;
+    expect(alt(ID.item.sketchbookScan)).toBe("Pencil sketch of look 3, an A-line khadi dress");
+    expect(alt(ID.item.lateriteWall)).toBe("Laterite wall after rain");
+    expect(alt(ID.item.ajrakh)).toBeNull();
+    editItemDetails(tables, studentOf(tables, "aditirao"), ID.item.lateriteWall, { alt_text: "A wet laterite wall" });
+    expect(alt(ID.item.lateriteWall)).toBe("A wet laterite wall");
+  });
+
+  it("carries a credit for pictures saved from others, and none for the student's own", () => {
+    const pictures = projectPageView(t, "aditirao", "monsoon-reworked-in-khadi")?.chapters.flatMap((chapter) => chapter.pictures) ?? [];
+    const credit = (id: string) => pictures.find((picture) => picture.id === id)?.credit;
+    expect(credit(ID.item.ajrakh)).toEqual({ label: "Pinterest, Ajrakh board", href: null });
+    expect(credit(ID.item.monsoonSky)).toEqual({ label: "Website, monsoon sky", href: null });
+    expect(credit(ID.item.sketchbookScan)).toBeNull();
+    expect(credit(ID.item.instagramShare)).toBeNull();
+    expect(creditOf({ source: "instagram", source_label: "@block_and_print", url: "https://www.instagram.com/p/X/" })).toEqual({
+      label: "Instagram, @block_and_print",
+      href: "https://www.instagram.com/p/X/",
+    });
+    expect(creditOf({ source: "share_sheet", source_label: null, url: "https://www.vogue.com/a" })).toEqual({
+      label: "Share sheet",
+      href: "https://www.vogue.com/a",
+    });
+    expect(creditOf({ source: "web", source_label: "x", url: "javascript:alert(1)" })?.href).toBeNull();
   });
 
   it("shows only chapters with content", () => {

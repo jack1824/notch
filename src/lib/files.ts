@@ -18,3 +18,15 @@ export const IMAGE_TYPES: Readonly<Record<string, string>> = {
 
 /** The largest image the Studio stores, in bytes. Server actions accept up to 16 MB (next.config.ts). */
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+
+/**
+ * Video types the Studio stores (a rendered motion ad, src/lib/motion/formats.ts), with the
+ * extension each is saved under. From M4 these go to the `assets` bucket.
+ */
+export const VIDEO_TYPES: Readonly<Record<string, string>> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+};
+
+/** The largest video the Studio stores, in bytes: one upload, under the 16 MB action limit. */
+export const MAX_VIDEO_BYTES = 15 * 1024 * 1024;

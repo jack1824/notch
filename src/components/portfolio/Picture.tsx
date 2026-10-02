@@ -15,19 +15,18 @@ export interface PictureProps {
 }
 
 /**
- * A picture on a public page. A stored photo fills its box, cropped to it, on its first
- * palette color while it loads. The seed's pictures, which have no file, are square-cornered
- * tiles in that color, with a garment flat where the mockups draw one
- * (docs/mockups/Main.dc.html:126-151, Portfolio.dc.html:35-38 and :73-78). Named for screen
- * readers when it has alt text, decorative otherwise.
+ * A picture on a public page. A stored photo fills its box, cropped to it, on paper-2 (the
+ * portfolio theme's quiet surface), never on its own first palette color: the palette is read
+ * from opaque pixels only, so a background-removed garment would vanish into a block of its
+ * own color. The seed's pictures, which have no file, are square-cornered tiles in their
+ * color, with a garment flat where the mockups draw one (docs/mockups/Main.dc.html:126-151,
+ * Portfolio.dc.html:35-38 and :73-78). Named for screen readers when it has alt text,
+ * decorative otherwise.
  */
 export function Picture({ picture, className, strokeWidth, eager = false }: PictureProps) {
   if (picture.src) {
     return (
-      <div
-        className={cx("relative overflow-hidden forced-color-adjust-none", className)}
-        style={{ backgroundColor: picture.color }}
-      >
+      <div className={cx("relative overflow-hidden bg-paper-2 forced-color-adjust-none", className)}>
         {/* Served as stored (/api/files); the box sets the size and object-cover crops. */}
         <Image
           src={picture.src}

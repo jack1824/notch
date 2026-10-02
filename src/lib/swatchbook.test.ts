@@ -82,10 +82,60 @@ describe("looksSimilar", () => {
     expect(similar.length).toBeGreaterThan(0);
     expect(similar.length).toBeLessThanOrEqual(4);
     expect(similar.some((item) => item.id === wall.id || item.kind === "note")).toBe(false);
-    const own = new Set(wall.palette.map((color) => color.hex));
+    const own = new Set(wall.palette.map((color) => color.name));
     for (const item of similar) {
-      expect(item.palette.some((color) => own.has(color.hex))).toBe(true);
+      expect(item.palette.some((color) => own.has(color.name))).toBe(true);
     }
+  });
+});
+
+describe("real palettes, where every picture has its own hexes", () => {
+  // Three uploads whose colors were read in the browser: the names are shared, the hexes never.
+  const upload = (id: string, created_at: string, palette: [string, string][]): Item => ({
+    ...byId(ID.item.ajrakh),
+    id,
+    created_at,
+    source: "upload",
+    palette: palette.map(([name, hex]) => ({ name, hex })),
+    tags: palette.map(([name]) => name),
+  });
+  const a = upload("a", "2026-10-01T10:00:00Z", [
+    ["Madder red", "#943128"],
+    ["Indigo", "#2E3883"],
+    ["Raw khadi", "#E6DCC4"],
+  ]);
+  const b = upload("b", "2026-10-01T11:00:00Z", [
+    ["Madder red", "#8C342C"],
+    ["Charcoal", "#3C4046"],
+    ["Raw khadi", "#E4DCCC"],
+  ]);
+  const c = upload("c", "2026-10-01T12:00:00Z", [
+    ["Indigo", "#2C3C84"],
+    ["Monsoon grey", "#6C7174"],
+    ["Raw khadi", "#E8DEC9"],
+  ]);
+  const d = upload("d", "2026-10-01T13:00:00Z", [["Turmeric", "#C8A12A"]]);
+
+  it("finds pictures that share color names", () => {
+    expect(looksSimilar(a, [a, b, c, d]).map((item) => item.id)).toEqual(["c", "b"]);
+    expect(looksSimilar(d, [a, b, c, d])).toEqual([]);
+  });
+
+  it("groups the filter row by name, drawn in each name's own color", () => {
+    const clusters = colorClusters([a, b, c, d]);
+    const red = clusters.find((cluster) => cluster.name === "Madder red");
+    expect(red).toMatchObject({ id: "#8E3328", hex: "#8E3328", weight: 2 });
+    expect(red?.members).toEqual(expect.arrayContaining(["#943128", "#8C342C"]));
+    expect(clusters.find((cluster) => cluster.name === "Raw khadi")?.weight).toBe(3);
+    expect(filterItems([a, b, c, d], { colors: [red!], tags: [] }).map((item) => item.id)).toEqual(["a", "b"]);
+  });
+
+  it("matches a picture read since the clusters were made by its color names", () => {
+    const red = colorClusters([a, b])[0];
+    const later = upload("e", "2026-10-02T09:00:00Z", [["Madder red", "#913026"]]);
+    expect(red.members).not.toContain("#913026");
+    expect(inCluster(later, red)).toBe(true);
+    expect(inCluster(later, { members: red.members })).toBe(false);
   });
 });
 

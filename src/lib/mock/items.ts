@@ -18,19 +18,21 @@ import { SHOWCASE_ID } from "./showcase";
 //
 // Mock items have no storage_path: screens draw palette[0] (or GarmentPlaceholder) instead
 // of an image, so palette[0] is always the color of the tile in the mockups. Tags are the
-// palette names (DATA_MODEL) followed by the mockups' own tags.
+// palette names (DATA_MODEL) followed by the mockups' own tags. alt_text is null except for
+// the sketch scan, the one untitled picture the public Monsoon page shows that says something.
 
 const C = COLORS;
 
 function image({
   extraTags = [],
   ...fields
-}: Omit<Item, "kind" | "owner_id" | "note" | "storage_path" | "url" | "tags"> &
-  Partial<Pick<Item, "note" | "url" | "owner_id">> & { extraTags?: string[] }): Item {
+}: Omit<Item, "kind" | "owner_id" | "note" | "alt_text" | "storage_path" | "url" | "tags"> &
+  Partial<Pick<Item, "note" | "alt_text" | "url" | "owner_id">> & { extraTags?: string[] }): Item {
   return {
     kind: "image",
     owner_id: ID.aditi,
     note: null,
+    alt_text: null,
     storage_path: null,
     url: null,
     tags: [...fields.palette.map((color) => color.name), ...extraTags],
@@ -84,6 +86,8 @@ export const items: Item[] = [
   image({
     id: ID.item.sketchbookScan,
     title: null,
+    // On Monsoon's public mood board and Application chapter: the one seed picture described.
+    alt_text: "Pencil sketch of look 3, an A-line khadi dress",
     source: "upload",
     source_label: "Sketchbook scan",
     palette: [C.rawKhadi, C.charcoal, C.sand, C.madderRed],
@@ -128,6 +132,7 @@ export const items: Item[] = [
     kind: "note",
     title: null,
     note: "Printers in Bagru say madder fades on khadi after 3 washes. Test first.",
+    alt_text: null,
     storage_path: null,
     url: null,
     // A note typed on the cutting table. DATA_MODEL has no "manual" source yet; "upload"

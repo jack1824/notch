@@ -4,6 +4,7 @@ import { useId } from "react";
 import { GarmentPlaceholder } from "@/components/ui/GarmentPlaceholder";
 import { cx } from "@/lib/cx";
 import type { StudioPictureView } from "@/lib/data/studio";
+import { pictureName } from "./picture-files";
 import { needsEdge } from "./stage-state";
 
 // "References in this project" (Workbench.dc.html:70-78): a dashed strip with the Swatchbook
@@ -31,9 +32,11 @@ export function ReferencesStrip({ references }: ReferencesStripProps) {
         >
           {references.map((reference) => (
             <li key={reference.id} className="shrink-0">
+              {/* Named as the generator names it: the student's description, then its title,
+                  then where it came from. The tooltip keeps the short caption. */}
               <Link
                 href={`/studio/swatchbook?item=${reference.id}`}
-                aria-label={reference.label}
+                aria-label={pictureName(reference)}
                 title={reference.label}
                 className={cx(
                   "block size-14 forced-color-adjust-none",

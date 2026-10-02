@@ -5,15 +5,20 @@ import { ID } from "../mock";
 import type { Profile } from "../types";
 import {
   addItem,
+  attachableItem,
+  attachImage,
   createProject,
+  editItemDetails,
   EditError,
   linkItem,
+  MAX_TAGS,
   moveProjectToFront,
   placeItem,
   publishProject,
   renameProject,
   saveTechPack,
   setChecklistItem,
+  setItemPalette,
   setStageBody,
   setStageDone,
   setTemplate,
@@ -179,6 +184,149 @@ describe("items", () => {
       y: 0,
       rotation: 15,
     });
+  });
+});
+
+describe("palettes and details", () => {
+  const madder = { name: "Madder red", hex: "#943128" };
+  const indigo = { name: "Indigo", hex: "#2e3883" };
+
+  it("saves a picture's palette with its names first in the tags", () => {
+    const item = addItem(
+      t,
+      aditi,
+      {
+        kind: "image",
+        source: "upload",
+        storage_path: `${aditi.id}/test.jpg`,
+        palette: [madder, indigo, { name: "Bad", hex: "red" }, { ...madder, hex: "#8E3328" }],
+        tags: ["Someday", "Indigo"],
+        title: "  Test   block print ",
+        alt_text: " Red and indigo blocks on khadi ",
+      },
+      ctx,
+    );
+    expect(item.palette).toEqual([madder, { name: "Indigo", hex: "#2E3883" }]);
+    expect(item.tags).toEqual(["Madder red", "Indigo", "Someday"]);
+    expect(item).toMatchObject({ title: "Test block print", alt_text: "Red and indigo blocks on khadi" });
+    const card = swatchbookView(t, aditi).items.find((view) => view.id === item.id);
+    expect(card).toMatchObject({ color: "#943128", altText: "Red and indigo blocks on khadi", needsPalette: false });
+  });
+
+  it("keeps palettes and descriptions to pictures", () => {
+    const link = addItem(
+      t,
+      aditi,
+      { kind: "link", source: "web", url: "https://example.com/a", palette: [madder], alt_text: "Nope" },
+      ctx,
+    );
+    expect(link).toMatchObject({ palette: [], alt_text: null, tags: [] });
+  });
+
+  it("edits a picture's title, description and note, and clears them", () => {
+    const wall = ID.item.lateriteWall;
+    editItemDetails(t, aditi, wall, { alt_text: "A laterite wall, dark after rain", note: "Line 1\r\nLine 2 " });
+    expect(swatchbookView(t, aditi).items.find((item) => item.id === wall)).toMatchObject({
+      title: "Laterite wall after rain",
+      altText: "A laterite wall, dark after rain",
+      note: "Line 1\nLine 2",
+    });
+    // The public mood board reads the description out, before the title.
+    const mood = projectPageView(t, "aditirao", "monsoon-reworked-in-khadi")?.chapters.find((c) => c.stage === "mood");
+    expect(mood?.pictures.find((picture) => picture.id === wall)?.alt).toBe("A laterite wall, dark after rain");
+
+    editItemDetails(t, aditi, wall, { title: "", alt_text: null });
+    const cleared = t.items.find((item) => item.id === wall);
+    expect(cleared).toMatchObject({ title: null, alt_text: null, note: "Line 1\nLine 2" });
+    expect(editItemDetails(t, aditi, wall, { title: "x".repeat(500) }).title).toHaveLength(200);
+  });
+
+  it("keeps a note's text and only touches the student's own items", () => {
+    expect(() => editItemDetails(t, aditi, ID.item.bagruNote, { note: "  " })).toThrow("Write the note first.");
+    expect(editItemDetails(t, aditi, ID.item.bagruNote, { note: "Test mordant first", alt_text: "Ignored" })).toMatchObject({
+      note: "Test mordant first",
+      alt_text: null,
+    });
+    expect(() => editItemDetails(t, kabir, ID.item.lateriteWall, { title: "Mine" })).toThrow(EditError);
+  });
+
+  it("fills in a palette once, with the size the browser read", () => {
+    const shared = addItem(t, aditi, { kind: "image", source: "share_sheet", storage_path: `${aditi.id}/s.jpg` }, ctx);
+    expect(swatchbookView(t, aditi).items.find((item) => item.id === shared.id)?.needsPalette).toBe(true);
+    expect(shared).toMatchObject({ width: 1600, height: 2000 });
+    expect(setItemPalette(t, aditi, shared.id, [indigo], { width: 3024, height: 4032 })).toBe(true);
+    expect(shared).toMatchObject({ palette: [{ name: "Indigo", hex: "#2E3883" }], tags: ["Indigo"], width: 3024, height: 4032 });
+    expect(swatchbookView(t, aditi).items.find((item) => item.id === shared.id)?.needsPalette).toBe(false);
+    // Once only: a palette that is there stays.
+    expect(setItemPalette(t, aditi, shared.id, [madder])).toBe(false);
+    expect(shared.palette[0].name).toBe("Indigo");
+    // Never for notes, others' items, unknown ids or an empty palette.
+    expect(setItemPalette(t, aditi, ID.item.bagruNote, [madder])).toBe(false);
+    expect(setItemPalette(t, kabir, shared.id, [madder])).toBe(false);
+    expect(setItemPalette(t, aditi, "nope", [madder])).toBe(false);
+    const other = addItem(t, aditi, { kind: "image", source: "upload", storage_path: `${aditi.id}/o.jpg` }, ctx);
+    expect(setItemPalette(t, aditi, other.id, [{ name: "Bad", hex: "nope" }])).toBe(false);
+  });
+
+  it("adds the picture to a link saved without one, keeping its credit", () => {
+    const link = addItem(
+      t,
+      aditi,
+      {
+        kind: "link",
+        source: "pinterest",
+        source_label: "Test pinner",
+        url: "https://www.pinterest.com/pin/123456789/",
+        title: "Test ajrakh",
+        tags: ["Someday"],
+      },
+      ctx,
+    );
+    const picture = attachImage(t, aditi, link.id, {
+      storage_path: `${aditi.id}/${link.id}.jpg`,
+      width: 736,
+      height: 1104,
+      palette: [madder],
+    });
+    expect(picture).toMatchObject({
+      kind: "image",
+      url: "https://www.pinterest.com/pin/123456789/",
+      source: "pinterest",
+      source_label: "Test pinner",
+      title: "Test ajrakh",
+      width: 736,
+      height: 1104,
+      tags: ["Madder red", "Someday"],
+    });
+    expect(() => attachImage(t, aditi, link.id, { storage_path: "x" })).toThrow("That item has its picture already.");
+    expect(() => attachableItem(t, kabir, link.id)).toThrow(EditError);
+    expect(() => attachableItem(t, aditi, ID.item.bagruNote)).toThrow(EditError);
+  });
+
+  it("never drops the student's own tags to make room for color names", () => {
+    const own = Array.from({ length: MAX_TAGS }, (_, n) => `Test tag ${n + 1}`);
+    const five = [madder, indigo, { name: "Raw khadi", hex: "#E3D6BC" }, { name: "Charcoal", hex: "#333333" }, { name: "Turmeric", hex: "#D9A21B" }];
+    // A picture saved without a palette, tagged up to the limit, then filled in.
+    const shared = addItem(t, aditi, { kind: "image", source: "share_sheet", storage_path: `${aditi.id}/t.jpg`, tags: own.slice(0, 2) }, ctx);
+    for (const tag of own.slice(2)) expect(tagItem(t, aditi, shared.id, tag)).toBe(true);
+    expect(shared.tags).toEqual(own);
+    expect(setItemPalette(t, aditi, shared.id, five)).toBe(true);
+    expect(shared.tags).toEqual([...shared.palette.map((color) => color.name), ...own]);
+    expect(shared.tags.length).toBeGreaterThan(MAX_TAGS);
+
+    // The same for a link given its picture.
+    const link = addItem(t, aditi, { kind: "link", source: "web", url: "https://example.com/b", tags: own }, ctx);
+    attachImage(t, aditi, link.id, { storage_path: `${aditi.id}/l.jpg`, palette: five });
+    expect(link.tags.slice(link.palette.length)).toEqual(own);
+  });
+
+  it("keeps MAX_TAGS of the student's own tags, the color names on top", () => {
+    const many = Array.from({ length: MAX_TAGS + 3 }, (_, n) => `Test tag ${n + 1}`);
+    const item = addItem(t, aditi, { kind: "image", source: "upload", storage_path: `${aditi.id}/m.jpg`, palette: [madder], tags: ["Madder red", ...many] }, ctx);
+    expect(item.tags).toEqual(["Madder red", ...many.slice(0, MAX_TAGS)]);
+    // A tag past the limit is refused in words; one it has already is not an error.
+    expect(() => tagItem(t, aditi, item.id, "Someday")).toThrow(`An item keeps ${MAX_TAGS} tags at most.`);
+    expect(tagItem(t, aditi, item.id, "Test tag 1")).toBe(false);
   });
 });
 

@@ -1,26 +1,64 @@
 "use client";
 
+import { ImagePlus, Link2 } from "lucide-react";
 import Image from "next/image";
-import { useState, type Ref } from "react";
+import { useRef, useState, type ChangeEvent, type Ref } from "react";
 import { Tag } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
 import { GarmentFlat } from "@/components/ui/GarmentPlaceholder";
 import { strokeOn } from "@/lib/color";
-import { STUDIO_TIME_ZONE } from "@/lib/dates";
 import type { StudioProjectRef } from "@/lib/data/studio";
+import { ItemDetails, type ItemDetailsValue } from "./ItemDetails";
 import { autoTags, itemLabel, type BookItem } from "./model";
 
 // The selected card's details (Swatchbook.dc.html:76-107): the picture, title and where it
-// came from, its tags, its palette, "Add to project" and "Looks similar". The same content
-// sits in the 340px column from xl and in a sheet below it. "Add to project" is saved by the
-// Swatchbook (addItemToProject, or the "Someday" tag), which confirms it in a toast.
+// came from (linked to the page it was saved from), the student's note and "Edit details"
+// (ItemDetails), its tags, its palette, "Add to project" and "Looks similar". The same
+// content sits in the 340px column from xl and in a sheet below it. A link saved without its
+// picture shows its site and "Add the picture". The Swatchbook saves every change
+// (editItemDetails, attachImage, addItemToProject or the "Someday" tag) and confirms it.
+
+export { detailSource, detailTitle } from "./model";
 
 /** The "Someday" choice in "Add to project"; the rest are project ids. */
 export const SOMEDAY = "someday";
 
-/** The 200px picture at the top: the image, the sketch outline, or the note itself. */
-function DetailPicture({ item }: { item: BookItem }) {
+/** A link saved without its picture: the site, and a way to add the picture. */
+function LinkPicture({ item, onAttach }: { item: BookItem; onAttach: (file: File) => Promise<void> }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function chosen(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || busy) return;
+    setBusy(true);
+    await onAttach(file);
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex h-[200px] shrink-0 flex-col items-center justify-center gap-2 bg-paper-2 px-4 text-center">
+      <Link2 size={18} strokeWidth={1.75} aria-hidden className="text-ink-2" />
+      {item.site ? <span className="text-14 wrap-anywhere text-ink-2">{item.site}</span> : null}
+      <Button
+        variant="quiet"
+        size="sm"
+        icon={ImagePlus}
+        className="mt-1"
+        aria-disabled={busy || item.saving || undefined}
+        onClick={() => input.current?.click()}
+      >
+        {busy ? "Saving the picture" : "Add the picture"}
+      </Button>
+      <input ref={input} type="file" accept="image/*" hidden onChange={chosen} />
+    </div>
+  );
+}
+
+/** The 200px picture at the top: the image, the sketch outline, a link's site, or the note itself. */
+function DetailPicture({ item, onAttach }: { item: BookItem; onAttach: (file: File) => Promise<void> }) {
   if (item.kind === "note") {
     return (
       <p className="border border-line bg-note p-4.5 text-16 leading-[1.5] whitespace-pre-line text-ink">
@@ -28,6 +66,7 @@ function DetailPicture({ item }: { item: BookItem }) {
       </p>
     );
   }
+  if (item.kind === "link" && !item.imageSrc) return <LinkPicture item={item} onAttach={onAttach} />;
   return (
     <div
       className="relative h-[200px] shrink-0 overflow-hidden bg-paper-2 forced-color-adjust-none"
@@ -35,10 +74,11 @@ function DetailPicture({ item }: { item: BookItem }) {
     >
       {item.imageSrc ? (
         // The stored image, or a picture just dropped on the page (an object URL) while it
-        // uploads. Eager: it only renders with the panel open, so it is always in view.
+        // uploads. Eager: it only renders with the panel open, so it is always in view. Named
+        // by the student's description of it, else its title or caption.
         <Image
           src={item.imageSrc}
-          alt={itemLabel(item)}
+          alt={item.altText ?? itemLabel(item)}
           fill
           unoptimized
           loading="eager"
@@ -126,6 +166,15 @@ export interface SwatchDetailProps {
    */
   showHeading: boolean;
   headingRef?: Ref<HTMLHeadingElement>;
+  /** "Edit details" is open for this card. */
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
+  /** Saves the title, description and note: null once saved, else why not. */
+  onSaveDetails: (item: BookItem, details: ItemDetailsValue) => Promise<string | null>;
+  /** "Add the picture" on a link saved without one. */
+  onAttach: (item: BookItem, file: File) => Promise<void>;
+  /** Its colors are being read right now (the Swatchbook's fill-in pass). */
+  readingColors: boolean;
 }
 
 export function SwatchDetail({
@@ -137,23 +186,29 @@ export function SwatchDetail({
   onSelectSimilar,
   showHeading,
   headingRef,
+  editing,
+  onEditingChange,
+  onSaveDetails,
+  onAttach,
+  readingColors,
 }: SwatchDetailProps) {
   const tags = autoTags(item);
   const palette = item.palette.slice(0, 4);
+  const key = selectionKey || item.id;
 
   return (
     <>
-      <DetailPicture item={item} />
+      <DetailPicture item={item} onAttach={(file) => onAttach(item, file)} />
 
-      {showHeading ? (
-        <div className="flex flex-col gap-1">
-          {/* Focusable from script only: "Looks similar" moves focus here after switching cards. */}
-          <h2 ref={headingRef} tabIndex={-1} className="text-18 font-semibold text-ink outline-offset-2">
-            {detailTitle(item)}
-          </h2>
-          <p className="text-14 text-ink-2">{detailSource(item)}</p>
-        </div>
-      ) : null}
+      <ItemDetails
+        key={`details-${key}`}
+        item={item}
+        showHeading={showHeading}
+        headingRef={headingRef}
+        editing={editing}
+        onEditingChange={onEditingChange}
+        onSave={(details) => onSaveDetails(item, details)}
+      />
 
       {tags.length > 0 ? (
         <div className="flex flex-col gap-2">
@@ -180,9 +235,22 @@ export function SwatchDetail({
             ))}
           </ul>
         </div>
+      ) : readingColors ? (
+        // The fill-in pass is reading this picture: the block holds its place, without shimmer.
+        <div className="flex flex-col gap-2">
+          <BlockLabel>Palette</BlockLabel>
+          <div aria-hidden="true" className="flex gap-2">
+            {[0, 1, 2, 3].map((slot) => (
+              <span key={slot} className="h-9 flex-1 bg-paper-2" />
+            ))}
+          </div>
+          <p role="status" className="text-13 text-chalk">
+            Reading the colors
+          </p>
+        </div>
       ) : null}
 
-      <AddToProject key={selectionKey || item.id} projects={projects} onAdd={(target) => onAdd(item, target)} />
+      <AddToProject key={`add-${key}`} projects={projects} onAdd={(target) => onAdd(item, target)} />
 
       {similar.length > 0 ? (
         <div className="flex flex-col gap-2">
@@ -199,7 +267,16 @@ export function SwatchDetail({
                   style={other.color ? { backgroundColor: other.color } : undefined}
                 >
                   {other.imageSrc ? (
-                    <Image src={other.imageSrc} alt="" fill unoptimized sizes="80px" className="object-cover" />
+                    // Eager, as the picture above: the tiles only render with the panel open.
+                    <Image
+                      src={other.imageSrc}
+                      alt=""
+                      fill
+                      unoptimized
+                      loading="eager"
+                      sizes="80px"
+                      className="object-cover"
+                    />
                   ) : null}
                 </button>
               </li>
@@ -209,20 +286,4 @@ export function SwatchDetail({
       ) : null}
     </>
   );
-}
-
-/** The panel and sheet title: the item title or caption; a note is "Note". */
-export function detailTitle(item: BookItem): string {
-  return item.kind === "note" ? "Note" : (item.title ?? item.caption);
-}
-
-/** The line under the title: where it came from; for a note, the day it was written. */
-export function detailSource(item: BookItem): string {
-  if (item.kind !== "note") return item.savedFrom;
-  const day = new Date(item.created_at).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: STUDIO_TIME_ZONE,
-  });
-  return `Written on ${day}`;
 }

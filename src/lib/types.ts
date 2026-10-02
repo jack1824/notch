@@ -14,7 +14,7 @@ export type DateString = string;
 /** "#8E3328" */
 export type Hex = string;
 
-/** One named color. Palettes are 4–5 of these. */
+/** One named color. Palettes are 1–5 of these (src/lib/palette.ts). */
 export interface PaletteColor {
   name: string;
   hex: Hex;
@@ -155,16 +155,25 @@ export interface Item {
   kind: ItemKind;
   title: string | null;
   note: string | null;
+  /**
+   * What the picture shows, in the student's words: public pages read it out for the picture,
+   * then its title, and a picture with neither stays decorative. Written where the title is
+   * edited; never filled in from a page's tags. null for notes, links and undescribed pictures.
+   */
+  alt_text: string | null;
   /** for images: {owner_id}/{item_id}.{ext} in the private `items` bucket. Mock items have none. */
   storage_path: string | null;
-  /** for links, and the original source URL */
+  /** for links, and the original source URL: the page a saved picture came from (the pin, the post) */
   url: string | null;
   source: ItemSource;
-  /** e.g. "Fort Kochi", "Ajrakh board" */
+  /** e.g. "Fort Kochi", "Ajrakh board"; for a saved link, the credit: the pinner, "@handle" or the site */
   source_label: string | null;
-  /** 4–5 colors for images; empty for notes */
+  /**
+   * 1–5 named colors for images, most used first (src/lib/palette.ts); empty for notes, links
+   * without a picture, and pictures whose colors have not been read yet
+   */
   palette: PaletteColor[];
-  /** palette names for now; AI tags later */
+  /** the palette names first, then the student's own tags ("Someday"); AI tags later */
   tags: string[];
   width: number;
   height: number;

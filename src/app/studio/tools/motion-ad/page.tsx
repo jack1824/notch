@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { ComingSoon } from "@/components/studio/ComingSoon";
 import { MotionAdTool } from "@/components/studio/motion-ad/MotionAdTool";
 import { ActivateProject } from "@/components/studio/StudioAccent";
-import { getMotionAd } from "@/lib/data/studio";
+import { currentStudentUsername } from "@/lib/data/persona";
+import { getMotionAd, studentOf } from "@/lib/data/studio";
+import { projectPhotos } from "@/lib/motion/photos";
+import { readTables } from "@/lib/store/db";
 
 // The 3D motion ad tool (docs/SCREENS.md §9, MotionAd.dc.html). ?project= picks the project
-// (else the lead active one), which also becomes the Studio's active project. A student with
-// no project in progress is sent to start one.
+// (else the lead active one), which also becomes the Studio's active project. The tool gets
+// the project's stored photos to make the ad from. A student with no project in progress is
+// sent to start one.
 
 export const metadata: Metadata = { title: "3D motion ad" };
 
@@ -29,11 +33,14 @@ export default async function MotionAdPage({ searchParams }: PageProps<"/studio/
     );
   }
 
+  const [tables, username] = await Promise.all([readTables(), currentStudentUsername()]);
+  const photos = projectPhotos(tables, studentOf(tables, username), view.project.id);
+
   return (
     <>
       <ActivateProject id={view.project.id} />
       {/* Keyed by project: another project starts with its own text and photo. */}
-      <MotionAdTool key={view.project.id} view={view} />
+      <MotionAdTool key={view.project.id} view={view} photos={photos} />
     </>
   );
 }

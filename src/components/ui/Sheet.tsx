@@ -32,6 +32,12 @@ export interface SheetProps {
   hideTitle?: boolean;
   /** Width from md up: sm 440, md 560. Default sm. */
   size?: "sm" | "md";
+  /**
+   * Called on Escape before the sheet closes. Radix listens for Escape on the document in
+   * the capture phase, so a field inside cannot stop it: call `event.preventDefault()` here
+   * to keep the sheet open (an edit in progress cancels instead).
+   */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
   children: ReactNode;
   className?: string;
 }
@@ -47,6 +53,7 @@ export function Sheet({
   description,
   hideTitle = false,
   size = "sm",
+  onEscapeKeyDown,
   children,
   className,
 }: SheetProps) {
@@ -60,6 +67,7 @@ export function Sheet({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-night/60 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onEscapeKeyDown={onEscapeKeyDown}
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;

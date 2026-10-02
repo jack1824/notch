@@ -38,7 +38,7 @@ export function SwatchbookToolbar({ view, onViewChange }: SwatchbookToolbarProps
           onClick={() =>
             toast({
               title: "Pinterest import is coming soon",
-              description: "It will bring in your boards and save each pin to your Swatchbook, sorted by color.",
+              description: "Until then, paste a pin's link in Capture, or share a pin to Notch from the Pinterest app.",
             })
           }
         >

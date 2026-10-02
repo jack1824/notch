@@ -15,6 +15,8 @@ import {
 import { createPortal } from "react-dom";
 import {
   addItemToProject,
+  attachImage,
+  editItemDetails,
   moveItem,
   tagItem,
   uploadImage,
@@ -28,11 +30,14 @@ import { useToast } from "@/components/ui/Toast";
 import type { SwatchbookView } from "@/lib/data/studio";
 import { DURATION, gsap, MOTION_QUERIES, NOTCH_EASE, useGSAP } from "@/lib/gsap";
 import { Flip } from "@/lib/gsap/flip";
+import { appendImageFacts, readImage, type ImageFacts } from "@/lib/image-prep";
 import { imageProblem, settle } from "@/lib/saving";
-import { filterItems, looksSimilar } from "@/lib/swatchbook";
+import { filterItems, looksSimilar, type ColorCluster } from "@/lib/swatchbook";
 import {
   clusterForHex,
   DEFAULT_ZOOM,
+  detailTitle,
+  keepChosenColors,
   matchesQuery,
   NUDGE,
   PALETTE_CARD,
@@ -46,10 +51,12 @@ import {
 import { CuttingTable } from "./CuttingTable";
 import { SwatchbookEmpty } from "./SwatchbookEmpty";
 import { SwatchbookToolbar } from "./SwatchbookToolbar";
-import { detailSource, detailTitle, SOMEDAY, SwatchDetail } from "./SwatchDetail";
+import { SourceLine, type ItemDetailsValue } from "./ItemDetails";
+import { SOMEDAY, SwatchDetail } from "./SwatchDetail";
 import { SwatchFilters } from "./SwatchFilters";
 import { SwatchGrid } from "./SwatchGrid";
 import { DragPreview } from "./DragPreview";
+import { usePaletteFill } from "./usePaletteFill";
 import { LG, useHydrated, useMediaQuery, XL } from "./useMediaQuery";
 
 // The Swatchbook (docs/SCREENS.md §5, docs/mockups/Swatchbook.dc.html): everything the
@@ -64,10 +71,18 @@ import { LG, useHydrated, useMediaQuery, XL } from "./useMediaQuery";
 // - "Add to project" in the details: addItemToProject, or the "Someday" tag (tagItem) until
 //   Someday has a page; the toast follows the answer. A card dropped on a sidebar project is
 //   saved by StudioDnd.
-// - An image dropped on the page: uploadImage, one per file. Its card shows at once from an
-//   object URL; when the upload answers it takes the saved id (keeping its place and the
-//   selection), and when the refreshed data brings the saved item, that copy replaces it. A
-//   failed upload is toasted and its card removed.
+// - An image dropped on the page: its size and colors are read in the browser (readImage,
+//   three files at a time), then uploadImage saves it with them, one per file. Its card shows
+//   from an object URL as soon as it is read; when the upload answers it takes the saved id
+//   (keeping its place and the selection), and when the refreshed data brings the saved item,
+//   that copy replaces it. A failed upload is toasted and its card removed. Cards dropped
+//   while filters are on stay in view until the filters next change.
+// - "Edit details" in the details: editItemDetails; "Add the picture" on a link saved without
+//   one: attachImage. Both show at once and stay over the props until the refreshed data
+//   carries them.
+// - Pictures saved without a palette (shared, fetched from a link, or read too slowly) have
+//   their colors read when the page is idle and saved with saveItemPalettes (usePaletteFill),
+//   so the color filter and "Looks similar" find them.
 // Every save refreshes the page's data, which is where captures from the capture sheet
 // arrive too. Search parameters shared with other screens: ?q= text, ?color=8E3328 (the
 // cluster holding that color, or the nearest), ?item= (preselect a card), ?view=grid|table,
@@ -137,9 +152,9 @@ function initialQuery(initial: SwatchbookInitial): string {
 }
 
 /** The color cluster that ?color falls in (or is nearest to), as the active color filter. */
-function initialColorIds(data: SwatchbookView, initial: SwatchbookInitial): string[] {
+function initialColors(data: SwatchbookView, initial: SwatchbookInitial): ColorCluster[] {
   const cluster = clusterForHex(data.clusters, initial.color);
-  return cluster ? [cluster.id] : [];
+  return cluster ? [cluster] : [];
 }
 
 /** The ?item card, when it is one of the saved items. */
@@ -195,62 +210,72 @@ function renamed<T>(record: Record<string, T>, from: string, to: string): Record
   return next;
 }
 
-/** A picture dropped on the page, with its natural size when the browser could read it. */
+const NO_IDS: ReadonlySet<string> = new Set();
+
+/** Whether the item has every value of the change: the refreshed data has caught up with it. */
+function carries(item: BookItem, patch: Partial<BookItem>): boolean {
+  return (Object.keys(patch) as (keyof BookItem)[]).every(
+    (key) => JSON.stringify(item[key]) === JSON.stringify(patch[key]),
+  );
+}
+
+/** A picture dropped on the page, with its size and colors when the browser could read them. */
 interface DroppedImage {
   file: File;
   item: BookItem;
-  width?: number;
-  height?: number;
+  facts: ImageFacts | null;
 }
 
-/** Reads a dropped image's size and makes it a card, shown from an object URL until it is saved. */
-function imageItem(file: File, index: number, at: Place): Promise<DroppedImage> {
-  const src = URL.createObjectURL(file);
-  return new Promise((resolve) => {
-    const image = new Image();
-    const done = (width?: number, height?: number) => {
-      resolve({
-        file,
-        width,
-        height,
-        item: {
-          id: `${UPLOADING}${Date.now()}-${index}`,
-          kind: "image",
-          title: null,
-          note: null,
-          caption: "Upload",
-          savedFrom: "Uploaded",
-          color: null,
-          palette: [],
-          tags: [],
-          sketch: null,
-          // The size the saved item will have, so the card does not change when it arrives.
-          ...tableSize(width, height),
-          ...placeAt(at.x + index * 28, at.y + index * 28),
-          // A slight tilt on first placement, between -2.5 and 2 degrees.
-          rotation: Math.round((Math.random() * 4.5 - 2.5) * 10) / 10,
-          projectIds: [],
-          created_at: new Date().toISOString(),
-          imageSrc: src,
-          saving: true,
-        },
-      });
-    };
-    image.onload = () => done(image.naturalWidth || undefined, image.naturalHeight || undefined);
-    image.onerror = () => done();
-    image.src = src;
-  });
+/** How many dropped pictures are read and saved at once: a 12 MP photo decodes to about 48 MB. */
+const DROPS_AT_ONCE = 3;
+
+/**
+ * Reads a dropped picture's size and colors and makes it a card, shown from an object URL
+ * until it is saved. The card has the saved item's size and palette from the start, so
+ * nothing changes when the saved one arrives.
+ */
+async function droppedImage(file: File, index: number, at: Place): Promise<DroppedImage> {
+  // A file uploadImage would refuse is not read: its card goes with the refusal.
+  const facts = imageProblem(file) ? null : await readImage(file);
+  const palette = facts?.palette ?? [];
+  return {
+    file,
+    facts,
+    item: {
+      id: `${UPLOADING}${Date.now()}-${index}`,
+      kind: "image",
+      title: null,
+      note: null,
+      altText: null,
+      source: "upload",
+      caption: "Upload",
+      savedFrom: "Uploaded",
+      sourceHref: null,
+      site: null,
+      color: palette[0]?.hex ?? null,
+      palette,
+      needsPalette: false,
+      // The server puts the palette's names first in the tags; the filters read them here.
+      tags: [...new Set(palette.map((color) => color.name))],
+      sketch: null,
+      ...tableSize(facts?.width, facts?.height),
+      ...placeAt(at.x + index * 28, at.y + index * 28),
+      // A slight tilt on first placement, between -2.5 and 2 degrees.
+      rotation: Math.round((Math.random() * 4.5 - 2.5) * 10) / 10,
+      projectIds: [],
+      created_at: new Date().toISOString(),
+      imageSrc: URL.createObjectURL(file),
+      saving: true,
+    },
+  };
 }
 
-/** uploadImage's form for a dropped picture: the file, its size and its place on the table. */
-function uploadForm({ file, item, width, height }: DroppedImage): FormData {
+/** uploadImage's form for a dropped picture: the file, its size and colors, and its place on the table. */
+function uploadForm({ file, item, facts }: DroppedImage): FormData {
   const form = new FormData();
   form.set("file", file);
   form.set("source", "upload");
-  if (width && height) {
-    form.set("width", String(width));
-    form.set("height", String(height));
-  }
+  appendImageFacts(form, facts);
   form.set("x", String(item.x));
   form.set("y", String(item.y));
   form.set("rotation", String(item.rotation));
@@ -279,10 +304,20 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const [uploads, setUploads] = useState<BookItem[]>([]);
   // Places the student moved cards to: saved for items, this state only for the palette card.
   const [moved, setMoved] = useState<Record<string, Place>>({});
-  const [front, setFront] = useState<Record<string, number>>({});
+  // Stacking on the table: cards moved, dropped, chosen or newly arrived sit on top. A card
+  // the page is opened on (?item) starts on top, so a capture just saved is not buried.
+  const [front, setFront] = useState<Record<string, number>>(() => {
+    const id = initialItemId(baseItems, initial);
+    return id ? { [id]: 1 } : {};
+  });
   // A dropped picture's first (temporary) id, by the saved id it took: the detail panel keys
   // its "Add to project" choice on it, so the choice and focus survive the change of id.
   const [firstIds, setFirstIds] = useState<Record<string, string>>({});
+  // Saved changes to items ("Edit details", "Add the picture"), shown until the refreshed data
+  // carries them.
+  const [patches, setPatches] = useState<Record<string, Partial<BookItem>>>({});
+  // Cards dropped while filters were on: they stay in view until the filters next change.
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(NO_IDS);
 
   // Once the data has a saved picture, its own copy takes over from the dropped one, whichever
   // arrives first: the refreshed data or the upload's answer with the saved id.
@@ -291,13 +326,43 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     setUploads(uploads.filter((item) => !savedIds.has(item.id)));
   }
 
+  // Items that arrive with the refreshed data while the page is open (a capture from the
+  // sheet lands at the table's crowded top left) go on top of the cards already there.
+  const [knownIds, setKnownIds] = useState(savedIds);
+  if (knownIds !== savedIds) {
+    setKnownIds(savedIds);
+    const arrived = [...savedIds].filter((id) => !knownIds.has(id));
+    if (arrived.length > 0) {
+      setFront((current) => {
+        let top = Math.max(0, ...Object.values(current));
+        const next = { ...current };
+        for (const id of arrived) next[id] = ++top;
+        return next;
+      });
+    }
+  }
+
+  // Once the refreshed data carries a saved change, the data takes over again.
+  const carried = Object.keys(patches).filter((id) => {
+    const base = baseItems.find((item) => item.id === id);
+    return base !== undefined && carries(base, patches[id]);
+  });
+  if (carried.length > 0) {
+    setPatches((current) => {
+      const next = { ...current };
+      for (const id of carried) delete next[id];
+      return next;
+    });
+  }
+
   const items = useMemo(
     () =>
       [...uploads, ...baseItems].map((item): BookItem => {
         const position = moved[item.id];
-        return position ? { ...item, ...position } : item;
+        const patch = patches[item.id];
+        return position || patch ? { ...item, ...patch, ...position } : item;
       }),
-    [uploads, baseItems, moved],
+    [uploads, baseItems, moved, patches],
   );
 
   // --- View, zoom, filters, selection ------------------------------------------------------
@@ -305,7 +370,9 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const view: SwatchView = chosenView ?? (isLg ? "table" : "grid");
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [query, setQuery] = useState(() => initialQuery(initial));
-  const [colorIds, setColorIds] = useState<string[]>(() => initialColorIds(data, initial));
+  // The chosen colors, kept whole: a save can push a chosen color out of the book's top seven
+  // (data.clusters), and the filter must not change under the student because of that.
+  const [colors, setColors] = useState<ColorCluster[]>(() => initialColors(data, initial));
   const [tags, setTags] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(() => initialItemId(baseItems, initial));
   // Below xl the details open in a sheet (a preselected card opens it on arrival, below).
@@ -315,6 +382,13 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   // A card to bring into view (and, below xl, open in the sheet) once it is on the page: the
   // ?item the page was opened with, or one a later navigation asks for.
   const [arrival, setArrival] = useState<{ id: string | null }>(() => ({ id: selectedId }));
+  // The card whose "Edit details" form is open. Another card, or none, closes it.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingFor, setEditingFor] = useState(selectedId);
+  if (editingFor !== selectedId) {
+    setEditingFor(selectedId);
+    setEditingId(null);
+  }
 
   // The address can change while the page is showing: the command menu searches the
   // Swatchbook (?q=) or opens it plain, and Back and Forward move between those. When the
@@ -338,9 +412,11 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   function applyParams(next: SwatchbookInitial) {
     const item = initialItemId(baseItems, next);
+    if (item) bringToFront(item);
     setQuery(initialQuery(next));
-    setColorIds(initialColorIds(data, next));
+    setColors(initialColors(data, next));
     setTags([]);
+    setPinned(NO_IDS);
     if (next.view) setChosenView(next.view);
     setSelectedId(item);
     setSheetOpen(false);
@@ -353,8 +429,20 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     if (params) setOwnKey(paramsKey(params));
   }
 
-  const activeClusters = data.clusters.filter((cluster) => colorIds.includes(cluster.id));
-  const matched = filterItems(items, { colors: activeClusters, tags }).filter((item) => matchesQuery(item, query));
+  // A chosen color follows its group in the refreshed data, even when another name now leads it.
+  const activeClusters = keepChosenColors(colors, data.clusters);
+  const colorIds = activeClusters.map((cluster) => cluster.id);
+  // Its dot stays in the row (at the end) until the student turns it off.
+  const filterClusters = [
+    ...data.clusters,
+    ...activeClusters.filter((chosen) => !data.clusters.some((cluster) => cluster.id === chosen.id)),
+  ];
+  const filtered = new Set(
+    filterItems(items, { colors: activeClusters, tags })
+      .filter((item) => matchesQuery(item, query))
+      .map((item) => item.id),
+  );
+  const matched = items.filter((item) => filtered.has(item.id) || pinned.has(item.id));
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const similar = selected?.kind === "image" ? looksSimilar(selected, items) : [];
   const paletteColors = data.clusters.slice(0, 4).map(({ name, hex }) => ({ name, hex }));
@@ -362,6 +450,8 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const isEmpty = items.length === 0;
   const detailOpen = selected !== null;
   const scale = tableScale(zoom);
+  // Missing palettes are read when the page is idle, never while an upload or a drag is going.
+  const readingColors = usePaletteFill(baseItems, dragId !== null || uploads.some((item) => item.saving));
 
   /** Puts a card at x, y on the table (stopped at its top and left edges) and returns the place. */
   function moveCard(id: string, x: number, y: number): Place {
@@ -427,6 +517,8 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   function selectCard(id: string) {
     // A ?item the student has moved on from should not come back on a reload.
     forgetParams("item");
+    // A chosen card is seen whole, whatever was laid over it.
+    bringToFront(id);
     if (isXl) {
       const next = selectedId === id ? null : id;
       flipIfColumnToggles(next);
@@ -446,6 +538,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   // back on the card (so Escape, the arrow keys and Tab carry on from there).
   function onSheetOpenChange(open: boolean) {
     setSheetOpen(open);
+    if (!open) setEditingId(null);
     if (open || !selectedId) return;
     const id = selectedId;
     const started = performance.now();
@@ -470,8 +563,8 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   // --- Keyboard: nudge the selected card, Escape to let go ---------------------------------
   const refocusId = useRef<string | null>(null);
   const revealId = useRef<string | null>(null);
-  // Read out politely after each nudge. The count makes a repeated message a new one, so
-  // it is read again.
+  // Read out politely after each nudge (and once details are saved). The count makes a
+  // repeated message a new one, so it is read again.
   const [nudged, setNudged] = useState({ text: "", count: 0 });
 
   function onCardKeyDown(event: KeyboardEvent<HTMLElement>, item: BookItem) {
@@ -615,23 +708,36 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   // --- Filters -----------------------------------------------------------------------------
   function toggleColor(id: string) {
-    setColorIds((current) => (current.includes(id) ? current.filter((other) => other !== id) : [...current, id]));
+    const cluster = filterClusters.find((candidate) => candidate.id === id);
+    // From the chosen colors as the row shows them, so a group that changed its lead name
+    // turns off by its new dot.
+    setColors(
+      activeClusters.some((chosen) => chosen.id === id)
+        ? activeClusters.filter((chosen) => chosen.id !== id)
+        : cluster
+          ? [...activeClusters, cluster]
+          : activeClusters,
+    );
+    setPinned(NO_IDS);
     forgetParams("color");
   }
 
   function toggleTag(tag: string) {
     setTags((current) => (current.includes(tag) ? current.filter((other) => other !== tag) : [...current, tag]));
+    setPinned(NO_IDS);
   }
 
   function clearQuery() {
     setQuery("");
+    setPinned(NO_IDS);
     forgetParams("q");
   }
 
   function clearFilters() {
-    setColorIds([]);
+    setColors([]);
     setTags([]);
     setQuery("");
+    setPinned(NO_IDS);
     forgetParams("q", "color");
   }
 
@@ -673,6 +779,75 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   function skipToDetails() {
     headingRef.current?.focus();
+  }
+
+  /** Lays a saved change over an item until the refreshed data carries it. */
+  function patchItem(id: string, patch: Partial<BookItem>) {
+    setPatches((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
+  }
+
+  // Items whose "Edit details" save has been sent and not answered: their form stays open.
+  const savingDetails = useRef(new Set<string>());
+
+  /** "Edit details": answers null once saved, else the sentence for the form. */
+  async function saveDetails(item: BookItem, details: ItemDetailsValue): Promise<string | null> {
+    if (item.saving) return "This image is still saving. Try again in a moment.";
+    savingDetails.current.add(item.id);
+    const result = await settle(
+      editItemDetails(item.id, {
+        title: item.kind === "note" ? undefined : details.title,
+        alt_text: item.kind === "image" ? details.altText : undefined,
+        note: details.note,
+      }),
+    );
+    savingDetails.current.delete(item.id);
+    if (!result.ok) return result.error;
+    patchItem(item.id, {
+      title: result.value.title,
+      altText: item.kind === "image" ? result.value.alt_text : null,
+      note: result.value.note,
+    });
+    setNudged((current) => ({ text: "Details saved", count: current.count + 1 }));
+    return null;
+  }
+
+  /** "Add the picture" on a link saved without one: the student's file becomes its picture. */
+  async function attachPicture(item: BookItem, file: File) {
+    const problem = imageProblem(file);
+    if (problem) {
+      toast({ title: problem });
+      return;
+    }
+    const form = new FormData();
+    form.set("file", file);
+    appendImageFacts(form, await readImage(file));
+    const result = await settle(attachImage(item.id, form));
+    if (!result.ok) {
+      toast({ title: result.error });
+      return;
+    }
+    const saved = result.value;
+    patchItem(item.id, {
+      kind: saved.kind,
+      imageSrc: saved.imageSrc,
+      palette: saved.palette,
+      needsPalette: saved.palette.length === 0,
+      ...(saved.palette[0] ? { color: saved.palette[0].hex } : {}),
+      ...tableSize(saved.width, saved.height),
+    });
+    toast({ title: "Added the picture" });
+    // The button that was pressed went with the link's block: carry on from the title.
+    requestAnimationFrame(() => (isXl ? headingRef : sheetTitleRef).current?.focus());
+  }
+
+  /**
+   * The sheet's Escape cancels an edit in progress instead of closing the sheet; once its
+   * save has been sent, it does neither (the form waits for the answer).
+   */
+  function onSheetEscape(event: globalThis.KeyboardEvent) {
+    if (!editingId) return;
+    event.preventDefault();
+    if (!savingDetails.current.has(editingId)) setEditingId(null);
   }
 
   // --- Images dropped on the page ----------------------------------------------------------
@@ -718,6 +893,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     setMoved((current) => renamed(current, tempId, savedId));
     setFront((current) => renamed(current, tempId, savedId));
     setFirstIds((current) => ({ ...current, [savedId]: current[tempId] ?? tempId }));
+    setPinned((current) => (current.has(tempId) ? new Set([...current].map((id) => (id === tempId ? savedId : id))) : current));
     setSelectedId((current) => (current === tempId ? savedId : current));
     // The card's id changes, so React makes it again: keep the keyboard on it.
     if (document.activeElement && document.activeElement === nodes.current.get(tempId)) refocusId.current = savedId;
@@ -760,14 +936,29 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
         y: Math.max(0, (event.clientY - rect.top) / scale - 60),
       };
     }
-    const dropped = await Promise.all(files.map((file, index) => imageItem(file, index, at)));
-    for (const { item } of dropped) objectUrls.current.add(item.imageSrc as string);
-    setUploads((current) => [...dropped.map(({ item }) => item).reverse(), ...current]);
-    // New cards land on top of whatever they were dropped over.
-    dropped.forEach(({ item }) => bringToFront(item.id));
+    // Each card shows once its picture is read, and saves at once; a few at a time.
+    const results: ActionResult<SavedItem>[] = [];
+    let next = 0;
+    async function work() {
+      while (next < files.length) {
+        const index = next++;
+        const dropped = await droppedImage(files[index], index, at);
+        objectUrls.current.add(dropped.item.imageSrc as string);
+        setUploads((current) => [dropped.item, ...current]);
+        // Seen whatever the filters say, until they next change.
+        setPinned((current) => new Set([...current, dropped.item.id]));
+        // New cards land on top of whatever they were dropped over.
+        bringToFront(dropped.item.id);
+        results.push(await upload(dropped));
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(DROPS_AT_ONCE, files.length) }, work));
 
-    const results = await Promise.all(dropped.map(upload));
-    if (results.some((result) => result.ok)) toast({ title: "Saved to Swatchbook" });
+    const saved = results.flatMap((result) => (result.ok ? [result.value] : []));
+    if (saved.length > 0) {
+      const names = saved.length === 1 ? [...new Set(saved[0].palette.map((color) => color.name))].join(", ") : "";
+      toast({ title: "Saved to Swatchbook", description: names || undefined });
+    }
     const errors = new Set(results.flatMap((result) => (result.ok ? [] : [result.error])));
     errors.forEach((error) => toast({ title: error }));
   }
@@ -805,6 +996,15 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     projects: data.projects,
     onAdd: addTo,
     onSelectSimilar: showSimilar,
+    editing: selected !== null && editingId === selected.id,
+    onEditingChange: (open: boolean) => {
+      const id = selected?.id ?? null;
+      // A save that answers after another card was chosen leaves that card's form alone.
+      setEditingId((current) => (open ? id : current === id ? null : current));
+    },
+    onSaveDetails: saveDetails,
+    onAttach: attachPicture,
+    readingColors: selected !== null && readingColors.has(selected.id),
   };
 
   // From xl, a way past the rest of the table to the details: right after the selected card
@@ -836,7 +1036,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
       ) : (
         <>
           <SwatchFilters
-            clusters={data.clusters}
+            clusters={filterClusters}
             tags={data.tags.slice(0, 6)}
             activeColorIds={colorIds}
             activeTags={tags}
@@ -906,8 +1106,9 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
                   {detailTitle(selected)}
                 </span>
               }
-              description={detailSource(selected)}
+              description={<SourceLine item={selected} />}
               size="md"
+              onEscapeKeyDown={onSheetEscape}
             >
               <SwatchDetail item={selected} showHeading={false} {...detailProps} />
             </Sheet>

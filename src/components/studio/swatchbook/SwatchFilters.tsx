@@ -18,6 +18,10 @@ import type { ColorCluster } from "@/lib/swatchbook";
 // move under the label. The tags scroll sideways from edge to edge, so a chip cut off at the
 // right shows there are more; the scroller's vertical padding leaves room for the 44px
 // touch areas.
+//
+// On real data a group can be empty: no picture has had its colors read yet, or nothing has
+// a tag beyond its color names. An empty group is left out with its label and the divider;
+// the count always shows.
 
 export interface SwatchFiltersProps {
   clusters: readonly ColorCluster[];
@@ -51,6 +55,8 @@ export function SwatchFilters({
   const colorsRef = useRef<HTMLDivElement>(null);
   const tagsRef = useRef<HTMLDivElement>(null);
 
+  const hasColors = clusters.length > 0;
+  const hasTags = tags.length > 0 || query !== "";
   const activeColors = clusters.filter((cluster) => activeColorIds.includes(cluster.id));
   const anyActive = activeColorIds.length > 0 || activeTags.length > 0 || query !== "";
   const colorNames = activeColors.map((cluster) => cluster.name).join(", ");
@@ -66,56 +72,62 @@ export function SwatchFilters({
     // From lg the items align to the first line of chips, so a second line of tags hangs under
     // the first rather than pushing the dots down to the middle.
     <div className="flex flex-col border-b border-line px-4 pb-1 md:px-7 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-4 lg:gap-y-2.5 lg:pb-3.5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 pb-2 lg:contents">
-        <span id={colorLabelId} className="shrink-0 text-13 text-ink-2 lg:leading-7.5">
-          Color
-        </span>
-        {/* The mockup's 6px gap; 18px on touch screens so the 44px areas do not overlap. */}
-        <div
-          ref={colorsRef}
-          role="group"
-          aria-labelledby={colorLabelId}
-          className="flex shrink-0 items-center gap-1.5 pointer-coarse:gap-4.5 lg:h-7.5"
-        >
-          {clusters.map((cluster) => (
-            <ColorDot
-              key={cluster.id}
-              name={cluster.name}
-              hex={cluster.hex}
-              selected={activeColorIds.includes(cluster.id)}
-              onClick={(event) => onDotClick(event, cluster.id)}
-            />
-          ))}
+      {hasColors ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 pb-2 lg:contents">
+          <span id={colorLabelId} className="shrink-0 text-13 text-ink-2 lg:leading-7.5">
+            Color
+          </span>
+          {/* The mockup's 6px gap; 18px on touch screens so the 44px areas do not overlap. */}
+          <div
+            ref={colorsRef}
+            role="group"
+            aria-labelledby={colorLabelId}
+            className="flex shrink-0 items-center gap-1.5 pointer-coarse:gap-4.5 lg:h-7.5"
+          >
+            {clusters.map((cluster) => (
+              <ColorDot
+                key={cluster.id}
+                name={cluster.name}
+                hex={cluster.hex}
+                selected={activeColorIds.includes(cluster.id)}
+                onClick={(event) => onDotClick(event, cluster.id)}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
       {/* The divider between colors and tags is drawn only where they share the row. */}
-      <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line lg:mt-0.75 lg:block" />
-      <div className="-mx-4 flex overflow-x-auto px-4 py-2 md:-mx-7 md:px-7 lg:contents">
-        <div
-          ref={tagsRef}
-          role="group"
-          aria-label="Tags"
-          className="flex shrink-0 gap-4 lg:flex-1 lg:flex-wrap lg:gap-y-2.5"
-        >
-          {query ? (
-            <Chip
-              pressed
-              aria-label={`Search “${query}”`}
-              onPressedChange={() => {
-                onClearQuery();
-                tagsRef.current?.querySelector<HTMLButtonElement>("button:not([aria-label])")?.focus();
-              }}
-            >
-              “{query}”
-            </Chip>
-          ) : null}
-          {tags.map((tag) => (
-            <Chip key={tag} pressed={activeTags.includes(tag)} onPressedChange={() => onToggleTag(tag)}>
-              {tag}
-            </Chip>
-          ))}
+      {hasColors && hasTags ? (
+        <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line lg:mt-0.75 lg:block" />
+      ) : null}
+      {hasTags ? (
+        <div className="-mx-4 flex overflow-x-auto px-4 py-2 md:-mx-7 md:px-7 lg:contents">
+          <div
+            ref={tagsRef}
+            role="group"
+            aria-label="Tags"
+            className="flex shrink-0 gap-4 lg:flex-1 lg:flex-wrap lg:gap-y-2.5"
+          >
+            {query ? (
+              <Chip
+                pressed
+                aria-label={`Search “${query}”`}
+                onPressedChange={() => {
+                  onClearQuery();
+                  tagsRef.current?.querySelector<HTMLButtonElement>("button:not([aria-label])")?.focus();
+                }}
+              >
+                “{query}”
+              </Chip>
+            ) : null}
+            {tags.map((tag) => (
+              <Chip key={tag} pressed={activeTags.includes(tag)} onPressedChange={() => onToggleTag(tag)}>
+                {tag}
+              </Chip>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="flex min-h-11 items-center gap-3 lg:ml-auto lg:min-h-7.5">
         <p className="text-13 whitespace-pre-wrap text-chalk">
@@ -127,7 +139,8 @@ export function SwatchFilters({
             type="button"
             onClick={() => {
               onClearAll();
-              colorsRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+              // The first filter left: a color dot, else a tag chip.
+              (colorsRef.current ?? tagsRef.current)?.querySelector<HTMLButtonElement>("button")?.focus();
             }}
             className="touch-target shrink-0 cursor-pointer text-13 text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-ink"
           >

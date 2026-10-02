@@ -15,13 +15,24 @@ file on the student's own machine, so every feature is built for real first:
 
 - `.data/notch.json` (gitignored) holds the core tables below (`profiles` to
   `calendar_entries`; the N1–N6 tables join in their milestones) as arrays of rows, keyed by
-  table name (`src/lib/store/tables.ts`). It starts from the mock data (`src/lib/store/seed.ts`) and
-  is rebuilt from it when `SEED_VERSION` changes; bump the version whenever the mock data
-  changes shape. `NOTCH_DATA_DIR` moves it.
+  table name (`src/lib/store/tables.ts`), with the seed version it was written at. It starts
+  from the mock data (`src/lib/store/seed.ts`). `NOTCH_DATA_DIR` moves it.
+- **Migrations: the student's rows are never wiped.** When the tables change shape (a new
+  column), `SEED_VERSION` goes up by one and `src/lib/store/migrations.ts` gets the step that
+  upgrades a store written at the version before (`MIGRATIONS[n]`, keyed by the version it
+  produces; give old rows the column's default, never drop or reset anything). On reading an
+  older file, `db.ts` applies the missing steps in order and writes the file once (reads that
+  arrive together share the one upgrade). A file written by newer code is read as is. Only a
+  file no step leads from is started again from the seed, after a copy is kept beside it as
+  `notch.v{version}.{time}.json` (logged as a warning). Content-only changes to the mock data
+  reach a store through the `/dev` reset, not a version bump. Versions so far: 1 (L0), 2 (M5:
+  `items.alt_text`).
 - Uploaded files go to `.data/uploads/{owner_id}/{item_id}.{ext}`, the same path an item's
   `storage_path` takes in the `items` bucket, and are served from
-  `/api/files/{owner_id}/{item_id}.{ext}` (`src/lib/files.ts`, `fileHref`). Images only:
-  JPEG, PNG, WebP, GIF and AVIF, up to 15 MB.
+  `/api/files/{owner_id}/{item_id}.{ext}` (`src/lib/files.ts`, `fileHref`). A picture added
+  to a saved link ("Add the picture") is `{item_id}-{attempt}.{ext}`, a name per attempt, so
+  two adds at once never share a file and the one that loses removes only its own. Images
+  only: JPEG, PNG, WebP, GIF and AVIF, up to 15 MB, checked by their bytes.
 - Reads go through `readTables()`; the data layers (`src/lib/data/`) build each page's view
   from the tables with pure functions, tested on the seed.
 - Every change is a pure function in `src/lib/store/edits.ts` that edits a copy of the tables,
@@ -101,14 +112,15 @@ reorder or add stages per project.
 | `id` | uuid PK | |
 | `owner_id` | uuid FK | |
 | `kind` | text | `image`, `link`, `note` (later: `swatch`, `voice`, `sketch`) |
-| `title` | text null | |
-| `note` | text null | |
+| `title` | text null | up to 200 characters; for a saved link, the page's title tidied (never its picture description) |
+| `note` | text null | up to 2000 characters, line breaks kept |
+| `alt_text` | text null | what the picture shows, in the student's words, up to 300 characters; images only. Written where the title is edited ("Edit details"). Public pages read a picture out by its `alt_text`, then its `title`; with neither it stays decorative. Never filled in from a page's tags (og:image:alt, a pin's title) |
 | `storage_path` | text null | for images |
-| `url` | text null | for links, and original source URL |
-| `source` | text | `upload`, `camera`, `share_sheet`, `instagram`, `pinterest`, `web` |
-| `source_label` | text null | e.g. "Fort Kochi", "Ajrakh board" |
-| `palette` | jsonb | 4–5 `{name, hex}` |
-| `tags` | text[] | palette names for now; AI tags later |
+| `url` | text null | for links, and the page a saved picture came from (a pin `/pin/{id}/`, a post `/p/{code}/`, a site's canonical page), tracking parameters removed |
+| `source` | text | `upload`, `camera`, `share_sheet`, `instagram`, `pinterest`, `web`. A saved link names the platform it resolves to (`pinterest`, `instagram`, `web`), pasted or shared; `share_sheet` is for pictures shared from the gallery |
+| `source_label` | text null | e.g. "Fort Kochi", "Ajrakh board"; for a saved link, the credit: the pinner, "@handle" or the site's name |
+| `palette` | jsonb | 1–5 `{name, hex}`, most used first (Palette naming below); `[]` for notes, links without a picture, and pictures whose colors have not been read yet |
+| `tags` | text[] | the palette names first, then the student's own ("Someday"); AI tags later. At most 20 of the student's own (`MAX_TAGS`), the palette's names on top, so naming the colors never drops a tag the student chose |
 | `width`, `height` | int | |
 | `canvas_x`, `canvas_y`, `canvas_rotation` | real null | Cutting table position |
 | `created_at` | timestamptz | |
@@ -333,7 +345,7 @@ and faster; decide when N4's migration is written.
 
 | Bucket | Access | Holds |
 |---|---|---|
-| `items` | private, owner only | Swatchbook uploads. Path `{owner_id}/{item_id}.{ext}` |
+| `items` | private, owner only | Swatchbook uploads. Path `{owner_id}/{item_id}.{ext}` (a picture added to a saved link: `{owner_id}/{item_id}-{attempt}.{ext}`) |
 | `portfolio` | public read | Images copied or referenced when a project is published |
 | `assets` | private, owner; public signed URLs when published | Motion ads, reels, PDFs |
 
@@ -368,12 +380,38 @@ Enable RLS on every table.
 
 ## Palette naming (`src/lib/palette.ts`)
 
-1. Extract swatches with `node-vibrant` (Vibrant, Muted, DarkVibrant, DarkMuted, LightMuted).
-2. Name each color by nearest match (CIEDE2000 distance) in a curated list of about 60
-   fashion and Indian textile color names, e.g. Madder red, Laterite, Indigo, Turmeric,
-   Kumkum, Raw khadi, Monsoon grey, Moss, Rust, Sand, Ivory, Charcoal, Temple ochre,
-   Faded denim.
-3. Store `{name, hex}`. Names also become the item's first tags.
+1. **Read in the browser, before saving** (`readImage` in `src/lib/image-prep.ts`): decode the
+   picture, draw a copy at most 128 px on its longest side, and quantize its pixels with
+   node-vibrant's MMCQ (`src/lib/palette-extract.ts`: `node-vibrant/browser` over a pixel
+   ImageClass, so it needs no DOM). Use every quantized color with its population, not the
+   Vibrant/Muted role swatches, which can be made up (population 0) and miss a picture's main
+   colors. The read gives up after 1.5 s and the save goes ahead without a palette.
+2. **Name each color** by its nearest match (CIEDE2000, `ciede2000` in `src/lib/color.ts`) in
+   a curated list of 66 fashion and Indian textile names (`PALETTE_NAMES`), e.g. Madder red,
+   Laterite, Indigo, Turmeric, Kumkum, Raw khadi, Monsoon grey, Moss, Rust, Sand, Ivory,
+   Charcoal, Temple ochre, Faded denim. Every name the mock data uses keeps its hex; other
+   names are at least 7.5 apart. Settle a name before it ships: renaming leaves the old name
+   in stored palettes and tags.
+3. **Choose 1–5** (`namePalette`): colors with the same name form one group (populations add
+   up; the group keeps the hex of its most used member, the picture's own color, not the
+   list's). Take groups most used first while they cover at least 2% of the picture,
+   skipping one closer than 6 to a chosen color and a fourth neutral (C\*ab under 12); with
+   room left, chromatic groups down to 0.5% (a red thread on khadi). Most used first, so
+   `palette[0]` is the tile and loading color. Never invents a color; `[]` when nothing was
+   read.
+4. **Store `{name, hex}`.** The browser sends hexes only (repeated `palette` form fields,
+   `appendImageFacts`); the server names them again (`paletteFromHexes`) and never trusts a
+   name from the browser. The names become the item's first tags (`withPaletteTags`).
+5. **Pictures saved without one** (shares, saved links, reads that timed out) are filled in
+   by the browser: the Swatchbook (and the share page) reads them in order until 8 give
+   colors or 16 have been tried (`readPalettes`, same-origin `/api/files` or object URLs
+   only, so the canvas is never tainted) and saves them with one `saveItemPalettes` call,
+   which only fills empty palettes and also corrects the picture's size. A picture that
+   gives no colors (missing, undecodable, blank) is skipped for the rest of the browser
+   session (sessionStorage), so it never holds back the others.
+6. **The Swatchbook works by name**: the color filter row counts palette entries by name
+   (each dot drawn in its name's reference hex) and groups them by CIE76 distance; "Looks
+   similar" ranks pictures by shared names (`src/lib/swatchbook.ts`).
 
 ## Insight rules for Front Row (v1, rule based)
 

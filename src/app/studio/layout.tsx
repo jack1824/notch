@@ -10,6 +10,7 @@ import { StudioDnd } from "@/components/studio/StudioDnd";
 import { StudioUIProvider } from "@/components/studio/StudioUI";
 import { ToastProvider } from "@/components/ui/Toast";
 import { getStudioShell } from "@/lib/data/studio";
+import { MANIFEST_HREF } from "@/lib/pwa";
 
 // The Studio shell (docs/SCREENS.md §3, StudioNav.dc.html): the 248px sidebar and the page
 // from lg up; below lg a top bar, the page and a bottom tab bar. On every page: the floating
@@ -23,12 +24,17 @@ import { getStudioShell } from "@/lib/data/studio";
 // Below lg, <main> is padded at the bottom so the tab bar and the capture button above it
 // never cover the end of a page. Login protection arrives in M4 through src/proxy.ts; until
 // then the Studio runs open, as the development persona chosen on /dev, on the local store.
+//
+// The Studio links the web app manifest (src/lib/pwa.ts), so Chrome offers to install Notch
+// where students work, and the installed app shows in Android's share sheet. Public pages
+// never link it.
 
 export const metadata: Metadata = {
   title: {
     default: "Studio",
     template: "%s | Notch Studio",
   },
+  manifest: MANIFEST_HREF,
 };
 
 export default async function StudioLayout({ children }: LayoutProps<"/studio">) {

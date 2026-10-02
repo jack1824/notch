@@ -1,4 +1,5 @@
 import type { SwatchItemView } from "@/lib/data/studio";
+import { STUDIO_TIME_ZONE } from "@/lib/dates";
 import { deltaE, tableCardSize, type ColorCluster } from "@/lib/swatchbook";
 import type { Hex } from "@/lib/types";
 
@@ -21,13 +22,29 @@ export interface BookItem extends Omit<SwatchItemView, "color"> {
 }
 
 export function toBookItem(item: SwatchItemView): BookItem {
-  return { ...item };
+  return { ...item, ...roomForCaption(item) };
 }
 
 /** The card's name: its title, or the provenance caption when it has none. */
 export function itemLabel(item: Pick<BookItem, "kind" | "title" | "caption" | "note">): string {
   if (item.kind === "note") return item.note ?? "Note";
   return item.title ?? item.caption;
+}
+
+/** The detail panel and sheet title: the item title or caption; a note is "Note". */
+export function detailTitle(item: Pick<BookItem, "kind" | "title" | "caption">): string {
+  return item.kind === "note" ? "Note" : (item.title ?? item.caption);
+}
+
+/** The line under the title: where it came from; for a note, the day it was written. */
+export function detailSource(item: Pick<BookItem, "kind" | "savedFrom" | "created_at">): string {
+  if (item.kind !== "note") return item.savedFrom;
+  const day = new Date(item.created_at).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: STUDIO_TIME_ZONE,
+  });
+  return `Written on ${day}`;
 }
 
 /**
@@ -40,20 +57,66 @@ export function autoTags(item: Pick<BookItem, "tags" | "palette">): string[] {
 }
 
 /**
- * The ?q search: every word must appear in the title, caption, note, tags or palette names.
- * Case does not matter.
+ * The ?q search: every word must appear in the title, caption, note, description of the
+ * picture, site, tags or palette names. Case does not matter.
  */
 export function matchesQuery(
-  item: Pick<BookItem, "title" | "caption" | "note" | "tags" | "palette">,
+  item: Pick<BookItem, "title" | "caption" | "note" | "tags" | "palette"> &
+    Partial<Pick<BookItem, "altText" | "site">>,
   query: string,
 ): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const text = [item.title, item.caption, item.note, ...item.tags, ...item.palette.map((color) => color.name)]
+  const text = [
+    item.title,
+    item.caption,
+    item.note,
+    item.altText,
+    item.site,
+    ...item.tags,
+    ...item.palette.map((color) => color.name),
+  ]
     .filter(Boolean)
     .join("\n")
     .toLowerCase();
   return words.every((word) => text.includes(word));
+}
+
+/**
+ * The chosen color filters as the refreshed data groups them. Each follows its group: the
+ * one with its id, else the one that now holds its name (a save can put another name at the
+ * head of the same group, which gives the group another id), else the one sharing most of its
+ * names. A color the data no longer has is kept as it was, so the filter never changes under
+ * the student. A group reached twice counts once.
+ */
+export function keepChosenColors(
+  chosen: readonly ColorCluster[],
+  clusters: readonly ColorCluster[],
+): ColorCluster[] {
+  const kept: ColorCluster[] = [];
+  for (const color of chosen) {
+    const now =
+      clusters.find((cluster) => cluster.id === color.id) ??
+      clusters.find((cluster) => cluster.names.includes(color.name)) ??
+      mostShared(color, clusters) ??
+      color;
+    if (!kept.some((other) => other.id === now.id)) kept.push(now);
+  }
+  return kept;
+}
+
+/** The cluster sharing most color names with `color`, or null when none shares any. */
+function mostShared(color: ColorCluster, clusters: readonly ColorCluster[]): ColorCluster | null {
+  let best: ColorCluster | null = null;
+  let most = 0;
+  for (const cluster of clusters) {
+    const shared = cluster.names.filter((name) => color.names.includes(name)).length;
+    if (shared > most) {
+      best = cluster;
+      most = shared;
+    }
+  }
+  return best;
 }
 
 /**
@@ -183,6 +246,28 @@ export const SOMEDAY_TAG = "Someday";
 const UNKNOWN_SIZE = { width: 1600, height: 2000 };
 
 /**
+ * The narrowest image block on the table. At a sixth of its size a small picture (an icon, a
+ * thumbnail, a crop) would make a card too narrow for its caption: "Website, example.org"
+ * would break every few letters.
+ */
+const MIN_TABLE_WIDTH = 120;
+/** The tallest image block on the table (TABLE_MAX in src/lib/swatchbook.ts). */
+const MAX_TABLE_HEIGHT = 340;
+
+/**
+ * A card's image block widened to MIN_TABLE_WIDTH, keeping the picture's proportions up to
+ * the tallest block (a very tall sliver is cropped to fit, as the block covers).
+ */
+export function roomForCaption({ tableWidth, tableHeight }: { tableWidth: number; tableHeight: number }): {
+  tableWidth: number;
+  tableHeight: number;
+} {
+  if (tableWidth <= 0 || tableWidth >= MIN_TABLE_WIDTH) return { tableWidth, tableHeight };
+  const grow = MIN_TABLE_WIDTH / tableWidth;
+  return { tableWidth: MIN_TABLE_WIDTH, tableHeight: Math.min(MAX_TABLE_HEIGHT, Math.round(tableHeight * grow)) };
+}
+
+/**
  * The card's image block on the cutting table for an image of this pixel size, as the saved
  * item will have it, so a dropped picture keeps its size when the saved one replaces it.
  */
@@ -191,5 +276,5 @@ export function tableSize(width: number | undefined, height: number | undefined)
   tableHeight: number;
 } {
   const known = width && height ? { width, height } : UNKNOWN_SIZE;
-  return tableCardSize(known.width, known.height);
+  return roomForCaption(tableCardSize(known.width, known.height));
 }

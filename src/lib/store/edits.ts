@@ -1,4 +1,6 @@
 import { templateFor, templateStageOf } from "../disciplines";
+import { MAX_PALETTE, withPaletteTags } from "../palette";
+import { MAX_TEXT } from "../saving";
 import type {
   BomLine,
   ChecklistItem,
@@ -8,6 +10,7 @@ import type {
   ItemKind,
   ItemSource,
   Measurement,
+  PaletteColor,
   Profile,
   Project,
   ProjectStage,
@@ -323,10 +326,14 @@ export interface NewItemInput {
   kind: ItemKind;
   title?: string | null;
   note?: string | null;
+  /** Images only: what the picture shows, in the student's words. Never a scraped page title. */
+  alt_text?: string | null;
   storage_path?: string | null;
   url?: string | null;
   source: ItemSource;
   source_label?: string | null;
+  /** Images only: the named palette (paletteFromHexes on what the browser read). Its names become the first tags. */
+  palette?: PaletteColor[];
   tags?: string[];
   width?: number;
   height?: number;
@@ -334,32 +341,73 @@ export interface NewItemInput {
   canvas?: { x: number; y: number; rotation: number } | null;
 }
 
+/** Text on one line: spaces collapsed, ends trimmed, at most `max` characters; empty is null. */
 const short = (value: string | null | undefined, max: number) => {
-  const text = value?.trim();
-  return text ? text.slice(0, max) : null;
+  const text = value?.replace(/\s+/g, " ").trim();
+  return text ? text.slice(0, max).trim() : null;
+};
+
+/** A note: line breaks kept (as \n), ends trimmed, at most `max` characters; empty is null. */
+const paragraph = (value: string | null | undefined, max: number) => {
+  const text = value?.replace(/\r\n?/g, "\n").trim();
+  return text ? text.slice(0, max).trim() : null;
 };
 
 /** Pixel sizes within reason, so a bad value cannot make a card the size of a city. */
 const pixels = (value: number | undefined, fallback: number) =>
   value && Number.isFinite(value) && value > 0 ? Math.min(Math.round(value), 12000) : fallback;
 
-/** A new Swatchbook item: a capture, an image dropped on the page or uploaded to a stage. */
+/**
+ * An item keeps at most this many of the student's own tags. Its palette's names (at most
+ * MAX_PALETTE) come on top, so naming its colors never pushes out a tag the student chose.
+ */
+export const MAX_TAGS = 20;
+
+/** The student's own tags: every tag that is not one of the palette's names. */
+function ownTags(tags: readonly string[], palette: readonly PaletteColor[]): string[] {
+  const names = new Set(palette.map((color) => color.name));
+  return tags.filter((tag) => !names.has(tag));
+}
+
+/**
+ * A palette as stored: valid hexes in capitals, names trimmed, each name and hex once, at
+ * most five (MAX_PALETTE). Names come from paletteFromHexes on the server, never the browser.
+ */
+export function cleanPalette(palette: readonly PaletteColor[] | undefined): PaletteColor[] {
+  const clean: PaletteColor[] = [];
+  for (const color of palette ?? []) {
+    const name = color.name.replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name || !HEX.test(color.hex)) continue;
+    const hex = color.hex.toUpperCase();
+    if (clean.some((kept) => kept.name === name || kept.hex === hex)) continue;
+    clean.push({ name, hex });
+    if (clean.length === MAX_PALETTE) break;
+  }
+  return clean;
+}
+
+/** A new Swatchbook item: a capture, an image dropped on the page or uploaded to a stage, a saved link. */
 export function addItem(t: Tables, owner: Profile, input: NewItemInput, ctx: EditContext): Item {
+  const image = input.kind === "image";
+  const palette = image ? cleanPalette(input.palette) : [];
+  const cleaned = (input.tags ?? []).map((tag) => tag.replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean);
+  const tags = ownTags([...new Set(cleaned)], palette).slice(0, MAX_TAGS);
   const item: Item = {
     id: input.id ?? ctx.newId(),
     owner_id: owner.id,
     kind: input.kind,
-    title: short(input.title, 200),
-    note: short(input.note, 2000),
+    title: short(input.title, MAX_TEXT.title),
+    note: paragraph(input.note, MAX_TEXT.note),
+    alt_text: image ? short(input.alt_text, MAX_TEXT.alt) : null,
     storage_path: input.storage_path ?? null,
-    url: short(input.url, 2000),
+    url: short(input.url, MAX_TEXT.link),
     source: input.source,
     source_label: short(input.source_label, 120),
-    // No palette until extraction arrives (M5).
-    palette: [],
-    tags: [...new Set((input.tags ?? []).map((tag) => tag.trim()).filter(Boolean))].slice(0, 20),
-    width: pixels(input.width, input.kind === "image" ? 1600 : 1080),
-    height: pixels(input.height, input.kind === "image" ? 2000 : 720),
+    palette,
+    // The palette's names first (DATA_MODEL), then the student's own ("Someday").
+    tags: withPaletteTags(tags, palette),
+    width: pixels(input.width, image ? 1600 : 1080),
+    height: pixels(input.height, image ? 2000 : 720),
     canvas_x: null,
     canvas_y: null,
     canvas_rotation: null,
@@ -368,6 +416,87 @@ export function addItem(t: Tables, owner: Profile, input: NewItemInput, ctx: Edi
   if (t.items.some((existing) => existing.id === item.id)) throw new EditError("That item exists already.");
   if (input.canvas) Object.assign(item, tablePlace(input.canvas, 0));
   t.items.push(item);
+  return item;
+}
+
+/** What "Edit details" changes. A field left out stays as it is; "" or null clears it. */
+export interface ItemDetails {
+  title?: string | null;
+  /** Images only; ignored for links and notes. */
+  alt_text?: string | null;
+  note?: string | null;
+}
+
+/**
+ * An item's title, description (alt_text) and note, from the Swatchbook's "Edit details" and
+ * the share page's note. A note item's text is the item, so it cannot be cleared.
+ */
+export function editItemDetails(t: Tables, owner: Profile, itemId: UUID, details: ItemDetails): Item {
+  const item = ownItem(t, owner, itemId);
+  if (details.note !== undefined) {
+    const note = paragraph(details.note, MAX_TEXT.note);
+    if (item.kind === "note" && !note) throw new EditError("Write the note first.");
+    item.note = note;
+  }
+  if (details.title !== undefined) item.title = short(details.title, MAX_TEXT.title);
+  if (details.alt_text !== undefined && item.kind === "image") item.alt_text = short(details.alt_text, MAX_TEXT.alt);
+  return item;
+}
+
+/**
+ * Fills in the palette of a picture saved without one (a share, a saved link, a read that
+ * timed out): the names go first in its tags, and `size`, the picture's size as the browser
+ * shows it, replaces the size guessed when it was saved. Returns false, without a change,
+ * for a picture that has a palette already, a note or link, another student's item or an
+ * unknown id, so one stale entry never fails the rest of a batch.
+ */
+export function setItemPalette(
+  t: Tables,
+  owner: Profile,
+  itemId: UUID,
+  palette: readonly PaletteColor[],
+  size?: { width?: number; height?: number },
+): boolean {
+  const item = t.items.find((candidate) => candidate.id === itemId && candidate.owner_id === owner.id);
+  const clean = cleanPalette(palette);
+  if (!item || item.kind !== "image" || item.palette.length > 0 || clean.length === 0) return false;
+  item.palette = clean;
+  item.tags = withPaletteTags(item.tags, clean);
+  if (size?.width && size.height) {
+    item.width = pixels(size.width, item.width);
+    item.height = pixels(size.height, item.height);
+  }
+  return true;
+}
+
+/** The student's link item that a picture can be added to; throws for anything else. */
+export function attachableItem(t: Tables, owner: Profile, itemId: UUID): Item {
+  const item = ownItem(t, owner, itemId);
+  if (item.kind !== "link") throw new EditError("That item has its picture already.");
+  return item;
+}
+
+export interface AttachedImage {
+  storage_path: string;
+  width?: number;
+  height?: number;
+  palette?: PaletteColor[];
+}
+
+/**
+ * "Add the picture": a link saved without its picture (the site refused, the post was
+ * private) becomes a picture. It keeps its address, source, credit and title, so the credit
+ * stays with the picture.
+ */
+export function attachImage(t: Tables, owner: Profile, itemId: UUID, image: AttachedImage): Item {
+  const item = attachableItem(t, owner, itemId);
+  const palette = cleanPalette(image.palette);
+  item.kind = "image";
+  item.storage_path = image.storage_path;
+  item.width = pixels(image.width, 1600);
+  item.height = pixels(image.height, 2000);
+  item.palette = palette;
+  item.tags = withPaletteTags(item.tags, palette);
   return item;
 }
 
@@ -403,13 +532,14 @@ function tablePlace(
 
 /**
  * Tags an item ("Someday", until Someday has its own page). Returns false when it had the
- * tag already.
+ * tag already. An item keeps MAX_TAGS of the student's own tags.
  */
 export function tagItem(t: Tables, owner: Profile, itemId: UUID, tag: string): boolean {
   const item = ownItem(t, owner, itemId);
   const text = tag.trim().slice(0, 40);
   if (!text) throw new EditError("Give the tag a name.");
   if (item.tags.includes(text)) return false;
+  if (ownTags(item.tags, item.palette).length >= MAX_TAGS) throw new EditError(`An item keeps ${MAX_TAGS} tags at most.`);
   item.tags = [...item.tags, text];
   return true;
 }

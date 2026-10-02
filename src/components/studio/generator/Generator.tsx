@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chooseTemplate, publishProject } from "@/app/studio/actions";
+import { exportProjectPdf } from "@/components/studio/pdf/exportPdf";
+import { PdfExportButton } from "@/components/studio/pdf/PdfExportButton";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
@@ -111,13 +113,6 @@ export function Generator({ view, initialTemplate, className }: GeneratorProps) 
     supporting.push({ key: `palette-${color.hex}`, color: color.hex, src: null });
   }
 
-  function exportPdf() {
-    toast({
-      title: "PDF export is coming soon",
-      description: "It will lay out one page per chapter, A4 landscape, in the template you choose.",
-    });
-  }
-
   async function publish() {
     if (publishing) return;
     setPublishing(true);
@@ -140,9 +135,13 @@ export function Generator({ view, initialTemplate, className }: GeneratorProps) 
     <div className={cx(templateFontVariables, "flex flex-col lg:h-dvh", className)}>
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-5 sm:px-5 lg:flex-nowrap lg:px-7 lg:py-5.5">
         <h1 className="basis-full font-serif text-40 leading-none lg:flex-1 lg:basis-auto">Portfolio generator</h1>
-        <Button variant="outline" size="md" onClick={exportPdf}>
-          Export PDF
-        </Button>
+        {/* The PDF follows the template on screen, saved or not (src/components/studio/pdf). */}
+        <PdfExportButton
+          label="Export PDF"
+          variant="outline"
+          size="md"
+          make={() => exportProjectPdf(projectId, templateId)}
+        />
         <Button variant="primary" size="md" aria-disabled={publishing || undefined} onClick={publish}>
           {publishing ? "Publishing" : "Publish web portfolio"}
         </Button>

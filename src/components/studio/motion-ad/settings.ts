@@ -1,9 +1,9 @@
 import type { MotionLength } from "@/components/motion/MotionPreview";
-import type { AdFormat, CameraMove } from "@/lib/types";
+import type { AdFormat, AssetSettings, CameraMove } from "@/lib/types";
 
-// The motion ad's settings (docs/SCREENS.md §9, MotionAd.dc.html:60-92), shaped like
-// AssetSettings in src/lib/types.ts so a render can store them later. Kept in the tool's
-// state; every change shows in the preview at once.
+// The motion ad's settings (docs/SCREENS.md §9, MotionAd.dc.html:60-92), kept in the tool's
+// state; every change shows in the preview at once. A rendered video is saved with them as
+// its AssetSettings (src/lib/types.ts), so it could be rendered again.
 
 export interface AdSettingsState {
   move: CameraMove;
@@ -37,15 +37,19 @@ export const FORMAT_OPTIONS: readonly { value: AdFormat; label: string }[] = [
   { value: "square", label: "Square" },
 ];
 
-/** What a format is called in a sentence: "a 10 s reel", "a 10 s square video". */
-const FORMAT_NOUN: Record<AdFormat, string> = { reel: "reel", story: "story", square: "square video" };
-
 /** The part of a project title before its first comma ("Monsoon"). */
 export function shortTitle(title: string): string {
   return title.split(",")[0].trim();
 }
 
-/** The "Render video" toast's sentence: what the render will make and where it goes. */
-export function renderDescription(settings: AdSettingsState, projectTitle: string): string {
-  return `It will record this preview as a ${settings.length} s ${FORMAT_NOUN[settings.format]} and save it to ${shortTitle(projectTitle)}.`;
+/** The settings as a generated asset stores them. */
+export function assetSettingsOf(settings: AdSettingsState): Required<AssetSettings> {
+  return {
+    camera: settings.move,
+    depth_strength: Math.round(settings.depth),
+    text: settings.text.trim(),
+    length_s: settings.length,
+    format: settings.format,
+    credit: settings.credit,
+  };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
+import { Link2 } from "lucide-react";
 import { useCallback, type CSSProperties, type KeyboardEvent } from "react";
 import { itemDragData } from "@/components/studio/StudioDnd";
 import { GarmentFlat } from "@/components/ui/GarmentPlaceholder";
@@ -19,9 +20,20 @@ import { itemLabel, type BookItem } from "./model";
 // uploading moves on the table but carries no drag data, so the sidebar offers it no
 // projects until it has a saved id.
 
-/** Drawn inside the image block of a card without a picture: a sketch scan's outline. */
+/**
+ * Drawn inside the image block of a card without a picture: a sketch scan's outline, or a
+ * link's site (a link saved without its picture).
+ */
 export function CardContent({ item }: { item: BookItem }) {
   if (item.imageSrc) return null;
+  if (item.kind === "link") {
+    return (
+      <span className="flex min-w-0 flex-col items-center gap-1.5 px-3 text-center text-ink-2">
+        <Link2 size={18} strokeWidth={1.75} aria-hidden />
+        {item.site ? <span className="text-12 wrap-anywhere">{item.site}</span> : null}
+      </span>
+    );
+  }
   if (!item.sketch) return null;
   return (
     <GarmentFlat
@@ -105,7 +117,7 @@ export function SwatchItemCard({
       title={item.title ?? undefined}
       caption={item.caption}
       color={item.color ?? undefined}
-      image={item.imageSrc ? { src: item.imageSrc, alt: label } : undefined}
+      image={item.imageSrc ? { src: item.imageSrc, alt: item.altText ?? label } : undefined}
       imageWidth={item.tableWidth}
       imageHeight={item.tableHeight}
     >

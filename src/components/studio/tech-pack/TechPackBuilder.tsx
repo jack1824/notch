@@ -5,6 +5,8 @@ import { CircleAlert } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveTechPack } from "@/app/studio/actions";
+import { exportTechPackPdf } from "@/components/studio/pdf/exportPdf";
+import { PdfExportButton } from "@/components/studio/pdf/PdfExportButton";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
@@ -22,7 +24,8 @@ import { TabComingSoon } from "./TabComingSoon";
 import { TechPackEmpty } from "./TechPackEmpty";
 
 // The tech pack builder (docs/SCREENS.md §10, TechPack.dc.html): the project and the look
-// name, the two outputs (coming soon), the section tabs, and the first tab's flats canvas
+// name, the two outputs (sharing with a factory is coming soon; "Export tech pack PDF" makes
+// the PDF in the browser, src/components/studio/pdf), the section tabs, and the first tab's flats canvas
 // beside the measurement chart and the bill of materials. The pack is edited in place and
 // autosaves to the store (saveTechPack in src/app/studio/actions.ts) once edits pause:
 // "Saving" until the store has it, then "Saved"; "Not saved" with a toast when a save fails,
@@ -155,8 +158,11 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
     });
   }
 
+  /** The PDF is drawn from the pack on screen, newer than the saved one while edits wait. */
   function exportPdf() {
-    toast({ title: "PDF export is coming soon", description: "It will make an A4 tech pack with every section." });
+    const current = packRef.current;
+    if (!current) return Promise.reject(new Error("No tech pack to export"));
+    return exportTechPackPdf(project.id, current);
   }
 
   return (
@@ -204,9 +210,7 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
               <Button variant="outline" size="md" onClick={share}>
                 Share with a factory
               </Button>
-              <Button variant="primary" size="md" onClick={exportPdf}>
-                Export tech pack PDF
-              </Button>
+              <PdfExportButton label="Export tech pack PDF" variant="primary" size="md" make={exportPdf} />
             </div>
           </>
         ) : null}

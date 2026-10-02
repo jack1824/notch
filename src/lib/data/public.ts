@@ -1,4 +1,5 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
+import { sourceCaption } from "../captions";
 import { disciplineLabel, templateStageOf } from "../disciplines";
 import { fileHref } from "../files";
 import { ID, PLACEHOLDER_GARMENT, SHOWCASE_ID } from "../mock";
@@ -22,8 +23,22 @@ export interface PictureView {
   garment: Garment | null;
   /** Alt text when the picture says something; null when it is decorative. */
   alt: string | null;
+  /**
+   * Where a picture saved from someone else came from (Pinterest, Instagram, a website): the
+   * credit's words ("Pinterest, Ajrakh board") and the page to link, when there is one. null
+   * for the student's own pictures (uploads, camera, gallery shares). Data only for now: no
+   * page shows credits until their placement is approved. Always set by this module's
+   * builders; optional so a picture built elsewhere (the PDF's cover) need not carry one.
+   */
+  credit?: PictureCredit | null;
   width: number;
   height: number;
+}
+
+export interface PictureCredit {
+  label: string;
+  /** The page it was saved from (http or https only), or null. */
+  href: string | null;
 }
 
 export interface ProjectCardView {
@@ -86,6 +101,34 @@ function itemById(t: Tables, id: UUID | null): Item | null {
   return (id && t.items.find((item) => item.id === id)) || null;
 }
 
+/** The page an item was saved from, when it is a web address. */
+function webHref(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The credit for a picture saved from someone else: one from Pinterest, Instagram or a
+ * website, or shared to Notch with the page it came from. "Saved from", not "by": a pinner
+ * is often not the maker. null for the student's own pictures.
+ */
+export function creditOf(item: Pick<Item, "source" | "source_label" | "url">): PictureCredit | null {
+  const href = webHref(item.url);
+  const fromOthers = item.source === "pinterest" || item.source === "instagram" || item.source === "web";
+  if (!fromOthers && !(item.source === "share_sheet" && href)) return null;
+  return { label: sourceCaption(item), href };
+}
+
+/** A picture's name for screen readers: the student's description, then its title; null when decorative. */
+export function publicAltOf(item: Pick<Item, "alt_text" | "title">): string | null {
+  return item.alt_text?.trim() || item.title?.trim() || null;
+}
+
 function pictureOf(item: Item, garment: Garment | null, alt: string | null): PictureView {
   return {
     id: item.id,
@@ -93,6 +136,7 @@ function pictureOf(item: Item, garment: Garment | null, alt: string | null): Pic
     color: item.palette[0]?.hex ?? "#E6E8E1",
     garment,
     alt,
+    credit: creditOf(item),
     width: item.width,
     height: item.height,
   };
@@ -108,7 +152,7 @@ function heroOf(t: Tables, project: Project): PictureView {
   const garment = PLACEHOLDER_GARMENT[project.id] ?? null;
   const item = itemById(t, project.hero_item_id);
   if (item) return pictureOf(item, garment, null);
-  return { id: project.id, src: null, color: project.color, garment, alt: null, width: 1600, height: 2000 };
+  return { id: project.id, src: null, color: project.color, garment, alt: null, credit: null, width: 1600, height: 2000 };
 }
 
 function cardOf(t: Tables, project: Project, owner: Profile): ProjectCardView {
@@ -176,9 +220,9 @@ export function chaptersOf(t: Tables, project: Project): ChapterView[] {
       .filter((item): item is Item => item !== null && item.kind === "image")
       .map((item) =>
         // The final look is the hero: it keeps the garment flat that stands in for the photo.
-        // A picture is named by its item's title; an untitled one stays decorative until
-        // items get their own alt text (docs/BUILD_PLAN.md, M5).
-        pictureOf(item, key === "final" ? heroGarment : null, item.title),
+        // A picture is named by the student's description of it, then its title; one with
+        // neither stays decorative (docs/BUILD_PLAN.md, M5).
+        pictureOf(item, key === "final" ? heroGarment : null, publicAltOf(item)),
       );
     const techPack = template?.tools.includes("tech_pack") ? techPackExcerptOf(t, project) : null;
     const palette = template?.showsPalette && pictures.length > 0 ? project.palette : null;

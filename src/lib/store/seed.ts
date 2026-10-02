@@ -2,10 +2,14 @@ import { studioMock, items, profiles, projectItems, projects, projectStages, tec
 import type { Tables } from "./tables";
 
 // The store's first contents: the mock data the screens were built on (src/lib/mock). Bump
-// SEED_VERSION whenever the seed's shape or content changes; a store built from an older
-// version is then rebuilt from this one (the prototype has no migrations until Supabase).
+// SEED_VERSION whenever the tables' shape changes, and add the step that upgrades a store
+// written at the version before (./migrations.ts): db.ts upgrades an older store in place
+// and keeps the student's rows. Content-only changes to the mock data reach a store only
+// through the /dev reset.
+//
+// 2 (M5): items.alt_text.
 
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 
 export function buildSeed(): Tables {
   return structuredClone({

@@ -1,14 +1,18 @@
 import "server-only";
 
-import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { upgradeTables } from "./migrations";
 import { buildSeed, SEED_VERSION } from "./seed";
 import type { Tables } from "./tables";
 
 // The local store: the prototype's backend until Supabase (docs/BUILD_PLAN.md, L0). Every
 // table lives in one JSON file, .data/notch.json, and uploaded files in .data/uploads. Both
 // are gitignored and belong to whoever runs the app on their own machine. The file starts
-// from a seed (the mock data) and is rebuilt from it when the seed's version changes.
+// from a seed (the mock data). When the code moves to a newer seed version, a file written
+// by older code is upgraded in place by the steps in ./migrations.ts, so the student's rows
+// survive; only a file no step leads from is started again from the seed, and a copy of it
+// is kept beside it first.
 //
 // Reads are cached by the file's modification time. Writes are serialized through a queue,
 // applied to a fresh copy and written atomically (a temporary file renamed into place), so
@@ -16,7 +20,9 @@ import type { Tables } from "./tables";
 
 // NOTCH_DATA_DIR moves the store (the tests use a temporary folder).
 // Absolute, so uploadPath's check that a file is inside the uploads folder holds.
-const ROOT = path.resolve(process.env.NOTCH_DATA_DIR ?? ".data");
+const ROOT = process.env.NOTCH_DATA_DIR
+  ? path.resolve(process.env.NOTCH_DATA_DIR)
+  : path.join(process.cwd(), ".data");
 const FILE = path.join(ROOT, "notch.json");
 const UPLOADS = path.join(ROOT, "uploads");
 
@@ -58,6 +64,35 @@ function reseed(): Promise<StoreFile> {
   return seeding;
 }
 
+let upgrading: Promise<StoreFile> | null = null;
+
+/**
+ * Brings a file written by older code up to SEED_VERSION and writes it back, once however
+ * many requests read it at the same time (they all wait for the one upgrade, so no write
+ * lands on the old file). Without a step to upgrade it, a copy of the file is kept as
+ * notch.v{version}.{time}.json and the store starts again from the seed.
+ */
+function upgrade(data: StoreFile): Promise<StoreFile> {
+  upgrading ??= (async () => {
+    const result = upgradeTables(data.tables, data.version, SEED_VERSION);
+    if (result.status === "missing") {
+      const copy = path.join(ROOT, `notch.v${Number.isInteger(data.version) ? data.version : 0}.${Date.now()}.json`);
+      await copyFile(FILE, copy);
+      console.warn(
+        `The local store is at version ${data.version} and no migration leads to version ${result.step}. ` +
+          `Started again from the seed; the old store is kept at ${copy}.`,
+      );
+      return reseed();
+    }
+    const upgraded: StoreFile = { version: SEED_VERSION, tables: data.tables };
+    await writeFileAtomic(upgraded);
+    return upgraded;
+  })().finally(() => {
+    upgrading = null;
+  });
+  return upgrading;
+}
+
 async function load(): Promise<StoreFile> {
   let mtimeMs: number;
   try {
@@ -65,14 +100,10 @@ async function load(): Promise<StoreFile> {
   } catch {
     return reseed();
   }
-  if (cache && cache.mtimeMs === mtimeMs && cache.data.version === SEED_VERSION) {
-    return cache.data;
-  }
+  if (cache && cache.mtimeMs === mtimeMs) return cache.data;
   const data = JSON.parse(await readFile(FILE, "utf8")) as StoreFile;
-  if (data.version !== SEED_VERSION) {
-    // The seed changed shape (a new column, a new table): start again from it.
-    return reseed();
-  }
+  // Older: upgrade it. Newer (written by newer code): read it as is.
+  if (!(data.version >= SEED_VERSION)) return upgrade(data);
   cache = { mtimeMs, data };
   return data;
 }

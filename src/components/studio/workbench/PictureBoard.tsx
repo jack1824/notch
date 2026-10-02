@@ -35,6 +35,7 @@ export interface UploadedPicture {
 export interface PictureBoardProps {
   pictures: StudioPictureView[];
   uploads: UploadedPicture[];
+  /** Every file the student chose, unfiltered: the handler refuses the ones the store would. */
   onUpload: (files: File[]) => void;
   /** The mood board's palette, or null on other stages. */
   palette: PaletteColor[] | null;
@@ -84,7 +85,9 @@ export function PictureBoard({
         aria-hidden="true"
         className="sr-only"
         onChange={(event) => {
-          const files = Array.from(event.target.files ?? []).filter((file) => file.type.startsWith("image/"));
+          // Every chosen file goes on: one the store would refuse (the picker's "All files"
+          // lets a PDF through) gets a toast that names it from onUpload, never silence.
+          const files = Array.from(event.target.files ?? []);
           if (files.length > 0) onUpload(files);
         }}
       />
@@ -100,10 +103,18 @@ export function PictureBoard({
           <ul className="grid grid-cols-3 gap-2.5">
             {pictures.map((picture, index) => (
               <li key={picture.id} className="flex min-w-0 flex-col gap-1.5">
-                {/* The caption names the picture, so the tile itself is decorative. */}
+                {/* The caption names the picture. A stored photo the student described says
+                    what it shows as well; otherwise the tile is decorative. */}
                 {picture.src ? (
                   <span className="relative block aspect-[4/5] w-full overflow-hidden bg-paper-2">
-                    <Image src={picture.src} alt="" fill unoptimized sizes="200px" className="object-cover" />
+                    <Image
+                      src={picture.src}
+                      alt={tileAlt(picture)}
+                      fill
+                      unoptimized
+                      sizes="200px"
+                      className="object-cover"
+                    />
                   </span>
                 ) : picture.garment ? (
                   <GarmentPlaceholder
@@ -166,6 +177,15 @@ export function PictureBoard({
       ) : null}
     </div>
   );
+}
+
+/**
+ * A stored tile's alt: the student's description (StudioPictureView.alt) when it says more
+ * than the caption under the tile; "" when the caption already says it (a title, no
+ * description) or there is nothing to say, so nothing is read twice.
+ */
+function tileAlt(picture: StudioPictureView): string {
+  return picture.alt && picture.alt !== picture.label.trim() ? picture.alt : "";
 }
 
 function Caption({ label, hero }: { label: string; hero: boolean }) {

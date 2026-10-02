@@ -1,26 +1,16 @@
-import { hexToRgb } from "./color";
+import { hexToLab } from "./color";
+import { NEUTRAL_CHROMA, referenceHex } from "./palette";
 import type { Hex, Item, PaletteColor } from "./types";
 
 // Swatchbook filtering (docs/SCREENS.md §5): the color filter row is built from the palettes
 // of every saved item, clustered to about seven colors; tag chips come from the tags that
 // are not color names; "Looks similar" is, for now, the items sharing the most palette
-// colors. Pure functions, so the same rules run on mock data and, from M5, on real items.
+// colors. Pure functions, so the same rules run on mock data and on real items. A real
+// picture's palette holds its own hexes, all different from every other picture's, so these
+// work by color name (src/lib/palette.ts), which every saved palette shares.
 
-type Lab = [number, number, number];
-
-/** sRGB hex → CIE L*a*b* (D65), for perceptual distances between palette colors. */
-export function hexToLab(hex: Hex): Lab {
-  const [r, g, b] = hexToRgb(hex).map((channel) => {
-    const c = channel / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
-  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
-  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const [fx, fy, fz] = [f(x), f(y), f(z)];
-  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-}
+/** Moved to ./color.ts (palette naming uses it too); still importable from here. */
+export { hexToLab };
 
 /** CIE76 color difference: about 2 is just noticeable, over 20 reads as another color. */
 export function deltaE(a: Hex, b: Hex): number {
@@ -29,14 +19,11 @@ export function deltaE(a: Hex, b: Hex): number {
   return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
 }
 
-/** Colors closer than this join one filter dot. */
+/** Colors closer than this (CIE76) join one filter dot. */
 const CLUSTER_DISTANCE = 22;
 
-/** Chroma under this counts as a neutral (greys, off-whites, charcoal). */
-const NEUTRAL_CHROMA = 12;
-
 export interface ColorCluster {
-  /** Stable id: the seed color's hex. */
+  /** Stable id: the seed color's hex (its name's reference hex in src/lib/palette.ts). */
   id: string;
   /** The name of the most used color in the cluster, e.g. "Madder red". */
   name: string;
@@ -44,6 +31,8 @@ export interface ColorCluster {
   hex: Hex;
   /** Every palette hex that belongs to this cluster. */
   members: Hex[];
+  /** Every palette name that belongs to this cluster: a picture read since the page loaded matches by name. */
+  names: string[];
   /** How many palette entries across the items fall in it. */
   weight: number;
 }
@@ -53,27 +42,30 @@ function imagesOf(items: readonly Item[]): Item[] {
 }
 
 /**
- * The filter row's colors: every palette color of every image, grouped greedily by
- * perceptual distance (the most used colors seed the groups), the `max` heaviest groups
- * kept, ordered like a paint box: chromatic colors by hue, then neutrals dark to light.
+ * The filter row's colors: every palette color of every image, counted by name (the most
+ * used names seed the groups, drawn in their reference color), grouped greedily by
+ * perceptual distance, the `max` heaviest groups kept, ordered like a paint box: chromatic
+ * colors by hue, then neutrals dark to light.
  */
 export function colorClusters(items: readonly Item[], max = 7): ColorCluster[] {
-  const counts = new Map<Hex, { color: PaletteColor; count: number }>();
+  const byName = new Map<string, { name: string; hex: Hex; members: Set<Hex>; count: number }>();
   for (const item of imagesOf(items)) {
     for (const color of item.palette) {
       const hex = color.hex.toUpperCase();
-      const entry = counts.get(hex);
-      if (entry) entry.count += 1;
-      else counts.set(hex, { color: { name: color.name, hex }, count: 1 });
+      const entry = byName.get(color.name);
+      if (entry) {
+        entry.count += 1;
+        entry.members.add(hex);
+      } else {
+        byName.set(color.name, { name: color.name, hex: referenceHex(color.name) ?? hex, members: new Set([hex]), count: 1 });
+      }
     }
   }
 
-  const byUse = [...counts.values()].sort(
-    (a, b) => b.count - a.count || a.color.name.localeCompare(b.color.name),
-  );
+  const byUse = [...byName.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
   const clusters: ColorCluster[] = [];
-  for (const { color, count } of byUse) {
+  for (const color of byUse) {
     let nearest: ColorCluster | null = null;
     let nearestDistance = Infinity;
     for (const cluster of clusters) {
@@ -84,10 +76,18 @@ export function colorClusters(items: readonly Item[], max = 7): ColorCluster[] {
       }
     }
     if (nearest && nearestDistance < CLUSTER_DISTANCE) {
-      nearest.members.push(color.hex);
-      nearest.weight += count;
+      for (const hex of color.members) if (!nearest.members.includes(hex)) nearest.members.push(hex);
+      nearest.names.push(color.name);
+      nearest.weight += color.count;
     } else {
-      clusters.push({ id: color.hex, name: color.name, hex: color.hex, members: [color.hex], weight: count });
+      clusters.push({
+        id: color.hex,
+        name: color.name,
+        hex: color.hex,
+        members: [...color.members],
+        names: [color.name],
+        weight: color.count,
+      });
     }
   }
 
@@ -108,9 +108,17 @@ function paintBoxOrder(a: ColorCluster, b: ColorCluster): number {
   return turn(hue(aa, ba)) - turn(hue(ab, bb));
 }
 
-/** Whether an item has a palette color in the cluster. */
-export function inCluster(item: Pick<Item, "palette">, cluster: Pick<ColorCluster, "members">): boolean {
-  return item.palette.some((color) => cluster.members.includes(color.hex.toUpperCase()));
+/**
+ * Whether an item has a palette color in the cluster: one of its hexes, or (for a picture
+ * whose colors were read after the clusters were made) one of its names.
+ */
+export function inCluster(
+  item: Pick<Item, "palette">,
+  cluster: Pick<ColorCluster, "members"> & Partial<Pick<ColorCluster, "names">>,
+): boolean {
+  return item.palette.some(
+    (color) => cluster.members.includes(color.hex.toUpperCase()) || (cluster.names?.includes(color.name) ?? false),
+  );
 }
 
 /**
@@ -133,7 +141,7 @@ export function tagOptions(items: readonly Item[]): string[] {
 
 export interface SwatchFilter {
   /** Selected clusters: an item matches if it has a color in any of them. */
-  colors: readonly Pick<ColorCluster, "members">[];
+  colors: readonly (Pick<ColorCluster, "members"> & Partial<Pick<ColorCluster, "names">>)[];
   /** Selected tags: an item matches if it has any of them. */
   tags: readonly string[];
 }
@@ -155,20 +163,20 @@ export function filterItems<T extends Pick<Item, "palette" | "tags">>(
 
 /**
  * "Looks similar" (docs/SCREENS.md §5, until visual search exists): other images sharing
- * the most palette colors with this one, most recent first on ties. Items sharing none are
- * left out.
+ * the most palette color names with this one, most recent first on ties. Items sharing none
+ * are left out.
  */
 export function looksSimilar<T extends Pick<Item, "id" | "kind" | "palette" | "created_at">>(
   item: T,
   items: readonly T[],
   limit = 4,
 ): T[] {
-  const own = new Set(item.palette.map((color) => color.hex.toUpperCase()));
+  const own = new Set(item.palette.map((color: PaletteColor) => color.name));
   return items
     .filter((other) => other.id !== item.id && other.kind === "image")
     .map((other) => ({
       other,
-      shared: other.palette.filter((color) => own.has(color.hex.toUpperCase())).length,
+      shared: new Set(other.palette.map((color) => color.name).filter((name) => own.has(name))).size,
     }))
     .filter(({ shared }) => shared > 0)
     .sort((a, b) => b.shared - a.shared || b.other.created_at.localeCompare(a.other.created_at))

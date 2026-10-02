@@ -1,9 +1,14 @@
 import type { Hex } from "./types";
 
-// Color math for student colors: WCAG contrast, the Studio accent rule and garment-flat
-// strokes. Student work carries the color, so these values come from data, not tokens.
+// Color math for student colors: WCAG contrast, the Studio accent rule, garment-flat
+// strokes, and the perceptual distances palette naming and the Swatchbook filters use (CIE
+// L*a*b*, CIEDE2000). Student work carries the color, so these values come from data, not
+// tokens.
 
 type Rgb = [number, number, number];
+
+/** CIE L*a*b* (D65): lightness 0–100, then the green–red and blue–yellow axes. */
+export type Lab = [number, number, number];
 
 /** "#8E3328", "#8e3328" or "8E3328" → [142, 51, 40] */
 export function hexToRgb(hex: string): Rgb {
@@ -86,4 +91,73 @@ export function textOn(fill: string): Hex {
  */
 export function accentStyle(projectColor: string): Record<"--accent" | "--on-accent", string> {
   return { "--accent": accentFor(projectColor), "--on-accent": WHITE };
+}
+
+// ---------------------------------------------------------------------------------------
+// Perceptual distance
+// ---------------------------------------------------------------------------------------
+
+/** sRGB hex → CIE L*a*b* (D65), for perceptual distances between palette colors. */
+export function hexToLab(hex: Hex): Lab {
+  const [r, g, b] = hexToRgb(hex).map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const [fx, fy, fz] = [f(x), f(y), f(z)];
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/** C*ab, how colorful a Lab color is: 0 for a grey. */
+export function chromaOf([, a, b]: Lab): number {
+  return Math.hypot(a, b);
+}
+
+const RAD = Math.PI / 180;
+
+/**
+ * CIEDE2000 color difference (Sharma, Wu and Dalal 2005, with kL = kC = kH = 1): about 1 is
+ * just noticeable, 2–3 a near match. Truer than CIE76 for blues and near-greys, so palette
+ * naming uses it.
+ */
+export function ciede2000([l1, a1, b1]: Lab, [l2, a2, b2]: Lab): number {
+  const c7 = ((Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2) ** 7;
+  const g = 0.5 * (1 - Math.sqrt(c7 / (c7 + 25 ** 7)));
+  const ap1 = (1 + g) * a1;
+  const ap2 = (1 + g) * a2;
+  const cp1 = Math.hypot(ap1, b1);
+  const cp2 = Math.hypot(ap2, b2);
+  const hue = (b: number, a: number) => (a === 0 && b === 0 ? 0 : (Math.atan2(b, a) / RAD + 360) % 360);
+  const hp1 = hue(b1, ap1);
+  const hp2 = hue(b2, ap2);
+  // A grey has no hue: the hue difference is then zero and the mean hue is the other's.
+  const neutral = cp1 * cp2 === 0;
+  let dhp = neutral ? 0 : hp2 - hp1;
+  if (dhp > 180) dhp -= 360;
+  else if (dhp < -180) dhp += 360;
+  const dL = l2 - l1;
+  const dC = cp2 - cp1;
+  const dH = 2 * Math.sqrt(cp1 * cp2) * Math.sin((dhp / 2) * RAD);
+  const lBar = (l1 + l2) / 2;
+  const cBar = (cp1 + cp2) / 2;
+  const hBar = neutral
+    ? hp1 + hp2
+    : Math.abs(hp1 - hp2) <= 180
+      ? (hp1 + hp2) / 2
+      : (hp1 + hp2 + (hp1 + hp2 < 360 ? 360 : -360)) / 2;
+  const t =
+    1 -
+    0.17 * Math.cos((hBar - 30) * RAD) +
+    0.24 * Math.cos(2 * hBar * RAD) +
+    0.32 * Math.cos((3 * hBar + 6) * RAD) -
+    0.2 * Math.cos((4 * hBar - 63) * RAD);
+  const sL = 1 + (0.015 * (lBar - 50) ** 2) / Math.sqrt(20 + (lBar - 50) ** 2);
+  const sC = 1 + 0.045 * cBar;
+  const sH = 1 + 0.015 * cBar * t;
+  const cBar7 = cBar ** 7;
+  const rT = -2 * Math.sqrt(cBar7 / (cBar7 + 25 ** 7)) * Math.sin(60 * Math.exp(-(((hBar - 275) / 25) ** 2)) * RAD);
+  return Math.sqrt((dL / sL) ** 2 + (dC / sC) ** 2 + (dH / sH) ** 2 + rT * (dC / sC) * (dH / sH));
 }
