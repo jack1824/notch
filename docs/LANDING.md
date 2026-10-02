@@ -72,3 +72,18 @@ Keep the SVG path data, coordinates and copy exactly as in landing.html.
 - Side by side with landing.html, at 1440px and 390px, layout and motion match.
 - No console errors; ScrollTriggers are cleaned up on route change (useGSAP handles this).
 - Lighthouse accessibility 95+, and the page works with JavaScript animations disabled.
+
+## Known differences from landing.html (agreed)
+Checked 2026-10-02 by pixel diff at the same scroll positions: 0.15% or less at 1440 and 390,
+light and dark, almost all of it the tape below.
+- The tape fills over the whole page scroll; the file fills it early because it measures the
+  page before the hero pin adds its length.
+- The pattern marks fade out with the sew and come back when scrolling up; in the file they
+  vanish on the first scroll and never return.
+- The "Scroll to sew" hint runs two loops (3.6s) and rests (WCAG 2.2.2); the file loops forever.
+- Tag numbers use #5E523E (4.6:1 on manila) instead of #6B5E48 (3.8:1).
+- Under reduced motion the tags keep their resting tilt; the file leaves them straight only
+  because its script returns early.
+- Smooth-scroll anchors move keyboard focus to the section and update the address; modifier
+  clicks are left to the browser.
+- The closing "Start your portfolio" goes to /login (the file's #top was a placeholder).

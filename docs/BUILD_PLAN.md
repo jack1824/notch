@@ -48,7 +48,7 @@ every finding re-verified, fixes applied, then checked in the browser at 1440 an
 
 ## M2: Public pages (mock data)
 
-- [ ] Landing page per docs/LANDING.md (replaces the Main.dc.html homepage built earlier in M2)
+- [x] Landing page per docs/LANDING.md (replaces the Main.dc.html homepage built earlier in M2)
 - [x] Public portfolio `/[username]`
 - [x] Project page `/[username]/[project]` with sticky chapter nav, mood board palette, tech pack excerpt
 - [x] Mobile layouts for both, matching `MobilePortfolio.dc.html`
@@ -59,6 +59,11 @@ The landing page, per `docs/LANDING.md` "Done when": side by side with `docs/moc
 at 1440px and 390px, layout and motion match; no console errors, and ScrollTriggers are
 cleaned up on route change; Lighthouse accessibility 95+, and the page works with JavaScript
 animations disabled.
+Landing checked 2026-10-02: pixel diff against landing.html at the same scroll positions,
+0.15% or less at 1440 and 390, light and dark (the differences are listed in LANDING.md);
+reduced motion matches but for the tags' tilt; axe-core 0 violations at 1440, 390 and dark;
+no console errors; leaving for /login removes Lenis, the pin and the theme, and returning
+restores them; with JavaScript off everything is visible.
 Checked 2026-09-30: builders measured against the mockups at 1440 and 390; a 12-agent
 review (fidelity, accessibility, code, design rules; 32 of 33 findings verified) was fixed;
 axe-core (Lighthouse's accessibility engine) reports 0 violations on the public pages; no

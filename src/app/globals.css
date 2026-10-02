@@ -223,6 +223,12 @@
     color: var(--ink);
   }
 
+  /* A landing section focused by a smooth-scroll anchor (useLenis) takes focus without a
+     ring: the visitor chose the link, not the section. */
+  [data-landing] [tabindex="-1"]:focus {
+    outline: none;
+  }
+
   /* The landing page's sticky nav: anchors land below it (docs/mockups/landing.html). */
   html:has([data-landing]) {
     scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 80px);

@@ -54,6 +54,13 @@ export function useLenis(scope: RefObject<HTMLElement | null>) {
           // 80px scroll-padding (kept for native anchors under reduced motion), and would stop
           // 80px higher than the file's Lenis 1.1 does.
           lenis.scrollTo(target.getBoundingClientRect().top + lenis.animatedScroll + NAV_OFFSET);
+          // preventDefault also stops the browser from moving keyboard focus and the address's
+          // hash, so do both here: the next Tab continues from the section, not from the link
+          // (WCAG 2.4.3). A section that cannot take focus gets tabindex -1; its ring is
+          // suppressed in globals.css, since the focus was not the visitor's own.
+          if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+          target.focus({ preventScroll: true });
+          history.pushState(null, "", hash);
         };
         root.addEventListener("click", onClick);
 

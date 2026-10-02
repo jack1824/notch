@@ -53,7 +53,8 @@ export function ThemeToggle({ className, ...rest }: ThemeToggleProps) {
       type="button"
       onClick={toggle}
       className={cx(
-        "touch-target min-h-10 cursor-pointer rounded-full border border-line bg-transparent px-3.5 text-13 text-ink-2",
+        // The file sets `font: inherit`, so the label keeps the page's 1.55 line height (landing.html:252).
+        "touch-target min-h-10 cursor-pointer rounded-full border border-line bg-transparent px-3.5 text-13 leading-[1.55] text-ink-2",
         className,
       )}
       {...rest}

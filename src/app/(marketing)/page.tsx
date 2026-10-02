@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AssistantBand } from "@/components/landing/AssistantBand";
 import { BranchTags } from "@/components/landing/BranchTags";
 import { HeroSew } from "@/components/landing/HeroSew";
@@ -21,6 +21,14 @@ export const metadata: Metadata = {
   title: { absolute: "Notch, the studio for fashion and textile students" },
   description:
     "Collect inspiration, build your projects stage by stage, and publish a portfolio that shows your whole process.",
+};
+
+// The page follows the device's dark setting (docs/SCREENS.md, 1), so the browser bar does too.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eff0eb" },
+    { media: "(prefers-color-scheme: dark)", color: "#15161c" },
+  ],
 };
 
 export default function HomePage() {

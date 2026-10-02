@@ -14,8 +14,9 @@ import { HangTag } from "./HangTag";
 // scroll-snap row that keeps the thread (background-attachment local).
 //
 // The tags are marked data-draw-in, so they are hidden before first paint while scripts run
-// and motion is allowed; the drop-in's autoAlpha start state keeps them hidden until their
-// list scrolls in. With reduced motion (or no JavaScript) they simply hang at rest.
+// and motion is allowed. The drop-in then holds them at opacity 0 (not visibility hidden) and
+// makes them visible, so screen readers find them before they drop, as in the file, which
+// animates opacity only. With reduced motion (or no JavaScript) they simply hang at rest.
 
 export function BranchTags() {
   const root = useRef<HTMLElement>(null);
@@ -49,13 +50,15 @@ export function BranchTags() {
           listTags.forEach((tag, i) => gsap.set(tag, { rotation: tagRest(i) }));
           gsap.from(listTags, {
             y: -46,
-            autoAlpha: 0,
+            opacity: 0,
             rotation: (i: number) => (i % 2 ? 14 : -14),
             duration: 1.3,
             stagger: 0.07,
             ease: "elastic.out(1, 0.45)",
             scrollTrigger: { trigger: list, start: "top 82%", once: true },
           });
+          // The from() start state already holds them at opacity 0: lift the pre-paint hiding.
+          gsap.set(listTags, { visibility: "visible" });
           tags.push(...listTags);
         });
         tags.forEach((tag) => tag.addEventListener("pointerenter", swing));

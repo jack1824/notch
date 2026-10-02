@@ -15,8 +15,9 @@ import "@/lib/gsap/scroll-trigger";
 // States without motion: the highlights start off, as in the file, and CSS draws them
 // under reduced motion and without scripts (the file's reduce branch, :708). The margin
 // notes and cards carry data-draw-in, so the global rule hides them before first paint only
-// when scripts run and motion is allowed; their from() tweens take over with autoAlpha.
-// Otherwise they simply show.
+// when scripts run and motion is allowed; their from() tweens hold them at opacity 0 and then
+// make them visible, so screen readers find them before they animate in (the file animates
+// opacity only). Otherwise they simply show.
 
 /** The highlighter: tape at 55% across the lower part of the line (landing.html:209). */
 const MARK_STYLE: CSSProperties = {
@@ -82,19 +83,22 @@ export function AssistantBand() {
           .to("mark", { backgroundSize: "100% 42%", duration: 1, stagger: 0.6, ease: "none" })
           .from(
             "[data-note]",
-            { x: -12, autoAlpha: 0, duration: 0.8, stagger: 0.5, ease: "power1.out" },
+            { x: -12, opacity: 0, duration: 0.8, stagger: 0.5, ease: "power1.out" },
             0.8,
           );
+        gsap.set("[data-note]", { visibility: "visible" });
 
         // The cards and the log rise once (:734).
-        gsap.from(gsap.utils.toArray<HTMLElement>("[data-rise]", prov), {
+        const rising = gsap.utils.toArray<HTMLElement>("[data-rise]", prov);
+        gsap.from(rising, {
           y: 24,
-          autoAlpha: 0,
+          opacity: 0,
           duration: 0.8,
           stagger: 0.15,
           ease: "power3.out",
           scrollTrigger: { trigger: prov, start: "top 75%", once: true },
         });
+        gsap.set(rising, { visibility: "visible" });
       });
 
       return () => mm.revert();
@@ -200,7 +204,7 @@ export function AssistantBand() {
             >
               <span className="flex items-center gap-2 text-15 leading-[1.55] font-semibold">
                 <svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true">
-                  <path d="M1 2 L17 2 L9 16 Z" fill="#E8B523" />
+                  <path d="M1 2 L17 2 L9 16 Z" className="fill-tape" />
                 </svg>
                 How AI was used on this project
               </span>
