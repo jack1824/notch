@@ -98,29 +98,37 @@ start and never migrated twice; and M3 finishes first on the approved seven-stag
 mockups, so the Studio build is not reshaped halfway. B0 does the code on mock data; its
 two database items land in the M4 and M6 migrations and are ticked there.
 
-- [ ] Discipline templates in `src/lib/disciplines/` (fashion-design.ts, textile-design.ts,
+- [x] Discipline templates in `src/lib/disciplines/` (fashion-design.ts, textile-design.ts,
   index.ts), exactly as the tables in BRANCH_AI_PLAN.md §3, plus the current seven stages as
   a `general` template for branches without a template yet
-- [ ] Flexible stages in types and helpers: stage keys are strings, labels come from the
+- [x] Flexible stages in types and helpers: stage keys are strings, labels come from the
   project's stage rows, custom and skipped stages; progress = (completed + current
   checklist share) / non-skipped stages
-- [ ] Workbench stage track and stage panel render any number of stages
-- [ ] Portfolio chapter nav and chapters use the project's stage labels, numbered 01 to N,
+- [x] Workbench stage track and stage panel render any number of stages
+- [x] Portfolio chapter nav and chapters use the project's stage labels, numbered 01 to N,
   skipped stages hidden
-- [ ] Sidebar split into branch tools and shared tools, as the v2 `StudioNav.dc.html`
+- [x] Sidebar split into branch tools and shared tools, as the v2 `StudioNav.dc.html`
   (the discipline and year under the logo, "Textile tools" or "Fashion Design tools", then
   "Shared tools"; unbuilt tools open coming-soon pages)
-- [ ] Swap personas: Aditi is Textile, Kabir is Fashion Design (docs/mockups/README-v2.md).
+- [x] Swap personas: Aditi is Textile, Kabir is Fashion Design (docs/mockups/README-v2.md).
   Monsoon moves to the Textile template (8 stages, as Assistant.dc.html); Kabir's Indigo
   workwear uses the Fashion Design template (9 stages); other branches' projects (Meera's
   knitwear) stay on `general`. The public Monsoon page then shows the Textile chapters
-- [ ] Onboarding discipline step (UI on mock data; saved from M4)
-- [ ] `profiles.discipline` designed as a key with a label registry (migrated in M4)
-- [ ] `project_stages` designed flexible: free-text key, `label`, `is_custom`, `skipped_at`
-  (migrated in M6)
+- [x] Onboarding discipline step (UI on mock data; saved from M4)
+- [x] `profiles.discipline` designed as a key with a label registry (in types.ts and
+  DATA_MODEL.md; the column itself is created by the M4 migration)
+- [x] `project_stages` designed flexible: free-text key, `label`, `is_custom`, `skipped_at`
+  (in types.ts and DATA_MODEL.md; the table itself is created by the M6 migration)
 
 **Accept:** a Fashion Design and a Textile Design project each show their own stages on the
 Workbench and their public page, and nothing assumes seven.
+Checked 2026-10-02 for both personas (Aditi, Textile design; Kabir, Fashion design): the
+Workbench with 8 and 9 stages at 1440, 1024 and 390, Monsoon's 8-chapter public nav, Today
+and Front Row empty states for Kabir, every sidebar and page link (200), every tool and
+coming-soon route (200, unknown ones 404), onboarding end to end (the Studio switches
+branch), axe-core 0 violations on ten pages, no overflow or console errors; 104 unit tests
+and the production build pass. Not yet reviewed by agents (the run was stopped at the user's
+request); the automated checks above stand in for it.
 
 ## L0: Local store (the prototype backend, until M4)
 
