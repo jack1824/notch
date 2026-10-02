@@ -249,43 +249,46 @@ preflight, Range Planner, Brief Decoder, Mock Jury and the AI log.
 
 ### N1: Branch foundation (2 weeks)
 
-- [ ] Discipline-specific sidebar tools and stage tools
-- [ ] Assistant drawer shell (no AI yet), stage checklists from templates
+- [x] Discipline-specific sidebar tools (stage tool links in the stage panel: round 3)
+- [x] Assistant drawer (live, not a shell: N3 landed with it), stage checklists from templates
 - [ ] Settings: change discipline, edit stages (rename, skip, reorder, add)
 
 ### N2: Textile toolkit v1 (3 weeks)
 
-- [ ] Repeat Maker with edge check and real-size export
-- [ ] Preflight library for fabric prints (`src/lib/preflight/`, BRANCH_AI_PLAN.md §6.1)
-- [ ] Colorway Studio
-- [ ] Sample Log
+- [x] Repeat Maker with edge check and real-size export (PNG and TIFF, in a worker)
+- [x] Preflight library for fabric prints (`src/lib/preflight/`, BRANCH_AI_PLAN.md §6.1)
+- [x] Colorway Studio
+- [x] Sample Log
 
 ### N3: AI assistant v1 (3 weeks)
 
-- [ ] AI server routes on Gemini, Groq or NVIDIA (researched first; provider and model per
-  capability from env, never hardcoded), quotas, caching, rate limits
-- [ ] `ai_actions` log, AI log tab, "How AI was used" on the portfolio
-- [ ] brief_decoder, research_partner (with sources and themes), writing, mock_jury
+- [x] AI server routes on Groq and Gemini (researched and spiked 2026-10-03; provider and
+  model per capability from env, never hardcoded), quotas, caching, rate limits
+- [x] `ai_actions` log, AI log tab, "How AI was used" on the portfolio
+- [x] brief_decoder, research_partner (a design research agent: museum, archive, craft and
+  reference sources, Tavily web search capped at 30 a day, checked quotes), writing, mock_jury
 
 **Test with Fashion Design and Textile Design students in Chennai here, before N4.**
 
 ### N4: Fashion Design toolkit (3 weeks)
 
-- [ ] Range Planner, Line-up Generator, Fabric and Trims Tracker, Fit Log, Croqui Library
-- [ ] range_critic, technical_checker (FD), provocations
+- [x] Range Planner, Fabric and Trims Tracker, Fit Log
+- [ ] Line-up Generator, Croqui Library, Research boards
+- [x] provocations
+- [ ] range_critic, technical_checker (FD)
 
 ### N5: Textile toolkit v2 (2–3 weeks)
 
-- [ ] Weave Draft Studio with WIF export
-- [ ] Craft Cluster Documenter with consent handling
+- [x] Weave Draft Studio with WIF export (and import)
+- [x] Craft Cluster Documenter with consent handling
 - [ ] Motif Tracer (a vectorizing library is a dependency: ask first)
 - [ ] technical_checker (TD)
 
 ### N6: Print Studio (2 weeks)
 
-- [ ] Paper preflight and all export presets
-- [ ] Print partners table and handoff flow
-- [ ] Chennai pilot partners added
+- [x] Paper preflight and all export presets
+- [x] Print partners table and handoff flow (placeholder partners only)
+- [ ] Chennai pilot partners added (real partners, by the user)
 
 ---
 

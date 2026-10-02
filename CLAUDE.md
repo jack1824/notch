@@ -4,7 +4,7 @@
 
 ## Current status
 
-Updated 2026-10-02 (L0 done).
+Updated 2026-10-03.
 
 - **M0, M1 and M2: done**, including M2's reopened homepage task: the approved landing page
   (docs/LANDING.md, docs/mockups/landing.html) replaces the Main.dc.html homepage.
@@ -30,18 +30,29 @@ Updated 2026-10-02 (L0 done).
   and the Swatchbook details editor, the installable app and share target (no service worker).
 - **M7: PDF export and the motion ad built** (2026-10-03); background removal and "template
   used by the public page" are still open.
-- **Toolkit engines** (src/lib/{repeat,preflight,print,weave,colorway,samples,crafts,range,fit,
-  materials}) and the **AI foundation** (src/lib/ai) are built and tested; their screens, the
-  live Assistant and the research agent are being built next.
-- **Next: the toolkit screens, the live Assistant and the research agent on the local store**,
-  then the rest of M6–M8 and N1–N6. Login, auth and Supabase (M4) wait, by the
-  user's call (docs/BUILD_PLAN.md, the order note). Public pages show no picture credits (the
-  user's call, 2026-10-02: students collect many references); an item's source link stays
-  private in the Swatchbook. Pattern that worked:
-  read the mockups, put shared data and helpers in place first, build in parallel with each
-  builder owning its files (exact mockup references in every prompt), check in the browser,
-  run a review with a skeptical verifier per finding, fix by area, commit, tick, push to
-  GitHub (`origin`, https://github.com/jack1824/notch).
+- **Built on the local store (2026-10-03):** the toolkit (Repeat Maker, Print Studio,
+  Colorway Studio, Sample Log, Weave Draft Studio, Craft studies, Range Planner, Fit Log,
+  Fabric and trims) on tested engines in src/lib/{repeat,preflight,print,weave,colorway,
+  samples,crafts,range,fit,materials}; the live Assistant (src/lib/ai, src/lib/ai-server,
+  /api/ai/*: brief decoder, writing, provocations, mock jury, the AI log) and the research
+  agent (src/lib/research, /api/ai/research) on the free Groq, Gemini and Tavily keys.
+- **Two dev servers side by side:** `NOTCH_INSTANCE=textile NOTCH_DEFAULT_PERSONA=aditirao
+  npx next dev -p 3000` and `NOTCH_INSTANCE=fashion NOTCH_DEFAULT_PERSONA=kabirmenon
+  NOTCH_DIST_DIR=.next-fashion npx next dev -p 3001`; one store, a cross-process lock.
+  Turbopack's disk caches are off (the disk is nearly full).
+- **Next: round 3** (plan and specs in docs/plans/round3/: DECISIONS.md first, then m6, m7, m8, n1 and the
+  journeys checklist): Front Row the same for both branches (analytics plus copy link, seeded sample
+  events), more shared tools (Tech pack, Fabric and trims, Sample Log, Craft studies for
+  both), no hardcoding (create a test student, any student works), M6 Workbench editing, M7
+  template on public pages and background removal, M8 real events, N1 Settings and stage
+  editing, range_critic and technical_checker; then the completeness audit as a fresh student.
+  The user's rules: finished features only, nothing hardcoded to the prototype data
+  (Aditi, Kabir, Monsoon, Indigo workwear are demo data), the Studio accent follows the active
+  project. Test data left in the store by agents: the user chose to leave it for now.
+- **Pattern that worked:** read the mockups, put shared data and helpers in place first, build
+  in parallel with each builder owning its files (exact mockup references in every prompt),
+  check in the browser, run a review with a skeptical verifier per finding, fix by area,
+  commit, tick, push to GitHub (`origin`, https://github.com/jack1824/notch).
 - **Browser checks:** `node scripts/cdp-shot.mjs <url> <width> <outPrefix> [#id | text=...]`
   (screenshots, overflow check, console errors). Run `next dev` on a spare port if the
   user's own dev server is not running; stop yours when done.
