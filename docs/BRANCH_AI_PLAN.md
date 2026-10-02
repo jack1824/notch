@@ -232,13 +232,18 @@ after research; the user ruled out Anthropic on cost):
   prod projects.
 - **Images: Google Gemini**, paid tier only, through the Interactions API with `store:false`
   on every request (enforced in the adapter and tested), `gemini-3.5-flash-lite` for most
-  image work and `gemini-3.8-flash` for `range_critic` and `technical_checker`. Blocked until
-  the user decides the age policy: Gemini's and Google Cloud's terms forbid services likely
-  to be used by under-18s. Until then image modes fall back to text (titles, notes, tags,
-  palette names).
-- **Never** the Gemini free tier or the NVIDIA hosted trial with student data (both may use
-  inputs to improve their models; the NVIDIA trial forbids production). NVIDIA is for offline
-  comparisons on made-up fixtures only; config refuses it in production.
+  image work and `gemini-3.8-flash` for `range_critic` and `technical_checker`. Gemini's and
+  Google Cloud's terms forbid services likely to be used by under-18s: **Notch accounts are
+  18+** (the user's call, 2026-10-02), confirmed at onboarding (M4).
+- **Free keys for the prototype** (the user's call, 2026-10-02): Groq and Gemini free tiers
+  and free tiers of search and archive APIs while the prototype is tested. On Gemini's free
+  tier Google may use prompts to improve its products and reviewers may read them, so move to
+  the paid tiers before real students' unpublished work goes through. The NVIDIA hosted trial
+  forbids production use: offline comparisons on made-up fixtures only; config refuses it in
+  production.
+- **Research agent:** `research_partner` is a design research agent (search, museum and
+  archive APIs, scholarly and craft sources, resource cards saved to the Swatchbook in one
+  tap). Its design comes from the research of 2026-10-02 and is recorded below when built.
 - Env (server only): `AI_ENABLED` (kill switch), `GROQ_API_KEY`, `GEMINI_API_KEY`,
   `NVIDIA_API_KEY` (development only), `AI_MODEL_TEXT`, `AI_MODEL_FAST`, `AI_MODEL_VISION`,
   `AI_MODEL_VISION_STRONG`, `AI_MODEL_FALLBACK_TEXT`, optional `AI_MODEL_<CAPABILITY>` and

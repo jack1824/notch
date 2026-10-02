@@ -102,9 +102,10 @@ before starting work, and tick off tasks there when they are done.
 - From N3 (docs/BRANCH_AI_PLAN.md §7, decided 2026-10-02 after research; not Anthropic, the
   user's call on cost): AI from server routes only (`src/app/api/ai/<capability>/route.ts`)
   through `src/lib/ai/` (REST with fetch, no SDK). Text on **Groq** (paid tier, strict JSON
-  schema, Zero Data Retention); images on **Gemini** (paid tier only, `store:false` on every
-  request) once the user decides the 18+ age policy Gemini's terms require; never the Gemini
-  free tier or the NVIDIA trial with student data. Env vars as listed in §7.2: keys server only
+  schema, Zero Data Retention); images on **Gemini** (`store:false` on every request).
+  Notch accounts are 18+ (Gemini's terms; the user's call). Free keys for the prototype (the
+  user's call): move to paid tiers before real students' unpublished work goes through; never
+  the NVIDIA trial in production. Env vars as listed in §7.2: keys server only
   (never `NEXT_PUBLIC_`), models as `provider:model`, never hardcoded,
   `AI_MONTHLY_FREE_ACTIONS=100`. Sourced answers come from Notch's own retrieval; the model
   cites only passage ids we sent and code checks every quote.

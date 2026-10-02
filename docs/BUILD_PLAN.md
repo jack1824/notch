@@ -165,7 +165,8 @@ the public page, and the Supabase migrations and buckets in M4.
 
 - [ ] Migration: `profiles` + RLS, with `discipline` (key, default `fashion_design`) from B0
 - [ ] `/login` with magic link and Google
-- [ ] Onboarding: name, username, discipline (the B0 step), year, city
+- [ ] Onboarding: name, username, discipline (the B0 step), year, city, and an "I am 18 or
+  older" confirmation (Notch accounts are 18+: the AI providers' terms; the user's call, 2026-10-02)
 - [ ] `/studio` protected by `src/proxy.ts` (Next 16 renamed middleware to proxy)
 - [ ] Public portfolio reads the real profile
 
