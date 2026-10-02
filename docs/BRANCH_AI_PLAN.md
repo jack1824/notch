@@ -222,16 +222,39 @@ Fabric sample file, A3 jury board, A2 display board, A4 portfolio, tech pack (A4
 6. Output structured JSON matching the capability's schema so the UI can render it.
 
 ### 7.2 Capabilities
-All run from server routes `src/app/api/ai/<capability>/route.ts`. Provider (changed
-2026-10-02, the user's call: Anthropic is too costly for now): Google Gemini, Groq or NVIDIA
-hosted models, compared by research before N3 is built and recorded here; the provider and
-model per capability come from env vars (never hardcoded). Vision input is used where
-images are involved.
+All run from server routes `src/app/api/ai/<capability>/route.ts`, calling providers' REST
+APIs with fetch from a small adapter layer (`src/lib/ai/`). Providers (decided 2026-10-02
+after research; the user ruled out Anthropic on cost):
+
+- **Text: Groq**, paid Developer tier, its OpenAI-compatible chat completions with strict
+  JSON-schema output (`openai/gpt-oss-120b`, and `openai/gpt-oss-20b` for short calls, as of
+  the research; ids live in env only). Zero Data Retention on, a spend limit, separate dev and
+  prod projects.
+- **Images: Google Gemini**, paid tier only, through the Interactions API with `store:false`
+  on every request (enforced in the adapter and tested), `gemini-3.5-flash-lite` for most
+  image work and `gemini-3.8-flash` for `range_critic` and `technical_checker`. Blocked until
+  the user decides the age policy: Gemini's and Google Cloud's terms forbid services likely
+  to be used by under-18s. Until then image modes fall back to text (titles, notes, tags,
+  palette names).
+- **Never** the Gemini free tier or the NVIDIA hosted trial with student data (both may use
+  inputs to improve their models; the NVIDIA trial forbids production). NVIDIA is for offline
+  comparisons on made-up fixtures only; config refuses it in production.
+- Env (server only): `AI_ENABLED` (kill switch), `GROQ_API_KEY`, `GEMINI_API_KEY`,
+  `NVIDIA_API_KEY` (development only), `AI_MODEL_TEXT`, `AI_MODEL_FAST`, `AI_MODEL_VISION`,
+  `AI_MODEL_VISION_STRONG`, `AI_MODEL_FALLBACK_TEXT`, optional `AI_MODEL_<CAPABILITY>` and
+  `AI_FALLBACK_<CAPABILITY>` (each written `provider:model`, split at the first colon),
+  `AI_MONTHLY_FREE_ACTIONS` (100), `AI_RATE_PER_MINUTE` (6), `AI_CACHE_DAYS` (7),
+  `AI_TIMEOUT_MS` (45000), `AI_MAX_IMAGES_PER_CALL`, `AI_SOURCES_CONTACT`.
+- Before choosing models for good, a spike runs about 30 golden cases per the eval set on
+  fixtures and takes the cheapest model within 0.3 rubric points of the best with at least 95%
+  first-try schema validity and no principle violations; the results are recorded here.
+- Estimated cost: about $2–6 a month for the pilot, $170–625 a month at 2,000 students for
+  the full assistant (research of 2026-10-02; re-measure from `ai_actions`).
 
 | Capability | Stage | Input | Output | Notes |
 |---|---|---|---|---|
 | `brief_decoder` | Brief | brief text or photo, jury date | requirements[], deliverables[] (with counts), constraints[], open questions for faculty[], milestones[] (date, task) | Milestones are back-planned from the jury date; user confirms before they are added to the calendar and stage checklists |
-| `research_partner` | Research | question and/or selected Swatchbook items and notes | answer, sources[] (title, url), themes[] (name, supporting item ids), follow-up questions[] | Themes mode reads the student's own references and finds connections. Uses web search tool for sourced answers |
+| `research_partner` | Research | question and/or selected Swatchbook items and notes | answer, sources[] (title, url), themes[] (name, supporting item ids), follow-up questions[] | Themes mode reads the student's own references and finds connections. Sourced answers come from Notch's own retrieval (`craft_sources`, curated, plus open sources such as Wikimedia), never a model's web search: the model cites only passage ids it was sent, code checks every quote, and anything without a source shows "No reliable source found" (`not_found[]`) |
 | `provocations` | Concept, Ideation, Motif, Mood | project research summary, palette, current sketches (optional) | 5–8 provocations: { type: question / constraint / combination / reversal, text, grounded_in (item ids) } | Never outputs images or garment descriptions presented as designs |
 | `range_critic` | Range plan | range plan JSON + sketch images | observations[] { area: cohesion / gaps / color / proportion / silhouette / fabric, finding, looks involved, suggestion as a question } | Describes; never redraws |
 | `technical_checker` | Tech pack, Repeats | tech pack JSON (FD) or repeat file + preflight results (TD) | issues[] { severity, location, finding, suggested fix } | Runs deterministic checks first (preflight, missing fields, grading consistency); AI explains and catches what rules miss (notes contradicting flats) |
@@ -243,12 +266,13 @@ images are involved.
 the Research stage, labeled "AI reference" in the UI, the AI log and the portfolio.
 
 ### 7.3 AI transparency log
-- Every capability call writes an `ai_actions` row: capability, stage, a one-line summary ("Brief decoded", "Mock jury, 12 questions", "8 colorways generated"), token counts.
+- Every capability call writes an `ai_actions` row: capability, stage, a one-line summary ("Brief decoded", "Mock jury, 12 questions", "8 colorways generated"), token counts, and provider, model, status, counted, prompt_version, latency_ms, tokens_reasoning, applied_at.
 - Project page shows an **AI log** tab. Student chooses per project whether it appears on the public portfolio (`projects.show_ai_log`, default true for honesty, student can turn off).
 - Portfolio shows it as a small "How AI was used" section.
 
 ### 7.4 Quotas and cost control
-- Monthly free allowance per student, env `AI_MONTHLY_FREE_ACTIONS` (set after cost testing).
+- Monthly free allowance per student, env `AI_MONTHLY_FREE_ACTIONS`: 100 (the mockup's "62 of 100"). Each action the student starts counts once (a mock jury session is one); cache hits, failures, retries and repair calls do not. The month is the calendar month in Asia/Kolkata.
+- Hard stops: the Groq spend limit and the Gemini project cap, plus `AI_ENABLED`.
 - Show remaining allowance in the Assistant drawer.
 - Cache identical requests by hash (input + capability + model) for 7 days.
 - Rate limit per user per minute.

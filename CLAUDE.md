@@ -99,13 +99,15 @@ before starting work, and tick off tasks there when they are done.
 - `vitest` (dev only) for unit tests of pure helpers in `src/lib`
 - Node 22+ (`engines` in package.json)
 - Deploy on Vercel
-- From N3 (docs/BRANCH_AI_PLAN.md §7): AI from server routes only
-  (`src/app/api/ai/<capability>/route.ts`), on **Google Gemini, Groq or NVIDIA** hosted models,
-  not Anthropic (the user's call, 2026-10-02: cost). The provider and model are researched
-  before building (scratchpad research, then the decision recorded in BRANCH_AI_PLAN §7) and
-  chosen per capability from env vars: provider keys server only (never `NEXT_PUBLIC_`), model
-  ids never hardcoded, `AI_MONTHLY_FREE_ACTIONS` (per-student monthly allowance, set after
-  cost testing). REST with fetch; no SDK package unless the research shows one is needed.
+- From N3 (docs/BRANCH_AI_PLAN.md §7, decided 2026-10-02 after research; not Anthropic, the
+  user's call on cost): AI from server routes only (`src/app/api/ai/<capability>/route.ts`)
+  through `src/lib/ai/` (REST with fetch, no SDK). Text on **Groq** (paid tier, strict JSON
+  schema, Zero Data Retention); images on **Gemini** (paid tier only, `store:false` on every
+  request) once the user decides the 18+ age policy Gemini's terms require; never the Gemini
+  free tier or the NVIDIA trial with student data. Env vars as listed in §7.2: keys server only
+  (never `NEXT_PUBLIC_`), models as `provider:model`, never hardcoded,
+  `AI_MONTHLY_FREE_ACTIONS=100`. Sourced answers come from Notch's own retrieval; the model
+  cites only passage ids we sent and code checks every quote.
 
 ## Commands
 
