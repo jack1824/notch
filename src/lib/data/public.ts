@@ -158,7 +158,7 @@ function techPackExcerptOf(t: Tables, project: Project): TechPackExcerptView | n
  * (SCREENS.md, 2). The palette shows on the template's mood board stage and the tech pack
  * excerpt on the stage whose tools include the tech pack builder, whatever their keys.
  */
-function chaptersOf(t: Tables, project: Project): ChapterView[] {
+export function chaptersOf(t: Tables, project: Project): ChapterView[] {
   const stages = countedStages(
     t.project_stages
       .filter((stage) => stage.project_id === project.id)
