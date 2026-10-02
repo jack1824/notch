@@ -2,6 +2,7 @@ import "server-only";
 
 import { copyFile, mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { withFileLock } from "./lock";
 import { upgradeTables } from "./migrations";
 import { buildSeed, SEED_VERSION } from "./seed";
 import type { Tables } from "./tables";
@@ -27,6 +28,7 @@ const ROOT = process.env.NOTCH_DATA_DIR
   ? path.resolve(process.env.NOTCH_DATA_DIR)
   : path.join(process.cwd(), ".data");
 const FILE = path.join(ROOT, "notch.json");
+const LOCK = `${FILE}.lock`;
 const UPLOADS = path.join(ROOT, "uploads");
 
 interface StoreFile {
@@ -143,20 +145,24 @@ let queue: Promise<unknown> = Promise.resolve();
  * value from). Writes run one at a time, in order.
  */
 export function writeTables<T>(change: (tables: Tables) => T | Promise<T>): Promise<T> {
-  const run = queue.then(async () => {
-    const current = await load();
-    const draft: StoreFile = { version: current.version, tables: structuredClone(current.tables) };
-    const result = await change(draft.tables);
-    await writeFileAtomic(draft);
-    return result;
-  });
+  // The file lock orders writes across processes (two dev servers on one store); the queue
+  // orders them within this one.
+  const run = queue.then(() =>
+    withFileLock(LOCK, async () => {
+      const current = await load();
+      const draft: StoreFile = { version: current.version, tables: structuredClone(current.tables) };
+      const result = await change(draft.tables);
+      await writeFileAtomic(draft);
+      return result;
+    }),
+  );
   queue = run.catch(() => undefined);
   return run;
 }
 
 /** Throws away every change and starts again from the seed (the /dev reset). */
 export async function resetStore(): Promise<void> {
-  const run = queue.then(() => writeFileAtomic(seed()));
+  const run = queue.then(() => withFileLock(LOCK, () => writeFileAtomic(seed())));
   // A failed reset must not fail the writes queued after it.
   queue = run.catch(() => undefined);
   await run;

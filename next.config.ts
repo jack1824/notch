@@ -2,6 +2,9 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A second dev server (one per student, side by side) needs its own build folder: Next
+  // locks .next/dev to one server. NOTCH_DIST_DIR=.next-fashion for that one.
+  distDir: process.env.NOTCH_DIST_DIR || ".next",
   // Pin the project root. Without it Turbopack notices a stray lockfile in the home
   // directory and warns on every build.
   turbopack: {

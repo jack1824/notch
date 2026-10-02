@@ -9,7 +9,7 @@ import type { FrontRowPeriod } from "../mock/studio";
 import { countedStages, currentStage, projectProgress } from "../progress";
 import { readTables } from "../store/db";
 import type { Tables } from "../store/tables";
-import { currentStudentUsername, DEFAULT_PERSONA } from "./persona";
+import { currentStudentUsername, DEFAULT_PERSONA, instancePersona } from "./persona";
 import { techPackHref, workbenchHref } from "../studio-nav";
 import { colorClusters, tableCardSize, tagOptions, type ColorCluster } from "../swatchbook";
 import type {
@@ -48,6 +48,7 @@ export type { FrontRowPeriod } from "../mock/studio";
 export function studentOf(t: Tables, username: string): Profile {
   const profile =
     t.profiles.find((candidate) => candidate.username === username) ??
+    t.profiles.find((candidate) => candidate.username === instancePersona()) ??
     t.profiles.find((candidate) => candidate.username === DEFAULT_PERSONA);
   if (!profile) throw new Error("The store has no student profiles");
   return profile;
