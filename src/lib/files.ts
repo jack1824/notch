@@ -30,3 +30,21 @@ export const VIDEO_TYPES: Readonly<Record<string, string>> = {
 
 /** The largest video the Studio stores, in bytes: one upload, under the 16 MB action limit. */
 export const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
+
+/**
+ * Print Studio's exports that are not pictures the Studio shows (src/lib/print/presets.ts):
+ * PDF boards and sheets, and TIFF fabric samples, with the extension each is saved under.
+ * /api/files serves them as downloads.
+ */
+export const EXPORT_FILE_TYPES: Readonly<Record<string, string>> = {
+  "application/pdf": "pdf",
+  "image/tiff": "tif",
+};
+
+/**
+ * The largest export the Studio stores, in bytes: an uncompressed 300 DPI TIFF of a 28 cm
+ * tile is about 33 MB. 50 MB is also Supabase Storage's per-file limit on its free plan, which
+ * replaces this store in M4. Server actions stop at 16 MB (next.config.ts), so a larger export
+ * is posted to a route handler.
+ */
+export const MAX_EXPORT_BYTES = 50 * 1024 * 1024;

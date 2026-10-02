@@ -91,16 +91,50 @@ describe("readShare", () => {
 });
 
 describe("the share page's address", () => {
+  const none = { capped: 0, notice: null } as const;
+
   it("lists the saved items and the refused count, or the reason nothing was saved", () => {
-    expect(shareLocation({ items: ["a-1", "b-2"], refused: 1, error: null })).toBe("/share-target?item=a-1&item=b-2&refused=1");
-    expect(shareLocation({ items: [], refused: 2, error: "type" })).toBe("/share-target?error=type");
-    expect(shareLocation({ items: ["bad id!"], refused: 0, error: null })).toBe("/share-target?error=nothing");
+    expect(shareLocation({ items: ["a-1", "b-2"], refused: 1, ...none, error: null })).toBe("/share-target?item=a-1&item=b-2&refused=1");
+    expect(shareLocation({ items: [], refused: 2, ...none, error: "type" })).toBe("/share-target?error=type");
+    expect(shareLocation({ items: ["bad id!"], refused: 0, ...none, error: null })).toBe("/share-target?error=nothing");
+  });
+
+  it("says how many went past the limit and why a link came without its picture", () => {
+    expect(shareLocation({ items: ["a-1"], refused: 3, capped: 2, notice: null, error: null })).toBe(
+      "/share-target?item=a-1&refused=3&capped=2",
+    );
+    expect(shareLocation({ items: ["a-1"], refused: 0, capped: 0, notice: "no_image", error: null })).toBe(
+      "/share-target?item=a-1&notice=no_image",
+    );
+    // Never more capped than refused; nothing beside an outcome with no items.
+    expect(shareLocation({ items: ["a-1"], refused: 1, capped: 5, notice: null, error: null })).toBe("/share-target?item=a-1&refused=1&capped=1");
+    expect(shareLocation({ items: [], refused: 2, capped: 2, notice: "no_image", error: "type" })).toBe("/share-target?error=type");
   });
 
   it("reads it back, dropping what is malformed", () => {
-    expect(readShareQuery({ item: ["a-1", "a-1", "<b>"], refused: "2" })).toEqual({ items: ["a-1"], refused: 2, error: null });
-    expect(readShareQuery({ item: "a-1", refused: "-4", error: "nope" })).toEqual({ items: ["a-1"], refused: 0, error: null });
-    expect(readShareQuery({ error: "size" })).toEqual({ items: [], refused: 0, error: "size" });
+    expect(readShareQuery({ item: ["a-1", "a-1", "<b>"], refused: "2" })).toEqual({ items: ["a-1"], refused: 2, ...none, error: null });
+    expect(readShareQuery({ item: "a-1", refused: "-4", error: "nope" })).toEqual({ items: ["a-1"], refused: 0, ...none, error: null });
+    expect(readShareQuery({ error: "size" })).toEqual({ items: [], refused: 0, ...none, error: "size" });
+    expect(readShareQuery({ item: "a-1", refused: "3", capped: "9", notice: "no_image" })).toEqual({
+      items: ["a-1"],
+      refused: 3,
+      capped: 3,
+      notice: "no_image",
+      error: null,
+    });
+    expect(readShareQuery({ item: "a-1", notice: "<script>" }).notice).toBeNull();
+    expect(readShareQuery({ notice: "no_image", error: "size" }).notice).toBeNull();
+  });
+
+  it("round-trips an outcome", () => {
+    const outcome = { items: ["a-1", "b-2"], refused: 4, capped: 3, notice: "refused" as const, error: null };
+    const query = Object.fromEntries(
+      [...new URLSearchParams(shareLocation(outcome).split("?")[1]).keys()].map((key) => {
+        const values = new URLSearchParams(shareLocation(outcome).split("?")[1]).getAll(key);
+        return [key, values.length > 1 ? values : values[0]];
+      }),
+    );
+    expect(readShareQuery(query)).toEqual(outcome);
   });
 
   it("names the reason a picture was refused", () => {

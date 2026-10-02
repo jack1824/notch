@@ -4,7 +4,12 @@ import type { UUID } from "./types";
 // One registry for every tool (docs/SCREENS.md, "Rules for building from the v2 mockups"): the
 // sidebar's branch and shared groups (StudioNav.dc.html), the tools a Workbench stage offers
 // and the command bar all read it. Tools that are not built yet open a coming-soon page that
-// says what they will do; `milestone` is where the plan builds them.
+// says what they will do; `milestone` is where the plan builds them. Marked built with the
+// toolkit's store foundation: the Repeat Maker, Colorway Studio, Weave Draft Studio, Sample
+// Log, Craft studies, Print Studio, Range Planner, Fit Log and Fabric and trims (their pages
+// arrive with the toolkit builders). Research boards, the Croqui library, Line-up and Motif
+// Tracer stay coming soon; Line-up has its own coming-soon page beside the Range Planner
+// (/studio/workbench/<id>/lineup) until the line-up is built.
 
 export interface ToolInfo {
   id: ToolId;
@@ -40,7 +45,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Craft studies",
     href: () => "/studio/crafts",
     perProject: false,
-    built: false,
+    built: true,
     milestone: "N5",
     description:
       "Document a craft cluster visit: the artisans and how they want to be credited, each step of the process, the tools and the motifs, in their words.",
@@ -59,7 +64,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Range Planner",
     href: project("range"),
     perProject: true,
-    built: false,
+    built: true,
     milestone: "N4",
     description:
       "Plan every look slot by slot, and see at a glance where lengths, colors or pieces repeat and where the range has gaps.",
@@ -67,7 +72,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
   lineup: {
     id: "lineup",
     label: "Line-up",
-    href: project("range"),
+    href: project("lineup"),
     perProject: true,
     built: false,
     milestone: "N4",
@@ -78,7 +83,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Fabric and trims",
     href: project("materials"),
     perProject: true,
-    built: false,
+    built: true,
     milestone: "N4",
     description: "Every fabric and trim with its supplier, price and quantity per look, totalled for the collection.",
   },
@@ -87,7 +92,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Fit Log",
     href: project("fit"),
     perProject: true,
-    built: false,
+    built: true,
     milestone: "N4",
     description: "Log each fitting with photos, issues and changes, and compare fittings side by side.",
   },
@@ -114,7 +119,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Repeat Maker",
     href: () => "/studio/tools/repeat-maker",
     perProject: false,
-    built: false,
+    built: true,
     milestone: "N2",
     description:
       "Put a motif into repeat, straight, half-drop, brick or mirror, at its real size in centimetres, with a print check before you export.",
@@ -124,7 +129,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Colorway Studio",
     href: () => "/studio/tools/colorways",
     perProject: false,
-    built: false,
+    built: true,
     milestone: "N2",
     description: "Recolor a print into six or eight colorways from your palettes, lock the ones you like, and export a colorway sheet.",
   },
@@ -133,7 +138,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Weave Draft Studio",
     href: () => "/studio/tools/weave-studio",
     perProject: false,
-    built: false,
+    built: true,
     milestone: "N5",
     description: "Draft a weave on threading, tie-up and treadling, see the drawdown live, and export it for loom software.",
   },
@@ -142,7 +147,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
     label: "Sample Log",
     href: () => "/studio/samples",
     perProject: false,
-    built: false,
+    built: true,
     milestone: "N2",
     description: "Every physical sample you make, with its fibre, dye recipe and wash tests, building into a library over four years.",
   },
@@ -167,9 +172,10 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
   print_studio: {
     id: "print_studio",
     label: "Print Studio",
-    href: () => "/studio/print",
+    // docs/SCREENS.md §26 wrote /studio/print; the toolkit plan builds it under /studio/tools.
+    href: () => "/studio/tools/print-studio",
     perProject: false,
-    built: false,
+    built: true,
     milestone: "N6",
     description:
       "Check a file before it goes to the printer, export it at the right size, and send it to a print partner with the specs filled in.",

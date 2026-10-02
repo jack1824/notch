@@ -5,6 +5,7 @@ import { MAX_PALETTE, paletteFromHexes } from "@/lib/palette";
 import { imageProblem, MAX_TEXT } from "@/lib/saving";
 import * as edits from "@/lib/store/edits";
 import {
+  deleteGeneratedAsset,
   editAsStudent as edit,
   savedItemOf,
   storeAttachedImage,
@@ -157,6 +158,18 @@ export interface SavedItem {
   height: number;
   /** The named palette saved with it, most used first; [] until its colors are read. */
   palette: PaletteColor[];
+  /**
+   * Who to credit: a research save's credit line, else the source label (the pinner, "@handle"
+   * or the site's name); null when there is none.
+   */
+  credit: string | null;
+  /**
+   * Where it came from, as a name for "Pinterest, <pinner>": "Pinterest", "Instagram", or a
+   * page's site ("vogue.com"); null for an upload, a capture or a note. Not the Swatchbook
+   * card's SwatchItemView.site (src/lib/data/studio.ts), which is always the page's host
+   * ("pinterest.com").
+   */
+  site: string | null;
 }
 
 /** A saved link: the item, and the sentence to show when its picture could not be fetched. */
@@ -488,4 +501,18 @@ export async function saveTechPack(projectId: string, pack: z.input<typeof TechP
     const saved = edits.saveTechPack(t, owner, data.projectId, data.pack, ctx);
     return { updatedAt: saved.updated_at };
   });
+}
+
+// ---------------------------------------------------------------------------------------
+// What the tools made
+// ---------------------------------------------------------------------------------------
+
+/**
+ * "Remove" under "Made from this project" on the Workbench: deletes a motion ad (or another
+ * generated asset) of the student's own project, and its file.
+ */
+export async function removeGeneratedAsset(assetId: string) {
+  const id = parse(Id, assetId);
+  if (!id) return INVALID;
+  return deleteGeneratedAsset(id);
 }

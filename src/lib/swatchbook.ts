@@ -12,6 +12,12 @@ import type { Hex, Item, PaletteColor } from "./types";
 /** Moved to ./color.ts (palette naming uses it too); still importable from here. */
 export { hexToLab };
 
+/**
+ * "Someday" in "Add to project", the capture sheet and the share page: a tag until Someday has
+ * its own page. The Swatchbook's own chips leave it out of an item's tags.
+ */
+export const SOMEDAY_TAG = "Someday";
+
 /** CIE76 color difference: about 2 is just noticeable, over 20 reads as another color. */
 export function deltaE(a: Hex, b: Hex): number {
   const [l1, a1, b1] = hexToLab(a);

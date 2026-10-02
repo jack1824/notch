@@ -44,7 +44,8 @@ describe("activeNavKey", () => {
     expect(activeNavKey("/studio/samples")).toBe("sample_log");
     expect(activeNavKey("/studio/crafts")).toBe("craft_documenter");
     expect(activeNavKey("/studio/crafts/some-study")).toBe("craft_documenter");
-    expect(activeNavKey("/studio/print")).toBe("print_studio");
+    expect(activeNavKey("/studio/tools/print-studio")).toBe("print_studio");
+    expect(activeNavKey("/studio/print")).toBeNull();
   });
 
   it("picks the most specific match under a project", () => {
@@ -52,6 +53,7 @@ describe("activeNavKey", () => {
     expect(activeNavKey(`/studio/workbench/${PROJECT}/fit`)).toBe("fit_log");
     expect(activeNavKey(`/studio/workbench/${PROJECT}/materials`)).toBe("materials_tracker");
     expect(activeNavKey(`/studio/workbench/${PROJECT}/boards`)).toBe("research_boards");
+    expect(activeNavKey(`/studio/workbench/${PROJECT}/lineup`)).toBe("lineup");
     expect(activeNavKey("/studio/workbench/draft/range")).toBe("range_planner");
     expect(activeNavKey(`/studio/workbench/${PROJECT}/mock-jury`)).toBe("workbench");
   });
@@ -139,25 +141,18 @@ describe("toolHref", () => {
     expect(toolHref("tech_pack", project)).toBe(`/studio/tools/tech-pack/${PROJECT}`);
     expect(toolHref("fit_log", null)).toBe("/studio/workbench");
     expect(toolHref("repeat_maker", project)).toBe("/studio/tools/repeat-maker");
+    // DECISIONS for the toolkit: /studio/tools/print-studio (SCREENS.md §26 wrote /studio/print).
+    expect(toolHref("print_studio", project)).toBe("/studio/tools/print-studio");
+    expect(toolHref("lineup", project)).toBe(`/studio/workbench/${PROJECT}/lineup`);
   });
 });
 
 describe("coming-soon pages", () => {
   it("cover every tool that is not built, at its own route", () => {
-    expect(STUDIO_SOON_SLUGS).toEqual([
-      "someday",
-      "calendar",
-      "opportunities",
-      "materials",
-      "collaborators",
-      "crafts",
-      "samples",
-      "print",
-    ]);
-    expect([...TOOL_SOON_SLUGS].sort()).toEqual(
-      ["colorways", "croquis", "motif-tracer", "repeat-maker", "weave-studio"].sort(),
-    );
-    expect(PROJECT_TOOL_SOON_SLUGS).toEqual(["boards", "range", "materials", "fit", "mock-jury"]);
+    expect(STUDIO_SOON_SLUGS).toEqual(["someday", "calendar", "opportunities", "materials", "collaborators"]);
+    expect([...TOOL_SOON_SLUGS].sort()).toEqual(["croquis", "motif-tracer"]);
+    // Line-up stays coming soon at its own route beside the Range Planner.
+    expect(PROJECT_TOOL_SOON_SLUGS).toEqual(["boards", "lineup", "mock-jury"]);
 
     for (const tool of Object.values(TOOLS)) {
       if (tool.built) continue;
@@ -173,13 +168,13 @@ describe("coming-soon pages", () => {
   });
 
   it("name the tool, say what it does and when it arrives, in plain words", () => {
-    const repeat = toolComingSoon("repeat-maker");
-    expect(repeat?.title).toBe("Repeat Maker");
-    expect(repeat?.description).toBe(TOOLS.repeat_maker.description);
-    expect(repeat?.tool).toBe(true);
-    expect(projectToolComingSoon("range")?.title).toBe("Range Planner");
+    const tracer = toolComingSoon("motif-tracer");
+    expect(tracer?.title).toBe("Motif Tracer");
+    expect(tracer?.description).toBe(TOOLS.motif_tracer.description);
+    expect(tracer?.tool).toBe(true);
+    expect(projectToolComingSoon("boards")?.title).toBe("Research boards");
+    expect(projectToolComingSoon("lineup")?.title).toBe("Line-up");
     expect(projectToolComingSoon("mock-jury")?.title).toBe("Mock jury");
-    expect(studioComingSoon("print")?.title).toBe("Print Studio");
     expect(studioComingSoon("someday")?.arrives).toBeUndefined();
     for (const slug of TOOL_SOON_SLUGS) {
       const arrives = toolComingSoon(slug)?.arrives ?? "";
@@ -192,10 +187,36 @@ describe("coming-soon pages", () => {
     expect(studioComingSoon("swatchbook")).toBeNull();
     expect(toolComingSoon("portfolio-generator")).toBeNull();
     expect(projectToolComingSoon("tech-pack")).toBeNull();
-    expect(isComingSoon("repeat_maker")).toBe(true);
+    expect(isComingSoon("motif_tracer")).toBe(true);
     expect(isComingSoon("tech_pack")).toBe(false);
     expect(isComingSoon("someday")).toBe(true);
     expect(isComingSoon("swatchbook")).toBe(false);
+  });
+
+  it("leave the toolkit's built tools to their own pages", () => {
+    const built = [
+      "repeat_maker",
+      "colorway_studio",
+      "weave_studio",
+      "sample_log",
+      "craft_documenter",
+      "print_studio",
+      "range_planner",
+      "fit_log",
+      "materials_tracker",
+    ] as const;
+    for (const id of built) {
+      expect(TOOLS[id].built, id).toBe(true);
+      expect(isComingSoon(id), id).toBe(false);
+    }
+    for (const id of ["research_boards", "croqui_library", "lineup", "motif_tracer"] as const) {
+      expect(isComingSoon(id), id).toBe(true);
+    }
+    for (const slug of ["repeat-maker", "colorways", "weave-studio", "print-studio"]) expect(toolComingSoon(slug), slug).toBeNull();
+    for (const slug of ["samples", "crafts", "print"]) expect(studioComingSoon(slug), slug).toBeNull();
+    for (const slug of ["range", "fit", "materials"]) expect(projectToolComingSoon(slug), slug).toBeNull();
+    // The Material library page is a Studio page, not the project's Fabric and trims.
+    expect(studioComingSoon("materials")?.title).toBe("Material library");
   });
 });
 
@@ -208,7 +229,7 @@ describe("isToolPage", () => {
       "/studio/samples",
       "/studio/crafts",
       "/studio/crafts/some-study",
-      "/studio/print",
+      "/studio/tools/print-studio",
       `/studio/workbench/${PROJECT}/range`,
       `/studio/workbench/${PROJECT}/mock-jury`,
     ]) {

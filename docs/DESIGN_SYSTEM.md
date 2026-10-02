@@ -75,21 +75,24 @@ Extra tokens used by the code (not colors a designer picks, but needed for contr
 Status colors (v2 mockups, docs/mockups/README-v2.md), used **only** for check results:
 print preflight, the Repeat Maker's edge and fit checks, weave float warnings and the Range
 Planner's summary flags. Never for decoration, UI chrome or anything that is not a check
-(an artisan's consent status is ink-2 text with an icon, not green or amber). `success`
-is in `tokens.css` (the landing page's print checks use it; dark `#6FBF7F`); warning, error
-and info join it when the first check screen is built (N2).
+(an artisan's consent status is ink-2 text with an icon, not green or amber). They are in
+`tokens.css` and mapped in `globals.css` (`text-success`, `bg-warning`, `text-warning-ink`,
+`text-error`, `text-info`), added with the toolkit's store foundation (step 3). On a dark
+area (`data-surface="dark"`) put a check list in a `data-surface="light"` island: the status
+colors keep their light values there.
 
 Landing page colors (docs/mockups/landing.html): `manila` `#D9C8A5` for the hang tags, with
 `manila-ink` `#231F18`, `manila-ink-2` `#4F4536` and `manila-chalk` `#5E523E` (the file's
 `#6B5E48` darkened to 4.6:1) for their text; tags stay manila in dark mode. `band` is the
 Assistant band: night, and `#0D0E12` in dark mode.
 
-| Token | Hex | Use |
-|---|---|---|
-| `success` | `#2F6B3A` | A check that passed ("ok") |
-| `warning` | `#B57A00`, text `#8A5A00` | Needs attention, does not block. `#B57A00` is 3.4:1 on card, so it is for dots and icons only; warning text uses `#8A5A00` |
-| `error` | `#A12A2A` | Blocks the export |
-| `info` | = `chalk` | A note (color mode, "mills may ask for CMYK") |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `success` | `#2F6B3A` | `#6FBF7F` | A check that passed ("ok") |
+| `warning` | `#B57A00` | `#E0A63A` | Needs attention, does not block. `#B57A00` is 3.4:1 on card, so it is for dots and icons only |
+| `warning-ink` | `#8A5A00` | `#E0A63A` | Warning text (5.5:1 on card) |
+| `error` | `#A12A2A` | `#F08A80` | Blocks the export |
+| `info` | = `chalk` | = dark `chalk` | A note (color mode, "mills may ask for CMYK") |
 
 A check never relies on color alone: each result shows its level as an icon (lucide Check,
 TriangleAlert, CircleX, Info) and in words ("2 things to fix: 1 error, 1 warning"). The

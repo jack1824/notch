@@ -1,6 +1,6 @@
 import type { SwatchItemView } from "@/lib/data/studio";
 import { STUDIO_TIME_ZONE } from "@/lib/dates";
-import { deltaE, tableCardSize, type ColorCluster } from "@/lib/swatchbook";
+import { deltaE, SOMEDAY_TAG, tableCardSize, type ColorCluster } from "@/lib/swatchbook";
 import type { Hex } from "@/lib/types";
 
 // Pure helpers for the Swatchbook screen (docs/SCREENS.md §5, Swatchbook.dc.html): the text
@@ -239,8 +239,8 @@ export const NUDGE = { step: 10, large: 40 } as const;
 // Saving
 // ---------------------------------------------------------------------------------------
 
-/** "Someday" in "Add to project" and the capture sheet: a tag until Someday has its own page. */
-export const SOMEDAY_TAG = "Someday";
+/** Lives in src/lib/swatchbook.ts; still importable from here. */
+export { SOMEDAY_TAG };
 
 /** uploadImage's size for an image whose size the browser could not read. */
 const UNKNOWN_SIZE = { width: 1600, height: 2000 };

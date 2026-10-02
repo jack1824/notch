@@ -1,6 +1,6 @@
 import { SHARE_FILE_FIELD, SHARE_TEXT_FIELDS } from "@/lib/pwa";
 import { LINK_PROBLEM_TEXT, MAX_TEXT, type LinkProblem } from "@/lib/saving";
-import { MAX_SHARE_FILES, readShare, shareErrorFor, shareLocation, type ShareError } from "@/lib/share";
+import { MAX_SHARE_FILES, readShare, shareErrorFor, shareLocation, type ShareError, type ShareOutcome } from "@/lib/share";
 import { MAX_IMAGE_BYTES } from "@/lib/files";
 import { cleanPageUrl } from "@/lib/link-preview";
 import { storeImageItem, storeLinkItem, storeNoteItem } from "@/lib/store/student";
@@ -29,6 +29,9 @@ function see(location: string): Response {
   // Relative, so a forwarded host or a tunnel never ends up in it.
   return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 }
+
+/** An outcome with nothing saved yet. */
+const NOTHING: Omit<ShareOutcome, "error"> = { items: [], refused: 0, capped: 0, notice: null };
 
 function refuse(): Response {
   return new Response("Notch takes shares from its own app only.", {
@@ -89,13 +92,13 @@ export async function POST(request: Request): Promise<Response> {
   if (fromAnotherSite(request)) return refuse();
 
   const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_SHARE_BYTES) return see(shareLocation({ items: [], refused: 0, error: "size" }));
+  if (Number.isFinite(declared) && declared > MAX_SHARE_BYTES) return see(shareLocation({ ...NOTHING, error: "size" }));
 
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return see(shareLocation({ items: [], refused: 0, error: "failed" }));
+    return see(shareLocation({ ...NOTHING, error: "failed" }));
   }
 
   const fields = {
@@ -166,13 +169,9 @@ export async function POST(request: Request): Promise<Response> {
   if (items.length === 0) {
     error = files.length === 0 && !share.link && !share.note ? "nothing" : shareErrorFor(firstError);
   }
-  // What the share page says beside the items: why a link came without its picture, and how
-  // many pictures went past the limit (the rest of refused were the wrong type or size).
-  const extra = new URLSearchParams();
-  if (items.length > 0 && notice) extra.set("notice", notice);
-  if (items.length > 0 && capped > 0) extra.set("capped", String(capped));
-  const location = shareLocation({ items, refused, error });
-  return see(extra.toString() ? `${location}&${extra}` : location);
+  // Beside the items, the share page says why a link came without its picture, and how many
+  // pictures went past the limit (the rest of refused were the wrong type or size).
+  return see(shareLocation({ items, refused, capped, notice, error }));
 }
 
 /** Opened as an address (a bookmark, a reload of an old share): the share page explains. */

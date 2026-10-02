@@ -26,7 +26,7 @@ const C = COLORS;
 function image({
   extraTags = [],
   ...fields
-}: Omit<Item, "kind" | "owner_id" | "note" | "alt_text" | "storage_path" | "url" | "tags"> &
+}: Omit<Item, "kind" | "owner_id" | "note" | "alt_text" | "storage_path" | "url" | "tags" | "credit" | "licence" | "source_ref"> &
   Partial<Pick<Item, "note" | "alt_text" | "url" | "owner_id">> & { extraTags?: string[] }): Item {
   return {
     kind: "image",
@@ -35,6 +35,9 @@ function image({
     alt_text: null,
     storage_path: null,
     url: null,
+    credit: null,
+    licence: null,
+    source_ref: null,
     tags: [...fields.palette.map((color) => color.name), ...extraTags],
     ...fields,
   };
@@ -139,6 +142,9 @@ export const items: Item[] = [
     // is the closest value.
     source: "upload",
     source_label: null,
+    credit: null,
+    licence: null,
+    source_ref: null,
     palette: [],
     tags: [],
     width: 380,

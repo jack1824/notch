@@ -4,7 +4,6 @@ import { ShareSaved } from "@/components/share/ShareSaved";
 import { ShareSheet } from "@/components/share/ShareSheet";
 import { getShareView, type SharedItemView } from "@/lib/data/studio";
 import { MANIFEST_HREF } from "@/lib/pwa";
-import { LINK_PROBLEM_TEXT, type LinkProblem } from "@/lib/saving";
 import { readShareQuery, SHARE_ERROR_TEXT } from "@/lib/share";
 
 // Save to Notch (docs/SCREENS.md §11, MobileCapture.dc.html): the page a share opens on.
@@ -36,20 +35,8 @@ function savedLine(items: SharedItemView[]): string {
     : "Saved to your Swatchbook.";
 }
 
-function noticeOf(value: string | string[] | undefined): LinkProblem | null {
-  const notice = [value ?? []].flat()[0];
-  return notice && Object.hasOwn(LINK_PROBLEM_TEXT, notice) ? (notice as LinkProblem) : null;
-}
-
-/** How many of the refused pictures went past the limit of one share; never more than were refused. */
-function cappedOf(value: string | string[] | undefined, refused: number): number {
-  const capped = Number([value ?? []].flat()[0]);
-  return Number.isInteger(capped) && capped > 0 ? Math.min(capped, refused) : 0;
-}
-
 export default async function ShareTargetPage({ searchParams }: PageProps<"/share-target">) {
-  const params = await searchParams;
-  const outcome = readShareQuery(params);
+  const outcome = readShareQuery(await searchParams);
 
   if (outcome.items.length > 0) {
     const view = await getShareView(outcome.items);
@@ -67,8 +54,8 @@ export default async function ShareTargetPage({ searchParams }: PageProps<"/shar
           items={view.items}
           projects={view.projects}
           refused={outcome.refused}
-          capped={cappedOf(params.capped, outcome.refused)}
-          notice={noticeOf(params.notice)}
+          capped={outcome.capped}
+          notice={outcome.notice}
         />
       </ShareSheet>
     );

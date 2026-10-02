@@ -288,14 +288,14 @@ export function activeNavKey(pathname: string, among: readonly StudioNavKey[] = 
 
 /**
  * The tool pages, where the floating capture button stays out of the way of the tool's own
- * controls (SCREENS.md §3): everything under /studio/tools, the Sample Log, Craft studies and
- * Print Studio, and a project's tools (/studio/workbench/<id>/<tool>).
+ * controls (SCREENS.md §3): everything under /studio/tools (Print Studio among them), the
+ * Sample Log, Craft studies, and a project's tools (/studio/workbench/<id>/<tool>).
  */
 export function isToolPage(pathname: string): boolean {
   const segments = segmentsOf(pathname);
   if (segments[0] !== "studio") return false;
   if (segments[1] === "tools" && segments.length > 2) return true;
-  if (segments[1] === "samples" || segments[1] === "crafts" || segments[1] === "print") return true;
+  if (segments[1] === "samples" || segments[1] === "crafts") return true;
   return segments[1] === "workbench" && segments.length > 3;
 }
 
@@ -347,7 +347,7 @@ function soonTools(shape: (href: string) => boolean): Map<string, ComingSoon> {
   return pages;
 }
 
-/** /studio/{slug}: the Studio pages not built yet, then the tools that live there (samples, crafts, print). */
+/** /studio/{slug}: the Studio pages not built yet, then any unbuilt tool that lives there (none now). */
 const STUDIO_SOON = new Map<string, ComingSoon>([
   ...(Object.keys(COMING_SOON) as (ComingSoonSlug | "reels")[])
     .filter((slug) => slug !== "reels")
@@ -355,10 +355,10 @@ const STUDIO_SOON = new Map<string, ComingSoon>([
   ...soonTools((href) => /^\/studio\/[^/]+$/.test(href)),
 ]);
 
-/** /studio/tools/{slug}: repeat-maker, colorways, weave-studio, motif-tracer, croquis. */
+/** /studio/tools/{slug}: the unbuilt tools there, motif-tracer and croquis. */
 const TOOL_SOON = soonTools((href) => /^\/studio\/tools\/[^/*]+$/.test(href));
 
-/** /studio/workbench/{projectId}/{slug}: range, boards, materials, fit, and mock-jury. */
+/** /studio/workbench/{projectId}/{slug}: the unbuilt project tools (boards, lineup), and mock-jury. */
 const PROJECT_TOOL_SOON = new Map<string, ComingSoon>([
   ...soonTools((href) => /^\/studio\/workbench\/\*\/[^/]+$/.test(href)),
   ["mock-jury", MOCK_JURY_SOON],

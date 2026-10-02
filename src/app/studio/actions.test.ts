@@ -203,3 +203,14 @@ describe("saveItemPalettes", () => {
     expect(await itemOf(saved.value.id)).toMatchObject({ palette, tags: ["Madder red", "Indigo"], width: 3024, height: 4032 });
   });
 });
+
+describe("removeGeneratedAsset", () => {
+  it("checks the id, removes the student's own asset and refuses another's", async () => {
+    expect(await actions.removeGeneratedAsset("")).toEqual(INVALID);
+    expect(await actions.removeGeneratedAsset(42 as never)).toEqual(INVALID);
+    const own = (await db.readTables()).generated_assets.find((asset) => asset.owner_id === ID.aditi)!;
+    expect(await actions.removeGeneratedAsset(own.id)).toEqual({ ok: true, value: null });
+    expect((await db.readTables()).generated_assets.some((asset) => asset.id === own.id)).toBe(false);
+    expect(await actions.removeGeneratedAsset(own.id)).toEqual({ ok: false, error: "That is not in your Studio." });
+  });
+});

@@ -6,9 +6,10 @@ import { ActivateProject } from "@/components/studio/StudioAccent";
 import { getWorkbenchProject } from "@/lib/data/studio";
 import { projectToolComingSoon } from "@/lib/studio-nav";
 
-// A project's tools that are not built yet (docs/SCREENS.md §21, §23, §24, §25, §27):
-// /studio/workbench/<projectId>/range (Range Planner), /fit (Fit Log), /materials (Fabric and
-// trims), /boards (Research boards) and /mock-jury (Mock jury practice). Each names its
+// A project's tools that are not built yet (docs/SCREENS.md §21, §23, §27; projectToolComingSoon):
+// /studio/workbench/<projectId>/boards (Research boards), /lineup (Line-up) and /mock-jury
+// (Mock jury practice). The Range Planner, Fit Log and Fabric and trims are built at /range,
+// /fit and /materials (static route folders, which win over this one). Each names its
 // project over the title, says what the tool will do and when it arrives, and leads back to
 // the project, which becomes the active one (the accent, and the sidebar's project tools).
 // An unknown tool, or a project that is not the student's, is a 404.

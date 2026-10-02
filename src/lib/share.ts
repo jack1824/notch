@@ -1,4 +1,13 @@
-import { IMAGE_TOO_LARGE, IMAGE_TYPE_REFUSED, LINK_IN_TEXT as LINK, linkInText, MAX_TEXT, SAVE_FAILED } from "./saving";
+import {
+  IMAGE_TOO_LARGE,
+  IMAGE_TYPE_REFUSED,
+  LINK_IN_TEXT as LINK,
+  LINK_PROBLEM_TEXT,
+  linkInText,
+  MAX_TEXT,
+  SAVE_FAILED,
+  type LinkProblem,
+} from "./saving";
 import type { ItemSource } from "./types";
 
 // Reading a share (docs/SCREENS.md §11): what Android's share sheet posts to Notch
@@ -116,27 +125,44 @@ export function shareErrorFor(error: string | null): ShareError {
   return "failed";
 }
 
-/** What the share page shows: the items saved, how many pictures were refused, or why nothing was saved. */
+/**
+ * What the share page shows: the items saved, how many pictures were refused (and how many of
+ * those went past MAX_SHARE_FILES), why a link came without its picture, or why nothing was
+ * saved.
+ */
 export interface ShareOutcome {
   items: string[];
   refused: number;
+  /** Of the refused pictures, those past the most one share saves; never more than refused. */
+  capped: number;
+  /** Why a saved link has no picture (LINK_PROBLEM_TEXT); null when it has one, or no link was saved. */
+  notice: LinkProblem | null;
   error: ShareError | null;
 }
 
 const ITEM_ID = /^[A-Za-z0-9-]{1,64}$/;
 const ERRORS: readonly ShareError[] = ["nothing", "type", "size", "failed"];
+const MAX_COUNT = 99;
+
+const isNotice = (value: string | undefined): value is LinkProblem => value !== undefined && Object.hasOwn(LINK_PROBLEM_TEXT, value);
 
 /**
- * The share page's address for an outcome: /share-target?item=<id>&item=<id>&refused=1, or
- * /share-target?error=type when nothing was saved. Relative, so a forwarded host or a
- * tunnel never ends up in it.
+ * The share page's address for an outcome: /share-target?item=<id>&item=<id>&refused=2&capped=1
+ * &notice=no_image, or /share-target?error=type when nothing was saved. Relative, so a
+ * forwarded host or a tunnel never ends up in it.
  */
-export function shareLocation({ items, refused, error }: ShareOutcome): string {
+export function shareLocation({ items, refused, capped, notice, error }: ShareOutcome): string {
   const query = new URLSearchParams();
   const ids = items.filter((id) => ITEM_ID.test(id)).slice(0, MAX_SHARE_FILES);
   if (ids.length === 0) query.set("error", error ?? "nothing");
   for (const id of ids) query.append("item", id);
-  if (ids.length > 0 && refused > 0) query.set("refused", String(Math.min(refused, 99)));
+  if (ids.length > 0) {
+    const refusedCount = Math.min(Math.max(0, Math.floor(refused)), MAX_COUNT);
+    if (refusedCount > 0) query.set("refused", String(refusedCount));
+    const cappedCount = Math.min(Math.max(0, Math.floor(capped)), refusedCount);
+    if (cappedCount > 0) query.set("capped", String(cappedCount));
+    if (notice && isNotice(notice)) query.set("notice", notice);
+  }
   return `/share-target?${query}`;
 }
 
@@ -144,11 +170,18 @@ export function shareLocation({ items, refused, error }: ShareOutcome): string {
 export function readShareQuery(params: Readonly<Record<string, string | string[] | undefined>>): ShareOutcome {
   const all = (name: string) => [params[name] ?? []].flat();
   const items = [...new Set(all("item").filter((id) => ITEM_ID.test(id)))].slice(0, MAX_SHARE_FILES);
-  const refused = Number(all("refused")[0]);
+  const count = (name: string) => {
+    const value = Number(all(name)[0]);
+    return Number.isInteger(value) && value > 0 ? Math.min(value, MAX_COUNT) : 0;
+  };
+  const refused = count("refused");
   const error = all("error")[0];
+  const notice = all("notice")[0];
   return {
     items,
-    refused: Number.isInteger(refused) && refused > 0 ? Math.min(refused, 99) : 0,
+    refused,
+    capped: Math.min(count("capped"), refused),
+    notice: items.length > 0 && isNotice(notice) ? notice : null,
     error: ERRORS.includes(error as ShareError) ? (error as ShareError) : null,
   };
 }

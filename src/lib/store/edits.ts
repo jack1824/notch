@@ -49,26 +49,30 @@ export function editContext(): EditContext {
 // Lookups
 // ---------------------------------------------------------------------------------------
 
-function ownProject(t: Tables, owner: Profile, projectId: UUID): Project {
+/** The student's own project, or an EditError. */
+export function ownProject(t: Tables, owner: Profile, projectId: UUID): Project {
   const project = t.projects.find((candidate) => candidate.id === projectId && candidate.owner_id === owner.id);
   if (!project) throw new EditError("That project is not in your Studio.");
   return project;
 }
 
-function ownStage(t: Tables, owner: Profile, projectId: UUID, key: StageKey): { project: Project; stage: ProjectStage } {
+/** A stage of the student's own project, or an EditError. */
+export function ownStage(t: Tables, owner: Profile, projectId: UUID, key: StageKey): { project: Project; stage: ProjectStage } {
   const project = ownProject(t, owner, projectId);
   const stage = t.project_stages.find((candidate) => candidate.project_id === project.id && candidate.stage === key);
   if (!stage) throw new EditError("That stage is not in this project.");
   return { project, stage };
 }
 
-function ownItem(t: Tables, owner: Profile, itemId: UUID): Item {
+/** The student's own Swatchbook item, or an EditError. */
+export function ownItem(t: Tables, owner: Profile, itemId: UUID): Item {
   const item = t.items.find((candidate) => candidate.id === itemId && candidate.owner_id === owner.id);
   if (!item) throw new EditError("That item is not in your Swatchbook.");
   return item;
 }
 
-function touch(project: Project, ctx: EditContext) {
+/** Marks the project changed now. */
+export function touch(project: Project, ctx: EditContext) {
   project.updated_at = ctx.now;
 }
 
@@ -332,6 +336,10 @@ export interface NewItemInput {
   url?: string | null;
   source: ItemSource;
   source_label?: string | null;
+  /** A research save's credit line, licence label and source reference (step 3); null for everything else. */
+  credit?: string | null;
+  licence?: string | null;
+  source_ref?: string | null;
   /** Images only: the named palette (paletteFromHexes on what the browser read). Its names become the first tags. */
   palette?: PaletteColor[];
   tags?: string[];
@@ -341,14 +349,17 @@ export interface NewItemInput {
   canvas?: { x: number; y: number; rotation: number } | null;
 }
 
+/** The longest credit line, licence label and source reference an item keeps (docs/DATA_MODEL.md, items). */
+export const MAX_SOURCE_TEXT = { credit: 300, licence: 120, source_ref: 200 } as const;
+
 /** Text on one line: spaces collapsed, ends trimmed, at most `max` characters; empty is null. */
-const short = (value: string | null | undefined, max: number) => {
+export const short = (value: string | null | undefined, max: number) => {
   const text = value?.replace(/\s+/g, " ").trim();
   return text ? text.slice(0, max).trim() : null;
 };
 
 /** A note: line breaks kept (as \n), ends trimmed, at most `max` characters; empty is null. */
-const paragraph = (value: string | null | undefined, max: number) => {
+export const paragraph = (value: string | null | undefined, max: number) => {
   const text = value?.replace(/\r\n?/g, "\n").trim();
   return text ? text.slice(0, max).trim() : null;
 };
@@ -403,6 +414,9 @@ export function addItem(t: Tables, owner: Profile, input: NewItemInput, ctx: Edi
     url: short(input.url, MAX_TEXT.link),
     source: input.source,
     source_label: short(input.source_label, 120),
+    credit: short(input.credit, MAX_SOURCE_TEXT.credit),
+    licence: short(input.licence, MAX_SOURCE_TEXT.licence),
+    source_ref: short(input.source_ref, MAX_SOURCE_TEXT.source_ref),
     palette,
     // The palette's names first (DATA_MODEL), then the student's own ("Someday").
     tags: withPaletteTags(tags, palette),

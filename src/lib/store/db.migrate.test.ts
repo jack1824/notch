@@ -1,8 +1,10 @@
+import { readdirSync } from "node:fs";
 import { copyFile, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildSeed, SEED_VERSION } from "./seed";
+import { STEP_3_TABLES } from "./tables";
 
 // A store written by older code is upgraded in place (./migrations.ts), never rebuilt from
 // the seed while a step leads from it: the student's rows survive a new column. Each case
@@ -20,9 +22,23 @@ async function storeWith(file: unknown): Promise<{ dir: string; db: typeof impor
   return { dir, db };
 }
 
+/** The seed's tables without what step 3 added: the toolkit tables and the items' research columns. */
+function beforeStepThree() {
+  const tables: Partial<ReturnType<typeof buildSeed>> = buildSeed();
+  for (const name of STEP_3_TABLES) delete tables[name];
+  const items = tables.items!.map((item) => {
+    const old: Partial<typeof item> = { ...item };
+    delete old.credit;
+    delete old.licence;
+    delete old.source_ref;
+    return old;
+  });
+  return { ...tables, items };
+}
+
 /** The seed as a version 1 store wrote it: no alt_text, plus a row the student made. */
 function versionOne() {
-  const tables = buildSeed();
+  const tables = beforeStepThree();
   const items = tables.items.map((item) => {
     const old: Partial<typeof item> = { ...item };
     delete old.alt_text;
@@ -62,6 +78,21 @@ describe("upgrading the local store", () => {
     expect((await readdir(dir)).filter((file) => file.startsWith("notch.v"))).toEqual([]);
   });
 
+  it("keeps a version 2 store's rows and adds the step 3 tables", async () => {
+    const old = { version: 2, tables: beforeStepThree() };
+    old.tables.items.push({ ...old.tables.items[0], id: "student-link", title: "My saved page", storage_path: null });
+    const { dir, db } = await storeWith(old);
+    const tables = await db.readTables();
+    expect(tables.items.map((item) => item.id)).toEqual(old.tables.items.map((item) => item.id));
+    expect(tables.items.find((item) => item.id === "student-link")).toMatchObject({ title: "My saved page", credit: null, source_ref: null });
+    for (const name of STEP_3_TABLES) expect(Array.isArray(tables[name]), name).toBe(true);
+    expect(tables.craft_sources.length).toBe(89);
+    expect(tables.repeats.length).toBe(1);
+    const onDisk = JSON.parse(await readFile(path.join(dir, "notch.json"), "utf8"));
+    expect(onDisk.version).toBe(3);
+    expect(onDisk.tables.research_runs).toEqual([]);
+  });
+
   it("writes on top of the upgraded store", async () => {
     const { db } = await storeWith(versionOne());
     await db.writeTables((tables) => {
@@ -79,7 +110,38 @@ describe("upgrading the local store", () => {
     expect(JSON.parse(await readFile(path.join(dir, "notch.json"), "utf8")).version).toBe(SEED_VERSION + 1);
   });
 
-  it("starts again from the seed only when no step leads from the store, keeping a copy", async () => {
+  it("never replaces a versioned store whose step is missing, and upgrades it once the step exists", async () => {
+    // SEED_VERSION raised before step 3 was written: the dev server reads the store in between.
+    const old = { version: 2, tables: beforeStepThree() };
+    old.tables.items.push({ ...old.tables.items[0], id: "student-link", title: "My saved page", storage_path: null });
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.doMock("./migrations", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("./migrations")>();
+      const withoutThree = { 2: actual.MIGRATIONS[2] };
+      return { ...actual, MIGRATIONS: withoutThree, upgradeTables: (t: never, from: number, to: number) => actual.upgradeTables(t, from, to, withoutThree) };
+    });
+    const { dir, db } = await storeWith(old);
+    const file = path.join(dir, "notch.json");
+    const before = await readFile(file, "utf8");
+    await expect(db.readTables()).rejects.toThrow(/version 2 and no migration leads to version 3/);
+    await expect(db.readTables()).rejects.toBeInstanceOf(db.StoreVersionError);
+    await expect(db.writeTables(() => undefined)).rejects.toThrow(/left as it is/);
+    // Untouched: the same bytes, no copy, nothing reseeded.
+    expect(await readFile(file, "utf8")).toBe(before);
+    expect((await readdir(dir)).filter((name) => name !== "notch.json")).toEqual([]);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+
+    // The step lands (the module reloads): the same store upgrades, keeping the student's rows.
+    vi.doUnmock("./migrations");
+    vi.resetModules();
+    const fixed = await import("./db");
+    const tables = await fixed.readTables();
+    expect(tables.items.find((item) => item.id === "student-link")).toMatchObject({ title: "My saved page", credit: null });
+    expect(JSON.parse(await readFile(file, "utf8")).version).toBe(SEED_VERSION);
+  });
+
+  it("starts again from the seed only when the store has no version, keeping a copy", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { dir, db } = await storeWith({ tables: { ...buildSeed(), items: [] } });
     const tables = await db.readTables();
@@ -91,13 +153,21 @@ describe("upgrading the local store", () => {
     warn.mockRestore();
   });
 
-  it("upgrades a copy of the store on this machine, when there is one", async () => {
-    const live = path.resolve(".data/notch.json");
-    const exists = await readFile(live, "utf8").then(
-      () => true,
-      () => false,
-    );
-    if (!exists) return;
+  // The store on this machine, and any copy db.ts kept of an older version of it
+  // (.data/notch.v2.*.json): read only, each copied into a temporary folder first.
+  const machineStores = (() => {
+    const folder = path.resolve(".data");
+    let names: string[] = [];
+    try {
+      names = readdirSync(folder).filter((name) => name === "notch.json" || /^notch\.v\d+\.\d+\.json$/.test(name));
+    } catch {
+      // No store on this machine (a fresh checkout, CI).
+    }
+    return names.map((name) => path.join(folder, name));
+  })();
+
+  it.each(machineStores.length > 0 ? machineStores : [null])("upgrades a copy of the store on this machine: %s", async (live) => {
+    if (live === null) return;
     const dir = await mkdtemp(path.join(tmpdir(), "notch-live-"));
     dirs.push(dir);
     await copyFile(live, path.join(dir, "notch.json"));
@@ -108,6 +178,18 @@ describe("upgrading the local store", () => {
     const tables = await db.readTables();
     expect(tables.items.map((item) => item.id)).toEqual(before.tables.items.map((item: { id: string }) => item.id));
     expect(tables.items.every((item) => item.alt_text !== undefined)).toBe(true);
-    expect(tables.projects).toEqual(before.tables.projects);
+    // Every row the student has is kept as it was; items only gain the new, empty columns.
+    for (const name of Object.keys(before.tables) as (keyof typeof tables)[]) {
+      if (name === "items") continue;
+      expect(tables[name], name).toEqual(before.tables[name]);
+    }
+    tables.items.forEach((item, index) => {
+      const old = before.tables.items[index];
+      expect(item).toEqual({ alt_text: null, credit: null, licence: null, source_ref: null, ...old });
+    });
+    for (const name of STEP_3_TABLES) expect(Array.isArray(tables[name]), name).toBe(true);
+    expect(JSON.parse(await readFile(path.join(dir, "notch.json"), "utf8")).version).toBe(SEED_VERSION);
+    // Upgraded in place, never started again: no copy was kept.
+    expect((await readdir(dir)).filter((name) => name.startsWith("notch.v"))).toEqual([]);
   });
 });

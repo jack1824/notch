@@ -86,8 +86,9 @@ export const ROUTE_GROUPS: { title: string; routes: RouteLink[] }[] = [
         milestone: "N4",
       },
       { label: "Research boards, Monsoon", href: `/studio/workbench/${ID.project.monsoon}/boards`, milestone: "N4" },
+      { label: "Line-up, Monsoon", href: `/studio/workbench/${ID.project.monsoon}/lineup`, milestone: "N4" },
       { label: "Mock jury, Monsoon", href: `/studio/workbench/${ID.project.monsoon}/mock-jury`, milestone: "N3" },
-      { label: "Print Studio", href: "/studio/print", milestone: "N6" },
+      { label: "Print Studio", href: "/studio/tools/print-studio", milestone: "N6" },
     ],
   },
 ];

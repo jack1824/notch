@@ -11,8 +11,11 @@ import type { Tables } from "./tables";
 // are gitignored and belong to whoever runs the app on their own machine. The file starts
 // from a seed (the mock data). When the code moves to a newer seed version, a file written
 // by older code is upgraded in place by the steps in ./migrations.ts, so the student's rows
-// survive; only a file no step leads from is started again from the seed, and a copy of it
-// is kept beside it first.
+// survive. A versioned file whose step is missing (SEED_VERSION raised before its step was
+// written, as a dev server reloading mid-edit sees it) is never replaced: reads fail with
+// StoreVersionError and the file stays as it is until the step exists. Only a file without a
+// version, which predates migrations, is started again from the seed, and a copy of it is
+// kept beside it first.
 //
 // Reads are cached by the file's modification time. Writes are serialized through a queue,
 // applied to a fresh copy and written atomically (a temporary file renamed into place), so
@@ -66,17 +69,37 @@ function reseed(): Promise<StoreFile> {
 
 let upgrading: Promise<StoreFile> | null = null;
 
+/** A versioned store the code cannot upgrade yet: left untouched, and every read fails until the step exists. */
+export class StoreVersionError extends Error {
+  constructor(
+    readonly version: number,
+    readonly step: number,
+  ) {
+    super(
+      `The local store is at version ${version} and no migration leads to version ${step} (SEED_VERSION is ${SEED_VERSION}). ` +
+        `Add step ${step} to src/lib/store/migrations.ts; the store was left as it is.`,
+    );
+    this.name = "StoreVersionError";
+  }
+}
+
 /**
  * Brings a file written by older code up to SEED_VERSION and writes it back, once however
  * many requests read it at the same time (they all wait for the one upgrade, so no write
- * lands on the old file). Without a step to upgrade it, a copy of the file is kept as
- * notch.v{version}.{time}.json and the store starts again from the seed.
+ * lands on the old file). A versioned file without a step to upgrade it is left as it is and
+ * the read fails (StoreVersionError); only a file without a version is kept as
+ * notch.v0.{time}.json and started again from the seed.
  */
 function upgrade(data: StoreFile): Promise<StoreFile> {
   upgrading ??= (async () => {
     const result = upgradeTables(data.tables, data.version, SEED_VERSION);
+    if (result.status === "missing" && Number.isInteger(data.version)) {
+      const error = new StoreVersionError(data.version, result.step);
+      console.error(error.message);
+      throw error;
+    }
     if (result.status === "missing") {
-      const copy = path.join(ROOT, `notch.v${Number.isInteger(data.version) ? data.version : 0}.${Date.now()}.json`);
+      const copy = path.join(ROOT, `notch.v0.${Date.now()}.json`);
       await copyFile(FILE, copy);
       console.warn(
         `The local store is at version ${data.version} and no migration leads to version ${result.step}. ` +

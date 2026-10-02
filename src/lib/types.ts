@@ -4,6 +4,16 @@
 // these and they narrow its plain `string` and `Json` columns to the unions below.
 //
 // Where the data model leaves something open, the choice is noted inline.
+//
+// The toolkit tables (N2–N6) take their row types from their engines, so the store and the
+// engines agree: Repeat (src/lib/repeat), Colorway, WeaveDraft, Sample, CraftDoc, RangePlan,
+// Material, Fitting, PrintPartner and PrintExport. range_plans and fittings add owner_id
+// (RangePlanRow, FittingRow below). The AI log and the research tables are defined here.
+
+import type { CapabilityId, ProviderId } from "./ai/types";
+import type { SourceKind } from "./ai/sources/record";
+import type { Fitting } from "./fit/types";
+import type { RangePlan } from "./range/types";
 
 /** uuid */
 export type UUID = string;
@@ -147,7 +157,8 @@ export interface ProjectStage {
 /** Later: "swatch", "voice", "sketch". */
 export type ItemKind = "image" | "link" | "note";
 
-export type ItemSource = "upload" | "camera" | "share_sheet" | "instagram" | "pinterest" | "web";
+/** "research": saved from a research result in the Assistant (a museum record, a paper, a craft source). */
+export type ItemSource = "upload" | "camera" | "share_sheet" | "instagram" | "pinterest" | "web" | "research";
 
 export interface Item {
   id: UUID;
@@ -168,6 +179,19 @@ export interface Item {
   source: ItemSource;
   /** e.g. "Fort Kochi", "Ajrakh board"; for a saved link, the credit: the pinner, "@handle" or the site */
   source_label: string | null;
+  /**
+   * A ready credit line, up to 300 characters, for an item saved from research ("Ismail
+   * Mohammad Khatri, ajrakh, Victoria and Albert Museum"), built by code from the source's own
+   * record, never by a model. null for everything else (step 3, docs/DATA_MODEL.md).
+   */
+  credit: string | null;
+  /** The licence label of a research save, up to 120 characters ("CC0", "CC BY-SA 4.0"); else null. */
+  licence: string | null;
+  /**
+   * The source's stable reference for a research save ("vam:O132500", "doi:10.1080/..."), so a
+   * resource already saved shows as saved and can be checked again; else null.
+   */
+  source_ref: string | null;
   /**
    * 1–5 named colors for images, most used first (src/lib/palette.ts); empty for notes, links
    * without a picture, and pictures whose colors have not been read yet
@@ -348,4 +372,177 @@ export interface CalendarEntry {
   date: DateString | null;
   title: string;
   kind: CalendarEntryKind;
+}
+
+// ---------------------------------------------------------------------------------------
+// The toolkit tables (N2–N6): rows the engines define, plus owner_id where DATA_MODEL left
+// ownership to the project (decided at step 3: every toolkit row names its owner).
+// ---------------------------------------------------------------------------------------
+
+/** A range_plans row: one plan per project (src/lib/range), with its owner. */
+export interface RangePlanRow extends RangePlan {
+  owner_id: UUID;
+}
+
+/** A fittings row (src/lib/fit), with its owner. */
+export interface FittingRow extends Fitting {
+  owner_id: UUID;
+}
+
+// ---------------------------------------------------------------------------------------
+// ai_actions: the AI transparency log (docs/BRANCH_AI_PLAN.md §7.3)
+// ---------------------------------------------------------------------------------------
+
+/** The capabilities, plus "chore" for small jobs such as palette suggestions. */
+export type AiActionCapability = CapabilityId | "chore";
+
+export type AiActionStatus = "ok" | "failed";
+
+/**
+ * One row per Assistant action that reached a provider (src/lib/ai/run.ts, AiActionLog). Cache
+ * hits write no row. The public sees only capability, stage, summary and date, and only for a
+ * published project with show_ai_log on; never output or input_hash.
+ */
+export interface AiAction {
+  id: UUID;
+  owner_id: UUID;
+  project_id: UUID | null;
+  capability: AiActionCapability;
+  /** The stage key it ran in. */
+  stage: StageKey | null;
+  /** One line, written by code: "Brief decoded", "Mock jury, 12 questions". */
+  summary: string;
+  /** sha256 of capability, prompt version, model, owner and input: the cache key (AI_CACHE_DAYS). */
+  input_hash: string;
+  /** The structured result (JSON); null for a failed action. */
+  output: unknown;
+  tokens_in: number;
+  tokens_out: number;
+  tokens_reasoning: number;
+  provider: ProviderId | null;
+  model: string | null;
+  status: AiActionStatus;
+  /** Whether it used one of the month's free actions (AI_MONTHLY_FREE_ACTIONS). */
+  counted: boolean;
+  prompt_version: number;
+  latency_ms: number;
+  /** When the student added the result to their work ("Add milestones", "Add to stage notes"); null until then. */
+  applied_at: Timestamp | null;
+  created_at: Timestamp;
+}
+
+// ---------------------------------------------------------------------------------------
+// craft_sources, research_places, research_runs: the research agent's store
+// ---------------------------------------------------------------------------------------
+
+/** quote: the passage may be sent and quoted; link_only: the terms forbid storing it, so only the link. */
+export type CraftSourceUse = "quote" | "link_only";
+
+/** live: in use; held: kept out until a problem is sorted (D'source's injected spam); retired: gone. */
+export type CraftSourceStatus = "live" | "held" | "retired";
+
+/**
+ * A curated craft source: a passage a person has checked against its page (GI registry,
+ * museum record, encyclopedia, government report, article). Read by every student; written by
+ * admins only. Seeded at step 3 from the research's curated list (the live rows).
+ */
+export interface CraftSourceRow {
+  /** Stable text id from the list: "gi-15", "ajrakh-vam-O132500". */
+  id: string;
+  /** "Kanchipuram silk weaving" */
+  craft: string;
+  /** Other spellings: "Kanjivaram", "Kancheepuram silk". */
+  aliases: string[];
+  /** "Tamil Nadu" */
+  region: string;
+  title: string;
+  /** https only. */
+  url: string;
+  publisher: string;
+  kind: SourceKind;
+  /** The checked words, up to 2,000 characters; null for link_only rows (never stored). */
+  passage: string | null;
+  /** "Application Details", "p. 42"; null for a web page with no section. */
+  page: string | null;
+  /** "CC BY-SA 4.0", "© Victoria and Albert Museum, London". */
+  licence: string;
+  /** What the source's terms allow, in a line. */
+  terms_note: string | null;
+  use: CraftSourceUse;
+  status: CraftSourceStatus;
+  /** Problems found on the source: "site_injected_spam_links". */
+  flags: string[];
+  /** Rows that disagree share a group and are sent together ("Sources differ"); never resolved by the model. */
+  conflict_group: string | null;
+  /** The curator's note: what disagrees, what to prefer. */
+  notes: string | null;
+  /** GI registry facts as the registry gives them ("certificate_date": "02-06-2005"); null for other sources. */
+  gi_facts: Record<string, string> | null;
+  /** When a person last checked the passage against the page. */
+  checked_on: DateString;
+  first_checked_on: DateString | null;
+  /** Faculty review, later. */
+  reviewed_by: string | null;
+  reviewed_on: DateString | null;
+}
+
+/**
+ * A place to go and see (a museum, library, design centre), Chennai first. Only verified facts:
+ * every row cites the page it came from and the date it was checked.
+ */
+export interface ResearchPlace {
+  /** Stable text id: "dakshinachitra". */
+  id: string;
+  name: string;
+  city: string;
+  /** Crafts it bears on, in craft_sources' names. */
+  crafts: string[];
+  /** Regions it bears on: "Tamil Nadu". */
+  regions: string[];
+  /** Topics: "textiles", "library", "handloom". */
+  topics: string[];
+  /** What is there, from the cited page. */
+  what_is_there: string;
+  /** How to get in (booking, days), only when a page says so; else null. */
+  access_rules: string | null;
+  contact_url: string | null;
+  /** The page the facts come from. */
+  source_url: string;
+  checked_on: DateString;
+}
+
+/** Where a research run is: running, then how it ended (judge.md §5's done statuses, plus failed). */
+export type ResearchRunStatus = "running" | "complete" | "partial" | "no_results" | "resources_only" | "stopped" | "failed";
+
+/**
+ * One research request and what it found (owner only). Written three times: at the start,
+ * after the resources, and when done. Kept 28 days (the V&A's limit on stored API data), then
+ * removed; the written answer stays only in ai_actions.output. The shapes of plan, resources,
+ * passages, answer and sources_status belong to the research agent (src/lib/research); the
+ * store keeps them as JSON.
+ */
+export interface ResearchRun {
+  id: UUID;
+  owner_id: UUID;
+  project_id: UUID | null;
+  stage: StageKey | null;
+  /** The question as asked, up to 500 characters. */
+  question: string;
+  /** "all", "objects", "images", "read", "watch", "places". */
+  scope: string;
+  plan: unknown;
+  /** The resource cards (R1..R24). */
+  resources: unknown[];
+  /** The passages the answer was written from. */
+  passages: unknown[];
+  answer: unknown;
+  status: ResearchRunStatus;
+  /** Per source: ok, empty, timeout, error, skipped_budget, off. */
+  sources_status: unknown;
+  /** The ai_actions row of the written answer, if one was written. */
+  ai_action_id: UUID | null;
+  counted: boolean;
+  created_at: Timestamp;
+  /** created_at + 28 days. */
+  expires_at: Timestamp;
 }

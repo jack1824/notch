@@ -41,6 +41,10 @@
   --color-manila-chalk: var(--manila-chalk);
   --color-band: var(--band);
   --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-error: var(--error);
+  --color-info: var(--info);
 
   --color-accent: var(--accent);
   /* Mixing in night only darkens, so white on-accent text keeps its contrast on hover.

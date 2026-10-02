@@ -3,6 +3,7 @@ import { savedFromCaption, savedFromLine, sourceCaption } from "../captions";
 import { firstName, shortDate } from "../dates";
 import { disciplineLabel, templateFor, templateStageOf, type ToolId } from "../disciplines";
 import { fileHref } from "../files";
+import { MAX_PALETTE } from "../palette";
 import { ID, PLACEHOLDER_GARMENT, studioMock } from "../mock";
 import type { FrontRowPeriod } from "../mock/studio";
 import { countedStages, currentStage, projectProgress } from "../progress";
@@ -12,10 +13,12 @@ import { currentStudentUsername, DEFAULT_PERSONA } from "./persona";
 import { techPackHref, workbenchHref } from "../studio-nav";
 import { colorClusters, tableCardSize, tagOptions, type ColorCluster } from "../swatchbook";
 import type {
+  AdFormat,
   AssetStatus,
   ChecklistItem,
   DateString,
   EventSource,
+  GeneratedAsset,
   Hex,
   Item,
   ItemKind,
@@ -387,7 +390,10 @@ export interface SwatchItemView {
   savedFrom: string;
   /** The page it was saved from (a pin, a post, a site), to open in a new tab; null when there is none. */
   sourceHref: string | null;
-  /** That page's site, "pinterest.com": what a link without a picture shows. */
+  /**
+   * That page's host, "pinterest.com": what a link without a picture shows. Not SavedItem.site
+   * (src/app/studio/actions.ts), the platform's name ("Pinterest") for the capture sheet.
+   */
   site: string | null;
   /** palette[0]: the tile color for an item without a stored image, and behind one while it loads. */
   color: Hex;
@@ -631,10 +637,14 @@ export interface WorkbenchStageView {
 
 export interface MadeFromView {
   id: string;
+  /** "Monsoon, Reel 10 s" for a saved motion ad: its text, format and length. */
   label: string;
   /** "Ready", "Rendering" or "After publish". */
   status: "Ready" | "Rendering" | "After publish" | "Failed";
+  /** The video file when there is one, else the tool that makes it. */
   href: string;
+  /** Whether "Remove" can delete it (a generated asset; not the portfolio PDF, which is made from the page). */
+  removable: boolean;
 }
 
 export interface WorkbenchProjectView {
@@ -661,6 +671,20 @@ export interface WorkbenchProjectView {
   publicHref: string;
   /** Publishing needs a Brief and a Final look (docs/SCREENS.md §6). Labels of what is missing. */
   missingToPublish: string[];
+}
+
+const FORMAT_LABEL: Record<AdFormat, string> = { reel: "Reel", story: "Story", square: "Square" };
+
+/**
+ * A generated asset's line under "Made from this project", from what it was made with: its
+ * text, then its format and length, "Monsoon, Reel 10 s". Without a text, "Motion ad" or
+ * "Reel".
+ */
+export function assetLabel(asset: Pick<GeneratedAsset, "kind" | "settings">): string {
+  const { text, format, length_s: length } = asset.settings;
+  const name = text?.trim() || (asset.kind === "reel" ? "Reel" : "Motion ad");
+  const shape = [format ? FORMAT_LABEL[format] : null, length ? `${length} s` : null].filter(Boolean).join(" ");
+  return shape ? `${name}, ${shape}` : name;
 }
 
 const ASSET_STATUS: Record<AssetStatus, MadeFromView["status"]> = {
@@ -746,9 +770,10 @@ export function workbenchProjectView(t: Tables, owner: Profile, projectId: UUID)
     .filter((asset) => asset.project_id === project.id && asset.kind !== "pdf")
     .map((asset) => ({
       id: asset.id,
-      label: studioMock.ASSET_DISPLAY[asset.id]?.workbench ?? "Motion ad",
+      label: studioMock.ASSET_DISPLAY[asset.id]?.workbench ?? assetLabel(asset),
       status: ASSET_STATUS[asset.status],
-      href: asset.kind === "reel" ? "/studio/tools/reels" : "/studio/tools/motion-ad",
+      href: fileHref(asset.storage_path) ?? (asset.kind === "reel" ? "/studio/tools/reels" : "/studio/tools/motion-ad"),
+      removable: true,
     }));
   if (madeFrom.length > 0 || project.published_at) {
     // The PDF is made from the published page (Workbench.dc.html:86).
@@ -757,6 +782,7 @@ export function workbenchProjectView(t: Tables, owner: Profile, projectId: UUID)
       label: "Portfolio PDF",
       status: "After publish",
       href: "/studio/tools/portfolio-generator",
+      removable: false,
     });
   }
 
@@ -876,6 +902,32 @@ function toolProject(t: Tables, owner: Profile, projectId?: string | null): Proj
   return active.find((project) => project.id === projectId) ?? active[0] ?? null;
 }
 
+/**
+ * The palette pulled from a project's pictures (their stored palettes, src/lib/palette.ts):
+ * colors by name, the most used names first (counting where each sits in a picture's palette,
+ * most used first), each name once with the hex it has where it is most used, at most
+ * MAX_PALETTE. [] when no picture has colors yet.
+ */
+export function palettePulledFrom(items: readonly Pick<Item, "palette">[]): PaletteColor[] {
+  const names = new Map<string, { hex: Hex; weight: number; best: number; first: number }>();
+  let order = 0;
+  for (const item of items) {
+    item.palette.forEach((color, index) => {
+      const weight = MAX_PALETTE - Math.min(index, MAX_PALETTE - 1);
+      const known = names.get(color.name);
+      if (!known) names.set(color.name, { hex: color.hex, weight, best: weight, first: order++ });
+      else {
+        known.weight += weight;
+        if (weight > known.best) Object.assign(known, { hex: color.hex, best: weight });
+      }
+    });
+  }
+  return [...names.entries()]
+    .sort(([, a], [, b]) => b.weight - a.weight || a.first - b.first)
+    .slice(0, MAX_PALETTE)
+    .map(([name, { hex }]) => ({ name, hex }));
+}
+
 export interface GeneratorView {
   project: ToolProjectView;
   /** Every active project, for the project switcher. */
@@ -919,8 +971,10 @@ export function generatorView(t: Tables, owner: Profile, projectId?: string | nu
     .filter((item) => item.kind === "image")
     .map((item) => pictureOf(item));
   const [clause, rest] = project.description.split(/,\s(.+)/);
+  const pictures = itemsByIds(t, ids).filter((item) => item.kind === "image");
   return {
-    project: toolProjectOf(project),
+    // "Palette pulled from your images": the project's own palette, else its pictures' stored ones.
+    project: { ...toolProjectOf(project), palette: project.palette.length > 0 ? project.palette : palettePulledFrom(pictures) },
     projects: activeProjects(t, owner).map(refOf),
     files,
     kicker: rest ? clause : disciplineLabel(owner.discipline),

@@ -64,8 +64,15 @@
      as a band. */
   --band: #17181f;
 
-  /* A check that passed (docs/DESIGN_SYSTEM.md, status colors): 5.6:1 on paper. */
+  /* Status colors (docs/DESIGN_SYSTEM.md), for check results ONLY: print checks, edge and fit
+     checks, float warnings, range flags. Never decoration or chrome.
+     success 5.6:1 on paper; warning is 3.2:1, so dots and icons only, and warning text uses
+     warning-ink (5.2:1); error 6.4:1; info is chalk (5.1:1). */
   --success: #2f6b3a;
+  --warning: #b57a00;
+  --warning-ink: #8a5a00;
+  --error: #a12a2a;
+  --info: var(--chalk);
 
   /* Motion durations (the ease is --ease-notch in globals.css). Feedback uses quick;
      orchestrated moments use base to slow. Mirrored in src/lib/gsap.ts. */
@@ -108,7 +115,11 @@
   --dot: rgb(154 166 242 / 0.16);
 
   --band: #0d0e12;
-  --success: #6fbf7f;
+  --success: #6fbf7f; /* 7.6:1 on dark card */
+  --warning: #e0a63a; /* 7.8:1 */
+  --warning-ink: #e0a63a;
+  --error: #f08a80; /* 7.0:1 */
+  --info: var(--chalk);
 
   color-scheme: dark;
 }
@@ -143,6 +154,10 @@
     --dot: rgb(154 166 242 / 0.16);
     --band: #0d0e12;
     --success: #6fbf7f;
+    --warning: #e0a63a;
+    --warning-ink: #e0a63a;
+    --error: #f08a80;
+    --info: var(--chalk);
     color-scheme: dark;
   }
 }
@@ -156,6 +171,7 @@
   --ink: #ecede7;
   --ink-2: #bfc1c8; /* 9.8:1 on night */
   --chalk: #9a9da8; /* 6.1:1 on night */
+  --info: var(--chalk); /* re-declared: it follows chalk */
   --line: #34363f;
   --line-soft: #2a2c33;
   --indigo: #9aa6f2; /* 7.7:1 on night */

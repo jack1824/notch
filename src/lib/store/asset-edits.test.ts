@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { studentOf, workbenchProjectView } from "../data/studio";
 import type { AssetSettings, Profile } from "../types";
-import { addGeneratedAsset, cleanAssetSettings } from "./asset-edits";
+import { addGeneratedAsset, cleanAssetSettings, removeGeneratedAsset } from "./asset-edits";
 import { EditError, type EditContext } from "./edits";
 import { buildSeed } from "./seed";
 import type { Tables } from "./tables";
@@ -71,7 +71,13 @@ describe("addGeneratedAsset", () => {
     );
     const after = listed();
     expect(after).toHaveLength(before + 1);
-    expect(after.find((made) => made.id === "ad-2")).toMatchObject({ label: "Motion ad", status: "Ready" });
+    // Labelled from its settings, linking to its video file, and removable.
+    expect(after.find((made) => made.id === "ad-2")).toMatchObject({
+      label: "Monsoon, Reel 10 s",
+      status: "Ready",
+      href: `/api/files/${aditi.id}/ad-2.webm`,
+      removable: true,
+    });
   });
 
   it("refuses another student's project", () => {
@@ -127,5 +133,31 @@ describe("cleanAssetSettings", () => {
   it("drops what the table does not know", () => {
     const loose = { camera: "spin", length_s: 12, format: "landscape", extra: 1 } as unknown as AssetSettings;
     expect(cleanAssetSettings(loose)).toEqual({});
+  });
+});
+
+describe("removeGeneratedAsset", () => {
+  it("deletes the student's own asset and hands back its file to remove", () => {
+    const projectId = aditiProject();
+    addGeneratedAsset(t, aditi, { id: "ad-9", projectId, kind: "motion_ad", storagePath: `${aditi.id}/ad-9.mp4`, settings: SETTINGS }, ctx);
+    const removed = removeGeneratedAsset(t, aditi, "ad-9", { ...ctx, now: "2026-10-03T10:00:00.000Z" });
+    expect(removed).toMatchObject({ id: "ad-9", storage_path: `${aditi.id}/ad-9.mp4` });
+    expect(t.generated_assets.some((asset) => asset.id === "ad-9")).toBe(false);
+    expect(t.projects.find((project) => project.id === projectId)?.updated_at).toBe("2026-10-03T10:00:00.000Z");
+    expect(workbenchProjectView(t, aditi, projectId)?.madeFrom.some((made) => made.id === "ad-9")).toBe(false);
+  });
+
+  it("refuses another student's asset and an unknown one, changing nothing", () => {
+    const own = t.generated_assets.find((asset) => asset.owner_id === aditi.id)!;
+    const before = t.generated_assets.length;
+    expect(() => removeGeneratedAsset(t, kabir, own.id, ctx)).toThrow(EditError);
+    expect(() => removeGeneratedAsset(t, aditi, "nope", ctx)).toThrow(EditError);
+    expect(t.generated_assets).toHaveLength(before);
+  });
+
+  it("leaves the portfolio PDF line unremovable", () => {
+    const view = workbenchProjectView(t, aditi, aditiProject());
+    const pdf = view?.madeFrom.find((made) => made.label === "Portfolio PDF");
+    expect(pdf?.removable).toBe(false);
   });
 });

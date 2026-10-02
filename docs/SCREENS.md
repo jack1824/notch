@@ -303,7 +303,7 @@ mark, always editable, and logged (§14).
 
 ## 26. Print Studio
 
-- **Route:** `/studio/print` · **Mockup:** `PrintStudio.dc.html` (v2; check sets and the prefilled message in its script) · **Milestone:** N6 (fabric preflight in N2)
+- **Route:** `/studio/tools/print-studio` (moved from `/studio/print` with the toolkit build, 2026-10-03) · **Mockup:** `PrintStudio.dc.html` (v2; check sets and the prefilled message in its script) · **Milestone:** N6 (fabric preflight in N2)
 - Pick a file and a preset (fabric sample, A3 jury board, A2 display board, A4 portfolio, tech pack, spec sheet, colorway sheet). The preflight list (BRANCH_AI_PLAN.md §6.1) shows each check as an error, warning or note in plain words, with a one-click fix where there is one. Errors block the export; warnings do not.
 - "Send to a printer": pick a partner (Chennai first), then a share link and a prefilled WhatsApp or email message with the specs (size, fabric, quantity). No ordering or payment in the app. Each send is recorded in `print_exports`.
 

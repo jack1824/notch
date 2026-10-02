@@ -72,3 +72,16 @@ export function addGeneratedAsset(t: Tables, owner: Profile, input: NewAssetInpu
   project.updated_at = ctx.now;
   return asset;
 }
+
+/**
+ * "Remove" under "Made from this project": deletes what a tool made from the student's own
+ * project. Returns the removed row, so the caller can delete its file (storage_path).
+ */
+export function removeGeneratedAsset(t: Tables, owner: Profile, assetId: UUID, ctx: EditContext): GeneratedAsset {
+  const asset = t.generated_assets.find((candidate) => candidate.id === assetId && candidate.owner_id === owner.id);
+  if (!asset) throw new EditError("That is not in your Studio.");
+  t.generated_assets.splice(t.generated_assets.indexOf(asset), 1);
+  const project = t.projects.find((candidate) => candidate.id === asset.project_id && candidate.owner_id === owner.id);
+  if (project) project.updated_at = ctx.now;
+  return asset;
+}

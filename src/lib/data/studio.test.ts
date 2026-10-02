@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ID } from "../mock";
 import { buildSeed } from "../store/seed";
 import { addItem, createProject, editContext } from "../store/edits";
-import { shareView, studentOf, swatchbookView, todayView, workbenchProjectView } from "./studio";
+import { assetLabel, generatorView, palettePulledFrom, shareView, studentOf, swatchbookView, todayView, workbenchProjectView } from "./studio";
 
 // The builders run on the seed, so nothing here reads or writes the store on disk. The
 // default student is Aditi Rao, Textile design (src/lib/data/persona.ts).
@@ -137,5 +137,50 @@ describe("Studio pictures", () => {
     );
     expect(references.find((picture) => picture.id === ID.item.lateriteWall)?.alt).toBe("Laterite wall after rain");
     expect(references.find((picture) => picture.id === ID.item.ajrakh)?.alt).toBeNull();
+  });
+});
+
+describe("Made from this project", () => {
+  it("labels a saved ad from its settings, and keeps the mockup's names for the seed's", () => {
+    expect(assetLabel({ kind: "motion_ad", settings: { text: "Monsoon", format: "reel", length_s: 10 } })).toBe("Monsoon, Reel 10 s");
+    expect(assetLabel({ kind: "motion_ad", settings: { text: "  ", format: "square", length_s: 6 } })).toBe("Motion ad, Square 6 s");
+    expect(assetLabel({ kind: "reel", settings: {} })).toBe("Reel");
+    const made = workbenchProjectView(t, aditi, ID.project.monsoon)?.madeFrom ?? [];
+    expect(made.map((row) => [row.label, row.removable])).toEqual([
+      ["3D motion ad, look 3", true],
+      ["Lookbook Reel", true],
+      ["Portfolio PDF", false],
+    ]);
+  });
+});
+
+describe("palettePulledFrom", () => {
+  it("takes the most used names first, each once, at most five", () => {
+    const pulled = palettePulledFrom([
+      { palette: [{ name: "Indigo", hex: "#2E3A87" }, { name: "Rust", hex: "#8E4A2A" }] },
+      { palette: [{ name: "Rust", hex: "#904B2B" }, { name: "Sand", hex: "#D9C3A0" }] },
+      { palette: [{ name: "Moss", hex: "#2F3B2C" }, { name: "Kora", hex: "#D2B48C" }, { name: "Charcoal", hex: "#3B3F43" }, { name: "Ivory", hex: "#F4EFE3" }] },
+    ]);
+    expect(pulled.map((color) => color.name)).toEqual(["Rust", "Indigo", "Moss", "Sand", "Kora"]);
+    // Rust keeps the hex of the picture where it leads.
+    expect(pulled[0].hex).toBe("#904B2B");
+    expect(palettePulledFrom([{ palette: [] }])).toEqual([]);
+  });
+
+  it("fills the generator's strip when the project has no palette of its own", () => {
+    const tables = buildSeed();
+    const owner = studentOf(tables, "aditirao");
+    const monsoon = tables.projects.find((project) => project.id === ID.project.monsoon)!;
+    expect(generatorView(tables, owner, monsoon.id)?.project.palette).toEqual(monsoon.palette);
+    monsoon.palette = [];
+    const view = generatorView(tables, owner, monsoon.id);
+    const pulled = view?.project.palette ?? [];
+    expect(pulled.length).toBe(5);
+    expect(new Set(pulled.map((color) => color.name)).size).toBe(5);
+    // Every color is one of the project's pictures' own.
+    const own = (view?.files ?? []).flatMap((file) => tables.items.find((item) => item.id === file.id)?.palette ?? []);
+    for (const color of pulled) expect(own).toContainEqual(color);
+    // The switcher's own refs are unchanged.
+    expect(view?.projects.find((project) => project.id === monsoon.id)?.palette).toEqual([]);
   });
 });

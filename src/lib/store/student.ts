@@ -4,13 +4,27 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult, SavedItem, SavedLink } from "@/app/studio/actions";
 import { currentStudentUsername } from "../data/persona";
 import { studentOf } from "../data/studio";
-import { fileHref, MAX_IMAGE_BYTES } from "../files";
-import { LinkError, previewLink, sniffImage, type LinkPreview } from "../link-preview";
+import { fileHref, MAX_EXPORT_BYTES, MAX_IMAGE_BYTES } from "../files";
+import {
+  cleanPageUrl,
+  LinkError,
+  PREVIEW_TIMEOUT_MS,
+  previewLink,
+  safeGet,
+  sniffImage,
+  systemResolve,
+  type LinkPreview,
+} from "../link-preview";
 import { paletteFromHexes } from "../palette";
+import type { PreflightCheck } from "../preflight/types";
+import type { PresetId } from "../print/presets";
 import { IMAGE_TOO_LARGE, IMAGE_TYPE_REFUSED, LINK_PROBLEM_TEXT, SAVE_FAILED } from "../saving";
 import type { Item, ItemSource, Profile, StageKey } from "../types";
+import { removeGeneratedAsset } from "./asset-edits";
 import { readTables, removeUpload, saveUpload, writeTables } from "./db";
 import * as edits from "./edits";
+import { cleanResearchFields, researchItemInput, savedResearchItem, type ResearchItemFields } from "./edits-research";
+import { recordPrintExport } from "./edits-toolkit";
 import type { Tables } from "./tables";
 
 // Saving as the signed-in student, for the Studio's server actions (src/app/studio/actions.ts)
@@ -41,6 +55,20 @@ export async function editAsStudent<T>(
   }
 }
 
+/** Where an item came from, as a name: the platform, or the site of the page it was saved from. */
+export function siteOf(item: Pick<Item, "source" | "url">): string | null {
+  if (item.source === "pinterest") return "Pinterest";
+  if (item.source === "instagram") return "Instagram";
+  if ((item.source === "web" || item.source === "research") && item.url) {
+    try {
+      return new URL(item.url).hostname.replace(/^www\./, "");
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 /** A saved item as the screens need it. */
 export function savedItemOf(item: Item): SavedItem {
   return {
@@ -50,7 +78,19 @@ export function savedItemOf(item: Item): SavedItem {
     width: item.width,
     height: item.height,
     palette: item.palette,
+    credit: item.credit ?? item.source_label,
+    site: siteOf(item),
   };
+}
+
+/** The page address an item keeps: no fragment or share tracking (cleanPageUrl); null when it is not an address. */
+function pageUrlOf(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    return cleanPageUrl(new URL(url));
+  } catch {
+    return null;
+  }
 }
 
 /** Where it goes besides the Swatchbook, and where it lands on the cutting table. */
@@ -86,7 +126,7 @@ export interface StoreImageInput extends Placement {
   bytes: Uint8Array;
   source: ItemSource;
   sourceLabel?: string | null;
-  /** The page it came from (a shared link), kept as its credit's address. */
+  /** The page it came from (a shared link), kept as its credit's address: tracking and fragment are removed here. */
   url?: string | null;
   title?: string | null;
   /** The colors the browser read, most used first, as hexes: the server names them (paletteFromHexes). */
@@ -123,7 +163,7 @@ export async function storeImageItem(input: StoreImageInput): Promise<ActionResu
         title: input.title,
         note: input.note,
         storage_path: storagePath,
-        url: input.url,
+        url: pageUrlOf(input.url),
         source: input.source,
         source_label: input.sourceLabel,
         palette: paletteFromHexes(input.palette ?? []),
@@ -293,4 +333,219 @@ export async function storeAttachedImage(itemId: string, input: AttachImageInput
   );
   if (!result.ok) await removeUpload(storagePath).catch(() => undefined);
   return result;
+}
+
+// ---------------------------------------------------------------------------------------
+// Research saves
+// ---------------------------------------------------------------------------------------
+
+/** How a resource's picture is saved (the research judge report §1.4, "Rule by source"). */
+export type ResearchSaveVia = "api_image" | "page_preview" | "link_only";
+
+export interface StoreResearchInput {
+  /** Built on the server from the student's own research run, never from what the browser sent. */
+  fields: ResearchItemFields;
+  saveVia: ResearchSaveVia;
+  /** api_image: the picture's address from the API record. */
+  imageUrl?: string | null;
+  /** api_image: the hosts that picture may come from (the adapter's allowlist); any other is not fetched. */
+  imageHosts?: readonly string[];
+  /** The project it goes to as well: its references strip, or `stage` of it. */
+  projectId?: string;
+  stage?: StageKey | null;
+}
+
+export interface SavedResearchItem extends SavedLink {
+  /** The resource was in the Swatchbook already (by its source_ref): nothing new was saved. */
+  alreadySaved: boolean;
+}
+
+/** The picture of an API record, checked by its bytes, or null when it cannot be had. */
+async function fetchRecordImage(imageUrl: string, hosts: readonly string[]): Promise<{ bytes: Uint8Array; extension: string; width: number | null; height: number | null } | null> {
+  let url: URL;
+  try {
+    url = new URL(imageUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || !hosts.includes(url.hostname.toLowerCase())) return null;
+  try {
+    const response = await safeGet(url, {
+      accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",
+      maxBytes: MAX_IMAGE_BYTES,
+      signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS),
+      resolve: systemResolve,
+    });
+    if (response.status !== 200) return null;
+    const checked = checkImage(response.body);
+    return checked.ok ? { bytes: response.body, extension: checked.extension, width: checked.width, height: checked.height } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Saves a research resource to the Swatchbook (and to a project's stage when asked), one tap:
+ * its API picture when it may be kept (api_image), else the page's picture as pasting the link
+ * would (page_preview), else a link with a notice. The item keeps the resource's page, title,
+ * publisher, credit, licence and reference; the student's note, description and tags are left
+ * empty for them. A resource saved before answers with that item (alreadySaved), added to the
+ * project when asked.
+ */
+export async function storeResearchItem(input: StoreResearchInput): Promise<ActionResult<SavedResearchItem>> {
+  let fields: ResearchItemFields;
+  try {
+    fields = cleanResearchFields(input.fields);
+  } catch (error) {
+    if (error instanceof edits.EditError) return { ok: false, error: error.message };
+    throw error;
+  }
+
+  const link = (item: Item, notice: string | null, alreadySaved: boolean): SavedResearchItem => ({
+    item: savedItemOf(item),
+    notice,
+    alreadySaved,
+  });
+
+  const tables = await readTables();
+  const known = savedResearchItem(tables, studentOf(tables, await currentStudentUsername()), fields.source_ref);
+  if (known) {
+    return editAsStudent((t, owner, ctx) => {
+      const item = savedResearchItem(t, owner, fields.source_ref) ?? known;
+      if (input.projectId) edits.linkItem(t, owner, item.id, input.projectId, input.stage ?? null, ctx);
+      return link(item, null, true);
+    });
+  }
+
+  const itemId = crypto.randomUUID();
+  let picture: { extension: string; bytes: Uint8Array; width: number | null; height: number | null } | null = null;
+  let notice: string | null = null;
+  if (input.saveVia === "api_image" && input.imageUrl) {
+    picture = await fetchRecordImage(input.imageUrl, (input.imageHosts ?? []).map((host) => host.toLowerCase()));
+  }
+  if (!picture && input.saveVia !== "link_only") {
+    try {
+      const preview = await limited(() => previewLink(fields.url));
+      if (preview.image) picture = preview.image;
+      else if (preview.problem) notice = LINK_PROBLEM_TEXT[preview.problem];
+    } catch (error) {
+      notice = error instanceof LinkError ? LINK_PROBLEM_TEXT[error.problem] : null;
+      if (!(error instanceof LinkError)) console.error(error);
+    }
+  }
+
+  let storagePath: string | null = null;
+  if (picture) {
+    try {
+      storagePath = await saveUpload(await studentId(), itemId, picture.extension, picture.bytes);
+    } catch (error) {
+      console.error(error);
+      storagePath = null;
+    }
+  }
+
+  let raced = false;
+  const result = await editAsStudent((t, owner, ctx) => {
+    // Saved meanwhile (two taps, two tabs): keep the first.
+    const first = savedResearchItem(t, owner, fields.source_ref);
+    if (first) {
+      raced = true;
+      if (input.projectId) edits.linkItem(t, owner, first.id, input.projectId, input.stage ?? null, ctx);
+      return link(first, null, true);
+    }
+    const item = edits.addItem(
+      t,
+      owner,
+      researchItemInput(
+        fields,
+        storagePath
+          ? { id: itemId, storage_path: storagePath, width: picture?.width ?? undefined, height: picture?.height ?? undefined }
+          : { id: itemId },
+      ),
+      ctx,
+    );
+    if (input.projectId) edits.linkItem(t, owner, item.id, input.projectId, input.stage ?? null, ctx);
+    return link(item, storagePath ? null : notice, false);
+  });
+  if (storagePath && (!result.ok || raced)) await removeUpload(storagePath).catch(() => undefined);
+  return result;
+}
+
+// ---------------------------------------------------------------------------------------
+// Print exports
+// ---------------------------------------------------------------------------------------
+
+/** The kinds of file an export may be, by its bytes: the images the Studio stores, PDF and TIFF. */
+function exportFileType(bytes: Uint8Array): string | null {
+  const sniffed = sniffImage(bytes);
+  if (sniffed) return sniffed.extension;
+  const head = String.fromCharCode(...bytes.slice(0, 5));
+  if (head === "%PDF-") return "pdf";
+  if ((bytes[0] === 0x49 && bytes[1] === 0x49 && bytes[2] === 0x2a && bytes[3] === 0) || (bytes[0] === 0x4d && bytes[1] === 0x4d && bytes[2] === 0 && bytes[3] === 0x2a)) {
+    return "tif";
+  }
+  return null;
+}
+
+export interface StorePrintExportInput {
+  /**
+   * The exported file: PNG, JPEG, WebP, PDF or TIFF, up to MAX_EXPORT_BYTES (50 MB). Over
+   * 16 MB it cannot come through a server action (next.config.ts): post it to a route handler.
+   */
+  bytes: Uint8Array;
+  projectId: string | null;
+  preset: PresetId;
+  /** The item it was made from. */
+  sourceItemId: string;
+  /** The print check when it was exported; an error refuses the export. */
+  preflight: PreflightCheck[];
+}
+
+/**
+ * Saves an exported file and its print_exports row (recordPrintExport). The file is named by
+ * the export's id in the student's folder and removed again if the row is refused.
+ */
+export async function storePrintExport(input: StorePrintExportInput): Promise<ActionResult<{ id: string; storagePath: string }>> {
+  if (input.bytes.byteLength === 0) return { ok: false, error: "Export the file again." };
+  if (input.bytes.byteLength > MAX_EXPORT_BYTES) return { ok: false, error: "That export is over 50 MB. Export it as a PNG, or at a lower DPI." };
+  const extension = exportFileType(input.bytes);
+  if (!extension) return { ok: false, error: "Export it as PNG, JPEG, PDF or TIFF." };
+  const id = crypto.randomUUID();
+  let storagePath: string;
+  try {
+    storagePath = await saveUpload(await studentId(), id, extension, input.bytes);
+  } catch (error) {
+    console.error(error);
+    return { ok: false, error: SAVE_FAILED };
+  }
+  const result = await editAsStudent((t, owner, ctx) => {
+    const row = recordPrintExport(
+      t,
+      owner,
+      {
+        id,
+        project_id: input.projectId,
+        preset: input.preset,
+        source_item_id: input.sourceItemId,
+        preflight: input.preflight,
+        storage_path: storagePath,
+      },
+      ctx,
+    );
+    return { id: row.id, storagePath: row.storage_path };
+  });
+  if (!result.ok) await removeUpload(storagePath).catch(() => undefined);
+  return result;
+}
+
+// ---------------------------------------------------------------------------------------
+// What the tools made
+// ---------------------------------------------------------------------------------------
+
+/** Removes a generated asset of the student's own project (removeGeneratedAsset), and then its file. */
+export async function deleteGeneratedAsset(assetId: string): Promise<ActionResult> {
+  const result = await editAsStudent((t, owner, ctx) => removeGeneratedAsset(t, owner, assetId, ctx).storage_path);
+  if (!result.ok) return result;
+  if (result.value) await removeUpload(result.value).catch(() => undefined);
+  return { ok: true, value: null };
 }

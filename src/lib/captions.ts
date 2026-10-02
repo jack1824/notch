@@ -7,7 +7,8 @@ type CaptionSource = Pick<Item, "source" | "source_label">;
 
 /**
  * The Swatchbook caption: "Pinterest, Ajrakh board", "Camera, Fort Kochi",
- * "Website, monsoon sky", "Instagram, share sheet", "Material library, kora".
+ * "Website, monsoon sky", "Instagram, share sheet", "Material library, kora", and a research
+ * save's publisher: "Research, Victoria and Albert Museum".
  */
 export function sourceCaption({ source, source_label: label }: CaptionSource): string {
   switch (source) {
@@ -23,6 +24,8 @@ export function sourceCaption({ source, source_label: label }: CaptionSource): s
       return label ? `${label}, share sheet` : "Share sheet";
     case "upload":
       return label ?? "Upload";
+    case "research":
+      return label ? `Research, ${label}` : "Research";
   }
 }
 
@@ -41,6 +44,8 @@ export function savedFromCaption({ source, source_label: label }: CaptionSource)
       return label ? `From ${label}` : "From the share sheet";
     case "upload":
       return "Uploaded";
+    case "research":
+      return "From research";
   }
 }
 
@@ -67,5 +72,7 @@ export function savedFromLine({ source, source_label: label }: CaptionSource): s
       return label ? `Shared from ${label}` : "Saved from the share sheet";
     case "upload":
       return label ? `Uploaded, ${lowerFirst(label)}` : "Uploaded";
+    case "research":
+      return `Saved from research${place}`;
   }
 }

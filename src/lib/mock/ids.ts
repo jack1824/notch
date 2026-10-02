@@ -1,6 +1,7 @@
 // Fixed ids so links stay stable and the M4 database seed (supabase/seed.sql) can reuse
 // the same rows. Valid v4-shaped uuids; the last block encodes the table: 1xx profiles,
-// 2xx projects, 3xx project stages, 4xx items, 5xx tech packs.
+// 2xx projects, 3xx project stages, 4xx items, 5xx tech packs, 6xx calendar entries, 7xx
+// generated assets, 8xx the toolkit rows (src/lib/mock/toolkit.ts).
 
 export function mockId(n: number): string {
   return `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
@@ -38,5 +39,22 @@ export const ID = {
 
   techPack: {
     monsoonLook3: mockId(501),
+  },
+
+  /** The toolkit's demo rows (step 3): Aditi's textile tools, Kabir's fashion tools. */
+  toolkit: {
+    bagruRepeat: mockId(801),
+    lateriteColorway: mockId(802),
+    koraTwill: mockId(803),
+    madderSample: mockId(804),
+    koraSample: mockId(805),
+    dabuStudy: mockId(806),
+    denim: mockId(811),
+    denim10oz: mockId(812),
+    chambray: mockId(813),
+    unbleached: mockId(814),
+    buttons: mockId(815),
+    choreCoatFit1: mockId(821),
+    choreCoatFit2: mockId(822),
   },
 } as const;

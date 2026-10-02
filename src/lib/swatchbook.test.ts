@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ID, items } from "./mock";
-import { colorClusters, deltaE, filterItems, inCluster, looksSimilar, tableCardSize, tagOptions } from "./swatchbook";
+import { SOMEDAY_TAG as MODEL_SOMEDAY_TAG } from "@/components/studio/swatchbook/model";
+import { colorClusters, deltaE, filterItems, inCluster, looksSimilar, SOMEDAY_TAG, tableCardSize, tagOptions } from "./swatchbook";
 import type { Item } from "./types";
 
 const aditiItems = items.filter((item) => item.owner_id === ID.aditi);
@@ -146,5 +147,12 @@ describe("tableCardSize", () => {
     // A phone photo keeps its shape at the largest width.
     expect(tableCardSize(4032, 3024)).toEqual({ tableWidth: 270, tableHeight: 203 });
     expect(tableCardSize(3024, 4032)).toEqual({ tableWidth: 255, tableHeight: 340 });
+  });
+});
+
+describe("SOMEDAY_TAG", () => {
+  it("is one tag, shared by the Swatchbook screen, the capture sheet and the share page", () => {
+    expect(SOMEDAY_TAG).toBe("Someday");
+    expect(MODEL_SOMEDAY_TAG).toBe(SOMEDAY_TAG);
   });
 });

@@ -13,26 +13,53 @@ app-level types in `src/lib/types.ts` on top of them.
 Until Supabase arrives (docs/BUILD_PLAN.md, the order note), the same tables live in one JSON
 file on the student's own machine, so every feature is built for real first:
 
-- `.data/notch.json` (gitignored) holds the core tables below (`profiles` to
-  `calendar_entries`; the N1–N6 tables join in their milestones) as arrays of rows, keyed by
-  table name (`src/lib/store/tables.ts`), with the seed version it was written at. It starts
-  from the mock data (`src/lib/store/seed.ts`). `NOTCH_DATA_DIR` moves it.
+- `.data/notch.json` (gitignored) holds every table below (`profiles` to `calendar_entries`,
+  and since step 3 the N1–N6 tables, `craft_sources`, `research_places` and `research_runs`)
+  as arrays of rows, keyed by table name (`src/lib/store/tables.ts`), with the seed version it
+  was written at. It starts from the mock data (`src/lib/store/seed.ts`). `NOTCH_DATA_DIR`
+  moves it. The toolkit tables use their engines' row types (`src/lib/<engine>/types.ts`), so
+  the store and the engines agree.
 - **Migrations: the student's rows are never wiped.** When the tables change shape (a new
   column), `SEED_VERSION` goes up by one and `src/lib/store/migrations.ts` gets the step that
   upgrades a store written at the version before (`MIGRATIONS[n]`, keyed by the version it
   produces; give old rows the column's default, never drop or reset anything). On reading an
   older file, `db.ts` applies the missing steps in order and writes the file once (reads that
-  arrive together share the one upgrade). A file written by newer code is read as is. Only a
-  file no step leads from is started again from the seed, after a copy is kept beside it as
-  `notch.v{version}.{time}.json` (logged as a warning). Content-only changes to the mock data
-  reach a store through the `/dev` reset, not a version bump. Versions so far: 1 (L0), 2 (M5:
-  `items.alt_text`).
+  arrive together share the one upgrade). A file written by newer code is read as is. A
+  versioned file with no step leading to the code's version (SEED_VERSION raised before its
+  step was written, as a dev server reloading between the two edits sees it) is never
+  replaced: every read and write fails with `StoreVersionError` (logged), the file stays
+  byte for byte as it was, and the next read after the step lands upgrades it. Only a file
+  without a version, which predates migrations, is started again from the seed, after a copy
+  is kept beside it as `notch.v0.{time}.json` (logged as a warning). Content-only changes to
+  the mock data reach a store through the `/dev` reset, not a version bump. Still **write the
+  step before raising `SEED_VERSION`**, so the app keeps working between the two edits.
+  Versions so far: 1 (L0), 2 (M5: `items.alt_text`), 3 (below). The migration tests upgrade a
+  copy of the store on this machine and of any `notch.v{n}.*.json` copy beside it, read only.
+- **Step 3 (N2–N6, SEED_VERSION 3):** adds `repeats`, `colorways`, `weave_drafts`, `samples`,
+  `craft_docs`, `range_plans`, `materials`, `fittings`, `print_partners`, `print_exports`,
+  `ai_actions`, `craft_sources`, `research_places` and `research_runs`, and gives every item
+  `credit`, `licence` and `source_ref` (null). The rows every store shares join an existing
+  store too: the print partner placeholders, the live curated craft sources and the research
+  places. The personas' demo rows (Aditi's repeat, colorway, weave draft, two samples and craft
+  study; Kabir's range plan, materials and two fittings, `src/lib/mock/toolkit.ts`) join an
+  existing store only where their student and project are still there (the project still
+  theirs) and their ids are free, so each tool opens on something; they point only at items
+  the seed already has, references to missing rows are dropped, and nothing is added to the
+  student's own tables. A store without the personas gets no demo rows. Never a student's own
+  row is replaced.
+- Toolkit edits are in `src/lib/store/edits-toolkit.ts`, the AI log's in `edits-ai.ts` and
+  the research store's in `edits-research.ts`, beside the core `edits.ts`; the server-only
+  saves that fetch or store files (`storeResearchItem`, `storePrintExport`,
+  `deleteGeneratedAsset`) are in `student.ts`.
 - Uploaded files go to `.data/uploads/{owner_id}/{item_id}.{ext}`, the same path an item's
   `storage_path` takes in the `items` bucket, and are served from
   `/api/files/{owner_id}/{item_id}.{ext}` (`src/lib/files.ts`, `fileHref`). A picture added
   to a saved link ("Add the picture") is `{item_id}-{attempt}.{ext}`, a name per attempt, so
   two adds at once never share a file and the one that loses removes only its own. Images
-  only: JPEG, PNG, WebP, GIF and AVIF, up to 15 MB, checked by their bytes.
+  only: JPEG, PNG, WebP, GIF and AVIF, up to 15 MB, checked by their bytes. Print Studio's
+  exports are `{export_id}.{ext}` beside them: those images, PDF or TIFF, up to 50 MB
+  (`MAX_EXPORT_BYTES`; over 16 MB they are posted to a route handler, as server actions stop
+  there), and `/api/files` serves PDF and TIFF as downloads (`Content-Disposition: attachment`).
 - Reads go through `readTables()`; the data layers (`src/lib/data/`) build each page's view
   from the tables with pure functions, tested on the seed.
 - Every change is a pure function in `src/lib/store/edits.ts` that edits a copy of the tables,
@@ -117,8 +144,11 @@ reorder or add stages per project.
 | `alt_text` | text null | what the picture shows, in the student's words, up to 300 characters; images only. Written where the title is edited ("Edit details"). Public pages read a picture out by its `alt_text`, then its `title`; with neither it stays decorative. Never filled in from a page's tags (og:image:alt, a pin's title) |
 | `storage_path` | text null | for images |
 | `url` | text null | for links, and the page a saved picture came from (a pin `/pin/{id}/`, a post `/p/{code}/`, a site's canonical page), tracking parameters removed |
-| `source` | text | `upload`, `camera`, `share_sheet`, `instagram`, `pinterest`, `web`. A saved link names the platform it resolves to (`pinterest`, `instagram`, `web`), pasted or shared; `share_sheet` is for pictures shared from the gallery |
-| `source_label` | text null | e.g. "Fort Kochi", "Ajrakh board"; for a saved link, the credit: the pinner, "@handle" or the site's name |
+| `source` | text | `upload`, `camera`, `share_sheet`, `instagram`, `pinterest`, `web`, `research`. A saved link names the platform it resolves to (`pinterest`, `instagram`, `web`), pasted or shared; `share_sheet` is for pictures shared from the gallery; `research` for a resource saved from the Assistant's research (step 3) |
+| `source_label` | text null | e.g. "Fort Kochi", "Ajrakh board"; for a saved link, the credit: the pinner, "@handle" or the site's name; for a research save, the publisher or institution |
+| `credit` | text null | step 3: a research save's ready credit line, up to 300 characters, built by code from the source's own record (never by a model); null otherwise |
+| `licence` | text null | step 3: a research save's licence label, up to 120 characters ("CC0", "CC BY-SA 4.0"); null otherwise |
+| `source_ref` | text null | step 3: a research save's stable reference ("vam:O132500", "doi:10.1080/..."), so a resource already saved shows as saved and can be checked again; null otherwise. A research save never fills the student's `note`, `alt_text` or tags |
 | `palette` | jsonb | 1–5 `{name, hex}`, most used first (Palette naming below); `[]` for notes, links without a picture, and pictures whose colors have not been read yet |
 | `tags` | text[] | the palette names first, then the student's own ("Someday"); AI tags later. At most 20 of the student's own (`MAX_TAGS`), the palette's names on top, so naming the colors never drops a tag the student chose |
 | `width`, `height` | int | |
@@ -268,6 +298,7 @@ artisans, or artisans move to their own table with their own policy (safer).
 | Column | Type | Notes |
 |---|---|---|
 | `project_id` | uuid PK FK | one plan per project |
+| `owner_id` | uuid FK | added at step 3 (see below) |
 | `looks` | jsonb | rows of looks, each with cells per garment slot (top, bottom, dress, outerwear, accessory): sketch item id, category, length, color, fabric |
 | `updated_at` | timestamptz | |
 
@@ -292,15 +323,22 @@ Feeds the tech pack's bill of materials.
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid PK | |
+| `owner_id` | uuid FK | added at step 3 (see below) |
 | `project_id` | uuid FK | |
 | `look_no`, `fit_no` | int | fit 1, 2, 3 of each look |
 | `fitted_on` | date | |
 | `photo_item_ids` | uuid[] | front, side, back |
 | `issues`, `changes`, `next_steps` | text | |
 
-`range_plans` and `fittings` have no `owner_id`: their policies check ownership through
-`projects`. Adding `owner_id` (as every other table has) would make the policies simpler
-and faster; decide when N4's migration is written.
+`range_plans` and `fittings` carry `owner_id` like every other table (decided at step 3:
+simpler and faster owner checks and policies; it always equals the project's owner). Looks
+are numbered by position, so fittings and materials' `qty_per_look` follow the plan's
+renumbering when looks move or go (`saveRangePlan`); a plan saved with fewer looks than it had
+loses its last looks, and a removed look's fittings are deleted only when the student says so. Still
+open: a `measured jsonb` column for the measurements taken at a fitting (the comparison takes
+them as input until then, src/lib/fit/types.ts), a `title` on `samples` (the Sample Log writes
+one from the first photo or the technique and fibre), and storing each colorway target's
+source hex (src/lib/colorway/types.ts).
 
 #### `ai_actions` (AI transparency log, N3)
 | Column | Type | Notes |
@@ -311,10 +349,21 @@ and faster; decide when N4's migration is written.
 | `capability` | text | `brief_decoder`, `research_partner`, `provocations`, `range_critic`, `technical_checker`, `writing`, `mock_jury`, `chore` |
 | `stage` | text null | the stage key it ran in |
 | `summary` | text | one line: "Brief decoded", "Mock jury, 12 questions" |
-| `input_hash` | text | capability + model + input; also serves the 7-day cache and the per-minute rate limit |
-| `output` | jsonb | the structured result |
-| `tokens_in`, `tokens_out` | int | cost tracking and the monthly allowance |
-| `created_at` | timestamptz | |
+| `input_hash` | text | sha256 of capability, prompt version, model, owner and input (src/lib/ai/run.ts); the cache key for `AI_CACHE_DAYS` |
+| `output` | jsonb null | the structured result; null for a failed action |
+| `tokens_in`, `tokens_out`, `tokens_reasoning` | int | cost tracking (reasoning tokens bill as output) |
+| `provider` | text null | `groq`, `gemini` (`nvidia` in development evals only) |
+| `model` | text null | the model id that answered |
+| `status` | text | `ok` or `failed` (failures after a provider call are logged) |
+| `counted` | boolean | used one of the month's free actions (`AI_MONTHLY_FREE_ACTIONS`); never for failures, cache hits (which write no row), retries or repairs |
+| `prompt_version` | int | the capability's prompt version |
+| `latency_ms` | int | the whole action |
+| `applied_at` | timestamptz null | when the student added the result to their work |
+| `created_at` | timestamptz | when the action started, as the pipeline reports it, kept only within 15 minutes before the row is written (`MAX_ACTION_AGE_MS`); otherwise the time it is written, so a row can never be dated out of the month's count or the last minute |
+
+The allowance counts `counted` rows of the calendar month in Asia/Kolkata; the per-minute
+rate counts every row of the last 60 seconds; the cache answers with the newest `ok` row of
+the same hash, student and capability within `AI_CACHE_DAYS` (`src/lib/store/edits-ai.ts`).
 
 #### `print_partners` (Print Studio, N6)
 | Column | Type | Notes |
@@ -326,6 +375,10 @@ and faster; decide when N4's migration is written.
 | `contact` | jsonb | WhatsApp, email, address |
 | `notes` | text null | |
 | `active` | boolean | |
+
+Until N6's Chennai pilot partners are added, the table holds the mockup's bracketed
+placeholders only ("[Digital textile printer]", src/lib/print/partners.ts), never invented
+businesses; a send to a placeholder records no `partner_id`.
 
 #### `print_exports` (Print Studio, N6)
 | Column | Type | Notes |
@@ -340,6 +393,85 @@ and faster; decide when N4's migration is written.
 | `partner_id` | uuid null FK print_partners | |
 | `sent_at` | timestamptz null | |
 | `created_at` | timestamptz | |
+
+An export whose print check has an error is refused; each send to a partner is recorded (a
+second send of the same file is a row of its own). `storage_path` is
+`{owner_id}/{export_id}.{ext}` (PNG, JPEG, WebP, PDF or TIFF, up to 50 MB).
+
+#### `craft_sources` (research, step 3)
+The curated reading list for sourced answers: passages a person checked against their pages.
+Read by every student; written by admins only (later a faculty review).
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | text PK | from the list: `gi-15`, `ajrakh-vam-O132500` |
+| `craft` | text | "Kanchipuram silk weaving" |
+| `aliases` | text[] | other spellings |
+| `region` | text | |
+| `title`, `url`, `publisher` | text | https only |
+| `kind` | text | `SOURCE_KINDS` in src/lib/ai/sources/record.ts (`gi_registry`, `museum_record`, `encyclopedia`, `government_report`, `article`...) |
+| `passage` | text null | up to 2,000 characters; null for `link_only` rows, whose terms forbid storing the text |
+| `page` | text null | |
+| `licence` | text | |
+| `terms_note` | text null | what the source's terms allow |
+| `use` | text | `quote` or `link_only` |
+| `status` | text | `live`, `held` or `retired` |
+| `flags` | text[] | problems found on the source |
+| `conflict_group` | text null | rows that disagree share a group and are sent together; the model never picks one. A group with one live row (its other side held, or a page not on the list) is one-sided: that row's `notes` say what the other side says (`craftSourceConflicts`) |
+| `notes` | text null | the curator's note |
+| `gi_facts` | jsonb null | GI registry facts as the registry gives them |
+| `checked_on`, `first_checked_on` | date | |
+| `reviewed_by`, `reviewed_on` | text null, date null | faculty review, later |
+
+Seeded at step 3 from `src/lib/mock/craft-sources.json`: the 86 live quotable rows and the 3
+Global InCH rows as link only (no passage kept anywhere). The 11 D'source rows are held (spam
+was found injected on the site) and stay in the file, out of the store. Only `live` `quote`
+rows with a passage are ever sent to a model (`craftSourcePassages`). Disagreements come from
+`craftSourceConflicts`: five groups in the store (two one-sided, with a note), and
+`kanchipuram-weaver-counts` once the D'source rows are released (its numbers are only in the
+held row).
+
+#### `research_places` (research, step 3)
+Places to go and see, Chennai first, with verified facts only: every row cites its page.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | text PK | `dakshinachitra` |
+| `name`, `city` | text | |
+| `crafts`, `regions`, `topics` | text[] | for matching a question; crafts in `craft_sources`' names |
+| `what_is_there` | text | from the cited page |
+| `access_rules` | text null | only when a page says so |
+| `contact_url` | text null | |
+| `source_url` | text | the page the facts come from |
+| `checked_on` | date | |
+
+Seeded with DakshinaChitra, the Kalakshetra Craft Centre, the Weavers' Service Centre in
+Chennai, the Handloom Design Resource Centre in Kancheepuram and the Calico Museum (booking
+rules from Gujarat Tourism). Left out until verified on a page: Roja Muthiah Research Library,
+the Government Museum in Egmore, the Calico Museum's photo ban.
+
+#### `research_runs` (research, step 3; owner only)
+One research request and what it found, written at the start, after the resources and when
+done (`saveResearchRun`).
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `owner_id` | uuid FK | |
+| `project_id` | uuid null FK | |
+| `stage` | text null | a stage key of that project |
+| `question` | text | up to 500 characters |
+| `scope` | text | `all`, `objects`, `images`, `read`, `watch`, `places` |
+| `plan`, `answer`, `sources_status` | jsonb null | shapes owned by src/lib/research |
+| `resources`, `passages` | jsonb | the cards (R1..R24) and the passages sent |
+| `status` | text | `running`, `complete`, `partial`, `no_results`, `resources_only`, `stopped`, `failed` |
+| `ai_action_id` | uuid null FK ai_actions | the written answer's row |
+| `counted` | boolean | |
+| `created_at` | timestamptz | |
+| `expires_at` | timestamptz | `created_at` + 28 days (the V&A's limit on stored API data); an expired run is refused on read and removed when the next run starts (`saveResearchRun` runs `expireResearchRuns`); the answer stays only in `ai_actions.output` |
+
+Saving a resource re-reads it from the student's own unexpired run, never from what the
+browser sends (`ownResearchRun`, then `storeResearchItem`).
 
 ## Storage buckets
 
@@ -376,7 +508,10 @@ Enable RLS on every table.
   - `ai_actions`: the public sees only summaries (capability, stage, summary, date) of
     published projects with `show_ai_log` true. RLS works on rows, not columns, so expose
     these through a view or server query that selects only those columns; never let the
-    public read `output` or `input_hash`.
+    public read `output` or `input_hash` (`publicAiLog` in src/lib/data/ai-log.ts is that
+    query on the local store).
+  - `craft_sources` and `research_places`: any logged-in user can `select`; only admins
+    write. `research_runs`: owner only.
 
 ## Palette naming (`src/lib/palette.ts`)
 

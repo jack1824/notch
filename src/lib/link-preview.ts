@@ -7,6 +7,7 @@ import net from "node:net";
 import { pipeline, type Readable } from "node:stream";
 import zlib from "node:zlib";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "./files";
+import { cleanPageUrl } from "./page-url";
 import { linkInText, trimLink, type LinkProblem } from "./saving";
 
 // The picture behind a pasted or shared link (docs/BUILD_PLAN.md, M5): a Pinterest pin, an
@@ -25,6 +26,8 @@ import { linkInText, trimLink, type LinkProblem } from "./saving";
 // browser can import too.
 
 export type { LinkProblem } from "./saving";
+// The page address rule lives in ./page-url.ts (pure); importers of this file keep it here.
+export { cleanPageUrl };
 
 export const MAX_HTML_BYTES = 2 * 1024 * 1024;
 export const MAX_JSON_BYTES = 256 * 1024;
@@ -673,15 +676,6 @@ export function instagramCredit(meta: PageMeta, rawTitle: string | null): string
   return name ? `@${name}` : null;
 }
 
-const TRACKING = /^(utm_\w+|igsh|igshid|fbclid|gclid|dclid|msclkid|mc_eid|mc_cid|si|mibextid|invite_code|sender|ref_src|_branch_match_id)$/i;
-
-/** The page address to keep: no fragment, no share-tracking parameters (igsh, utm_*, invite_code...). */
-export function cleanPageUrl(url: URL): string {
-  const copy = new URL(url.href);
-  copy.hash = "";
-  for (const key of [...copy.searchParams.keys()]) if (TRACKING.test(key)) copy.searchParams.delete(key);
-  return copy.href;
-}
 
 /** A saved reference's title from a page title: the part before " | ", without the site's name
  *  or hashtags, at most 120 characters ending on a whole word. */
