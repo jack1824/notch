@@ -130,6 +130,23 @@ function toLink(value: string): string | null {
   }
 }
 
+/** Why a typed link is invalid: "blocked_address" for localhost/IP, "invalid_url" for anything else. */
+function linkValidationError(value: string): string {
+  const text = value.trim();
+  const candidate = linkInText(text) ?? (text && !/\s/.test(text) ? text : null);
+  if (candidate) {
+    try {
+      const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(candidate) ? candidate : `https://${candidate}`);
+      if (/^https?:$/.test(url.protocol) && !url.hostname.includes(".")) {
+        return LINK_PROBLEM_TEXT.blocked_address;
+      }
+    } catch {
+      // fall through to invalid_url
+    }
+  }
+  return LINK_PROBLEM_TEXT.invalid_url;
+}
+
 /** The site a link is from, for the link's row: "pinterest.com". */
 function siteOf(link: string): string {
   return new URL(link).hostname.replace(/^www\./, "");
@@ -308,7 +325,7 @@ function CaptureForm({ projects, nextPlace, onSaved }: CaptureFormProps) {
     // A refused picture's reason is already beside it, and Save is described by it.
     if (!ready || saving || imageError) return;
     if (method === "link" && !toLink(link)) {
-      setLinkError(LINK_PROBLEM_TEXT.invalid_url);
+      setLinkError(linkValidationError(link));
       linkInput.current?.focus();
       return;
     }

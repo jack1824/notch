@@ -31,6 +31,8 @@ export interface LoadedMotif {
   label: string;
   /** An address the motif pane can show it from (for the sample, a drawing of it). */
   previewSrc: string;
+  /** MIME type of the source file ("image/png", "image/jpeg", …), or "image/png" for drawn samples. */
+  fileType: string;
 }
 
 export type MotifState =
@@ -43,6 +45,16 @@ export type MotifState =
 type Loaded = { request: string; motif: LoadedMotif } | { request: string; error: string };
 
 const UNREADABLE = "This browser could not open that picture. Choose another, or upload it as a PNG or JPEG.";
+
+function inferMimeFromUrl(url: string | null): string {
+  if (!url) return "image/png";
+  const ext = url.split("?")[0].split(".").pop()?.toLowerCase();
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "webp") return "image/webp";
+  if (ext === "avif") return "image/avif";
+  if (ext === "gif") return "image/gif";
+  return "image/png";
+}
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
   const image = new Image();
@@ -88,6 +100,7 @@ export function useMotif(source: MotifSource | null, background: Hex): MotifStat
             sample: true,
             label,
             previewSrc: canvas.toDataURL("image/png"),
+            fileType: "image/png",
           },
         });
       });
@@ -106,6 +119,8 @@ export function useMotif(source: MotifSource | null, background: Hex): MotifStat
                 sample: false,
                 label,
                 previewSrc: address,
+                // File upload: use the File's MIME type. Stored picture: infer from URL extension.
+                fileType: file?.type ?? inferMimeFromUrl(src ?? address),
               },
             }),
           () => done({ request, error: UNREADABLE }),

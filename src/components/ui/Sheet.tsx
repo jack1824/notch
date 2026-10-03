@@ -107,7 +107,11 @@ export function Sheet({
             // With a trigger, Radix returns focus to it. Without one it would fall to the page.
             if (trigger || !returnTo.current?.isConnected) return;
             event.preventDefault();
-            returnTo.current.focus();
+            // Skip focus if the target is behind a closing Sheet's aria-hidden layer; the
+            // caller's focusWhenShown() waits for aria-hidden to clear and handles it then.
+            if (!returnTo.current.closest("[aria-hidden='true']")) {
+              returnTo.current.focus();
+            }
           }}
           className={cx(
             // The panel scrolls and the column inside it never shrinks: were the panel the flex

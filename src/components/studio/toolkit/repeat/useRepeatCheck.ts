@@ -101,7 +101,7 @@ export function runRepeatCheck(motif: LoadedMotif, draft: RepeatDraft): RepeatCh
     source,
     exportDpi: draft.dpi,
     fabricWidthCm: draft.fabricWidthCm,
-    fileType: "png",
+    fileType: motif.fileType,
     colorMode: "rgb",
     printMethod: "digital",
     geometry: geometryOf(draft),

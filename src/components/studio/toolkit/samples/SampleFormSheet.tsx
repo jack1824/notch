@@ -380,7 +380,7 @@ export function SampleFormSheet({
         ) : null}
 
         <div className="flex flex-col gap-2.5 border-t border-line pt-4 sm:flex-row-reverse sm:justify-start">
-          <Button type="submit" variant="primary" size="md" aria-disabled={saving || uploading > 0 || undefined}>
+          <Button type="submit" variant="primary" size="md" aria-disabled={saving || uploading > 0 || undefined} onPointerDown={commitTags}>
             {saving ? "Saving" : mode === "new" ? "Log sample" : "Save changes"}
           </Button>
           <Button variant="outline" size="md" aria-disabled={saving || undefined} onClick={saving ? undefined : requestClose}>
