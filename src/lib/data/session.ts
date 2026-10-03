@@ -1,7 +1,8 @@
+import { redirect } from "next/navigation";
 import { readTables } from "../store/db";
 import type { Tables } from "../store/tables";
 import type { Profile } from "../types";
-import { currentStudentUsername, instancePersona } from "./persona";
+import { currentStudentUsername, instancePersona, personaCookie } from "./persona";
 
 // The signed-in student, for every data view (a development persona until M4,
 // src/lib/data/persona.ts): any profile in the store.
@@ -20,8 +21,13 @@ export function studentOf(t: Tables, username: string): Profile {
   return profile;
 }
 
-/** The tables as stored now, and the signed-in student. */
+/**
+ * The tables as stored now, and the signed-in student. A persona cookie that names nobody
+ * ("Sign out" on /dev, or a student the store no longer has) sends the browser to onboarding,
+ * as someone new; without a cookie the default student is shown, read only (persona.ts).
+ */
 export async function studioSession(): Promise<{ t: Tables; owner: Profile }> {
-  const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
+  const [t, username, cookie] = await Promise.all([readTables(), currentStudentUsername(), personaCookie()]);
+  if (cookie !== undefined && !t.profiles.some((profile) => profile.username === cookie)) redirect("/onboarding");
   return { t, owner: studentOf(t, username) };
 }

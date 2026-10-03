@@ -19,8 +19,9 @@ export interface PrintButtonProps {
  * "Download PDF" on a public portfolio: the outline pill of Portfolio.dc.html:29 and
  * MobilePortfolio.dc.html:42.
  *
- * Until M7 builds the real PDF export (@react-pdf/renderer), it opens the browser's print
- * dialog, whose "Save as PDF" destination gives a PDF of the page. The header nav, these
+ * On the portfolio home, which has no single project to make a PDF of, it opens the
+ * browser's print dialog, whose "Save as PDF" destination gives a PDF of the page. A project
+ * page downloads the project's own PDF instead (PdfDownloadButton). The header nav, these
  * buttons and the phone action bar are hidden in print, so the PDF holds only the work.
  */
 export function PrintButton({

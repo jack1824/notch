@@ -13,7 +13,7 @@ import { IMAGE_TOO_LARGE, SAVE_FAILED } from "@/lib/saving";
 import { readTables, removeUpload, saveUpload } from "@/lib/store/db";
 import * as edits from "@/lib/store/edits";
 import { createColorway, deleteColorway as deleteColorwayRow, updateColorway } from "@/lib/store/edits-toolkit";
-import { editAsStudent } from "@/lib/store/student";
+import { editAsStudent, storeReplacedImage } from "@/lib/store/student";
 import { workbenchHref } from "@/lib/studio-nav";
 
 // Colorway Studio's saves (docs/SCREENS.md §16, Colorways.dc.html "Save to project"). A
@@ -24,9 +24,10 @@ import { workbenchHref } from "@/lib/studio-nav";
 // the write is refused. Checked like every Studio action: this is a public endpoint, whatever
 // the screen sends.
 //
-// "Save changes" adds a new picture too (the store has no edit that replaces a picture's
-// file yet), titled with its version ("..., Laterite colorway, version 2"), so the pictures it
-// follows, which stay in the Swatchbook, are told apart from it.
+// "Save changes" replaces the colorway's picture in place (storeReplacedImage: the same item,
+// its links and title kept, the old file removed), then saves the new mapping. A colorway
+// whose picture is gone (deleted from the Swatchbook) gets a new one, titled with its version
+// ("..., Laterite colorway, version 2").
 
 const INVALID: ActionResult<never> = {
   ok: false,
@@ -64,6 +65,8 @@ export interface SavedColorway {
   /** The recolor's stored picture. */
   outputSrc: string | null;
   workbenchHref: string;
+  /** "Save changes" replaced the colorway's own picture rather than adding one. */
+  replaced?: boolean;
 }
 
 function parseMeta(raw: FormDataEntryValue | null): unknown {
@@ -98,6 +101,10 @@ export async function saveColorway(form: FormData): Promise<ActionResult<SavedCo
   if (!sniffed) return { ok: false, error: "Save the colorway as a PNG." };
 
   const username = await currentStudentUsername();
+  if (input.colorwayId) {
+    const replaced = await replaceColorwayPicture(username, input, bytes);
+    if (replaced) return replaced;
+  }
   const itemId = crypto.randomUUID();
   let storagePath: string;
   try {
@@ -159,6 +166,35 @@ export async function saveColorway(form: FormData): Promise<ActionResult<SavedCo
   // Nothing refers to the file when the colorway was not saved.
   if (!result.ok) await removeUpload(storagePath).catch(() => undefined);
   return result;
+}
+
+/**
+ * "Save changes" on a saved colorway whose picture is still there: the picture's file is
+ * replaced (same item, links and title) and the colorway takes the new mapping. null when the
+ * colorway has no picture of its own any more, so the caller saves a new one.
+ */
+async function replaceColorwayPicture(username: string, input: z.infer<typeof Meta>, bytes: Uint8Array): Promise<ActionResult<SavedColorway> | null> {
+  const t = await readTables();
+  const owner = studentOf(t, username);
+  const colorway = t.colorways.find((row) => row.id === input.colorwayId && row.owner_id === owner.id);
+  const picture = colorway?.output_item_id ? t.items.find((row) => row.id === colorway.output_item_id && row.owner_id === owner.id && row.kind === "image") : undefined;
+  if (!colorway || !picture) return null;
+  const replaced = await storeReplacedImage(picture.id, { bytes, palette: input.pictureColors });
+  if (!replaced.ok) return replaced;
+  return editAsStudent((t, owner, ctx) => {
+    const project = edits.ownProject(t, owner, input.projectId);
+    const saved = updateColorway(t, owner, colorway.id, { palette: input.palette, output_item_id: picture.id, name: input.name }, ctx);
+    if (saved.project_id !== project.id) throw new edits.EditError("That colorway belongs to another project.");
+    const item = t.items.find((row) => row.id === picture.id);
+    return {
+      colorwayId: saved.id,
+      itemId: picture.id,
+      itemTitle: item?.title ?? input.title,
+      outputSrc: fileHref(item?.storage_path),
+      workbenchHref: workbenchHref(project.id),
+      replaced: true,
+    };
+  });
 }
 
 /** Deletes a saved colorway. Its picture stays in the Swatchbook and on the project. */

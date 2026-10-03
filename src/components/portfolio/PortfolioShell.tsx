@@ -1,11 +1,21 @@
 import type { ComponentProps } from "react";
 
 import { cx } from "@/lib/cx";
+import type { PortfolioTemplate } from "@/lib/templates";
 import type { PortfolioTheme } from "@/lib/types";
+
+import { templateFontVariables } from "./template-fonts";
+import { templateLook, templateSheet } from "./template-look";
 
 export interface PortfolioShellProps extends ComponentProps<"div"> {
   /** The student's portfolio_theme. Dark follows data-theme, never the OS setting. */
   theme: PortfolioTheme;
+  /**
+   * The project's portfolio template, on a project page. Any but Editorial re-themes the
+   * page (template-look.ts) and decides light or dark itself; Editorial, or none (the
+   * portfolio home), is the approved page in the student's theme.
+   */
+  template?: PortfolioTemplate;
 }
 
 // The page behind the shell (the html canvas) is paper. It shows when a phone or trackpad
@@ -19,8 +29,9 @@ const canvas: Record<PortfolioTheme, string> = {
   dark: "[:root:has(&)]:bg-night [:root:has(&)]:scheme-dark",
 };
 
-// Printing ("Download PDF" until M7). The sheet has no margins (@page below) and the canvas
-// is the only fill: the shell and the body go transparent and the root prints its
+// Printing (the portfolio home's "Download PDF", and any page a visitor prints). The sheet
+// has no margins (@page below) and the canvas is the only fill: the shell and the body go
+// transparent and the root prints its
 // background exactly, even with the browser's background graphics off. So the portfolio's
 // own color covers every whole sheet, with no white frame and no seam where the shell ends
 // on the last page. The root's exact is inherited by every picture and swatch, whose
@@ -38,13 +49,36 @@ const PAGE_RULE = "@page { margin: 0; }";
 /**
  * The public portfolio surface (docs/SCREENS.md, 2): the quietest one. Portfolio white
  * (#FAFAF8), or its dark value when the student chose dark, and no Notch chrome at all:
- * the only trace of the platform is "Made with Notch" in PortfolioFooter.
+ * the only trace of the platform is "Made with Notch" in PortfolioFooter. A project page
+ * wears the project's portfolio template instead (`template`, round 3 M7): every token,
+ * the serif headings and the canvas take the template's look; Editorial stays this page.
  *
  * A column, so the footer (which pushes itself down with mt-auto) sits at the bottom of the
  * window on a short page. Pictures are color fills, so printing keeps backgrounds exact:
  * without it the browser's "Save as PDF" drops every project tile.
  */
-export function PortfolioShell({ theme, className, children, ...props }: PortfolioShellProps) {
+export function PortfolioShell({ theme, template, className, children, ...props }: PortfolioShellProps) {
+  const look = template ? templateLook(template) : null;
+  if (look) {
+    // A template's page: its own colors, faces and canvas, scoped to this shell
+    // (data-template), in place of the theme's canvas classes.
+    return (
+      <div
+        data-template={look.id}
+        data-theme={look.theme}
+        {...props}
+        className={cx(
+          "flex min-h-dvh flex-col bg-portfolio text-ink [print-color-adjust:exact]",
+          templateFontVariables,
+          print,
+          className,
+        )}
+      >
+        <style>{`${PAGE_RULE}\n${templateSheet(look)}`}</style>
+        {children}
+      </div>
+    );
+  }
   return (
     <div
       data-theme={theme}

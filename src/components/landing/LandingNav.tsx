@@ -7,7 +7,8 @@ import { LandingButton } from "./LandingButton";
 
 // The landing page's sticky nav (docs/LANDING.md, motion 1; landing.html:64-75, :259-274,
 // :619-620): translucent paper with a 10px blur, the 68px row (logo, four section links that
-// hide at 860px and below, the magnetic "Start your portfolio"), and under it the measuring
+// hide at 860px and below, the magnetic "Start your portfolio", which opens onboarding in one
+// click, as the hero's and the closing one do), and under it the measuring
 // tape that fills with the page scroll. The tape is progress, the tape yellow's own job. It
 // scrubs 0.3s behind the scroll; with reduced motion it follows the scroll exactly, with no
 // catch-up delay, like a scrollbar. Without JavaScript it stays empty, as in the file.
@@ -78,7 +79,12 @@ export function LandingNav() {
             </a>
           ))}
         </nav>
-        <LandingButton href="#start" variant="primary" size="nav" magnetic>
+        {/* Straight into the Studio, no sign-in: the prototype opens as each dev server's own
+            student until M4 brings accounts. Hidden on narrow phones, where the hero offers it. */}
+        <LandingButton href="/studio" size="nav" className="max-[560px]:hidden">
+          Open your Studio
+        </LandingButton>
+        <LandingButton href="/onboarding" variant="primary" size="nav" magnetic>
           Start your portfolio
         </LandingButton>
       </div>

@@ -472,6 +472,7 @@ export function RepeatMaker({ view, onSaved, className }: RepeatMakerProps) {
             repeats={view.repeats}
             repeatId={saved?.repeatId ?? null}
             onOpenRepeat={openRepeat}
+            onBeforeOpenProject={() => !dirty || window.confirm("Open another project? Your changes to this repeat are not saved.")}
             motif={
               motifState.phase === "loading" && motifState.previous ? { phase: "ready", motif: motifState.previous } : motifState
             }

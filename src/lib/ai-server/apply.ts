@@ -15,10 +15,8 @@ import { checklistOf } from "./context";
 // result is her own finished action on the same project, adds it, and marks the action
 // applied (markAiApplied keeps the first time).
 //
-// Notes are not accepted here yet: a stage's notes have no editor in the Workbench (only the
-// Brief does), so Assistant text added there could not be edited, would carry no "Assistant"
-// label and would be published as the chapter's text. Drafts and provocations are copied
-// instead (WritingCard, ProvocationsCard) until that editor and a provenance flag exist.
+// "Add to stage notes" (drafts, provocations, Range Critic observations, technical checks) is
+// ./stage-notes.ts: the text goes into the stage's notes recorded as the Assistant's.
 
 /** Checklist items a stage keeps at most; an accept never pushes a list past it. */
 export const MAX_CHECKLIST = 40;

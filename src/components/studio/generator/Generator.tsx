@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { chooseTemplate, publishProject } from "@/app/studio/actions";
 import { exportProjectPdf } from "@/components/studio/pdf/exportPdf";
 import { PdfExportButton } from "@/components/studio/pdf/PdfExportButton";
+import { PublishedTemplateNote } from "@/components/studio/toolkit/portfolio/PublishedTemplateNote";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
@@ -198,6 +199,9 @@ export function Generator({ view, initialTemplate, className }: GeneratorProps) 
             onChange={choose}
             projectColor={project.color}
           />
+          {view.published && (
+            <PublishedTemplateNote current={template.id} saved={project.template} publicHref={view.publicHref} />
+          )}
         </aside>
       </div>
     </div>

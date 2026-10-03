@@ -19,7 +19,8 @@ export type ButtonVariant =
   | "quiet"
   | "dark"
   | "onDark"
-  | "onDarkOutline";
+  | "onDarkOutline"
+  | "assistant";
 
 export type ButtonSize = "sm" | "md" | "header" | "lg" | "xl";
 
@@ -73,6 +74,10 @@ const variants: Record<ButtonVariant, string> = {
   // chalk turns light in dark scopes, so the border uses chalk-fixed, which keeps #62656F
   // everywhere (3:1 on night). The text is ink, light there at 15:1.
   onDarkOutline: "border-chalk-fixed text-ink hover:border-ink",
+  // An AI action (docs/DESIGN_SYSTEM.md, "AI actions"; Colorways.dc.html:42-44): a 1px dashed
+  // indigo border, card fill and indigo text, with the notch mark before the label. Never the
+  // screen's primary action, which stays the student's. Indigo on card is 10.1:1.
+  assistant: "border-indigo bg-card text-indigo hover:bg-indigo-soft",
 };
 
 // Disabled stays readable instead of fading: chalk text is 4.71:1 on paper-2 (light) and
@@ -104,6 +109,7 @@ export function buttonClasses({
     // TechPack.dc.html:57-58, MotionAd.dc.html:17 .pill); the rest are 600 (Main.dc.html:18).
     variant === "quiet" ? "font-normal" : "font-semibold",
     disabled ? (onDarkSurface ? disabledDark : disabledLight) : cx(interactive, variants[variant]),
+    variant === "assistant" && "border-dashed",
   );
 }
 
@@ -182,6 +188,8 @@ export function Button({
   );
   const leading = Icon ? (
     <Icon size={iconSize} strokeWidth={1.75} aria-hidden className="shrink-0" />
+  ) : variant === "assistant" ? (
+    <AssistantMark />
   ) : null;
   const trailing = IconEnd ? (
     <IconEnd size={iconSize} strokeWidth={1.75} aria-hidden className="shrink-0" />
@@ -213,5 +221,17 @@ export function Button({
       {children}
       {trailing}
     </button>
+  );
+}
+
+/**
+ * The notch mark of the `assistant` variant: 12px, always indigo (docs/DESIGN_SYSTEM.md, "AI
+ * output"), never the project accent. Decorative: the label names the action.
+ */
+function AssistantMark() {
+  return (
+    <svg width={12} height={12} viewBox="0 0 18 18" aria-hidden="true" className="shrink-0">
+      <path d="M1 2 L17 2 L9 16 Z" className="fill-indigo" />
+    </svg>
   );
 }

@@ -12,8 +12,10 @@ import {
 } from "@/lib/samples";
 import type { UUID } from "@/lib/types";
 
-// The "Log a sample" form's state (docs/SCREENS.md §17: photos, technique, fibre, yarn count,
-// GSM, dye, a recipe table, mordant, wash test and notes, tags, project and stage). Numbers are
+// The "Log a sample" form's state (docs/SCREENS.md §17: a title, photos, technique, fibre, yarn
+// count, GSM, dye, a recipe table, mordant, wash test and notes, tags, project and stage). The
+// title is the student's own name for the sample (samples.title); left empty, the log names it
+// from its technique and fibre. Numbers are
 // kept as the student types them and read when the form is sent, so "1,5" or a stray letter
 // is caught by the engine's checks (sampleIssues) with its own sentence, not silently dropped.
 // The engine makes the draft (newSampleDraft, newRecipeRow, cleanTags); this file only turns
@@ -21,6 +23,7 @@ import type { UUID } from "@/lib/types";
 
 /** What each field keeps: the store's limits (SAMPLE_LIMITS in src/lib/store/edits-toolkit.ts). */
 export const FIELD_LIMITS = {
+  title: 120,
   photos: 12,
   tags: 20,
   recipe: 30,
@@ -47,6 +50,7 @@ export interface RecipeRowForm {
 }
 
 export interface SampleForm {
+  title: string;
   project_id: UUID | null;
   stage: string | null;
   photo_item_ids: UUID[];
@@ -82,6 +86,7 @@ function rowForm(row: RecipeRow): RecipeRowForm {
 /** A saved sample (or a draft) as the form's fields. */
 export function formOf(sample: Sample | SampleDraft): SampleForm {
   return {
+    title: sample.title ?? "",
     project_id: sample.project_id,
     stage: sample.stage,
     photo_item_ids: [...sample.photo_item_ids],
@@ -138,6 +143,7 @@ export function rowDraft(row: RecipeRowForm): RecipeRow {
 /** The fields as the draft the engine checks and the action saves. */
 export function draftOf(form: SampleForm): SampleDraft {
   return {
+    title: form.title.trim() === "" ? null : form.title.trim(),
     project_id: form.project_id,
     stage: form.project_id ? form.stage : null,
     photo_item_ids: [...form.photo_item_ids],

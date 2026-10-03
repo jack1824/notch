@@ -13,8 +13,9 @@ import { editAsStudent as edit } from "@/lib/store/student";
 // checks its input (every export of a "use server" file is a public endpoint), runs one pure
 // edit from src/lib/ai-server/apply.ts or src/lib/store/edits-ai.ts as the signed-in student
 // (editAsStudent, which refreshes the pages) and answers with an ActionResult. Results reach
-// her work only through these, after she confirms on the card. Drafts and provocations are
-// copied, not added: a stage's notes have no editor yet (WritingCard).
+// her work only through these, after she confirms on the card. Drafts, provocations, Range
+// Critic and technical check results go into a stage's notes with "Add to stage notes"
+// (addAssistantToStageNotes in src/lib/ai-server/actions.ts, marked as the Assistant's).
 
 const INVALID: ActionResult<never> = { ok: false, error: "Something in that change was not valid." };
 

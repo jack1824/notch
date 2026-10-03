@@ -31,7 +31,7 @@ export interface InsightActionProps {
 }
 
 const textControl =
-  "touch-target inline-flex h-9 cursor-pointer items-center self-start text-14 font-semibold text-indigo transition-colors hover:text-indigo-hover";
+  "touch-target inline-flex h-9 cursor-pointer items-center self-start text-14 font-semibold text-accent transition-colors hover:text-accent-hover";
 
 export function InsightAction({ action, portfolioHref, shareLinks, tone = "onDark", size = "md" }: InsightActionProps) {
   const { toast } = useToast();

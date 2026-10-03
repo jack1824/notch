@@ -205,12 +205,16 @@ remote debugging port forwarding to localhost:3000).
 
 - [ ] Migrations: `projects` (with `discipline` and `show_ai_log`), `project_stages` (flexible,
   from B0), `project_items`, `tech_packs` + RLS
-- [ ] Create project (copies the discipline's stage template into `project_stages`), edit
-  title, color, due date
-- [ ] Stage content: text, images from upload or Swatchbook, mark stage done, checklist
-- [ ] Drag Swatchbook items onto a project (sidebar drop target and references strip)
+- [x] Create project (copies the discipline's stage template into `project_stages`), edit
+  title, color, due date (local store, round 3: createProject, updateProjectDetails; finish
+  and delete too)
+- [x] Stage content: text, images from upload or Swatchbook, mark stage done, checklist
+  (round 3: plus stage editing, rename, move, skip, add, delete)
+- [ ] Drag Swatchbook items onto a project (sidebar drop target and references strip). Still
+  open: the Workbench's "Add from Swatchbook" picker and "Add to project" do this job today
 - [x] Tech pack builder saves to `tech_packs` (local store, L0: autosaves as the student types)
-- [ ] Publish and unpublish: copies images to the `portfolio` bucket, sets `published_at`
+- [x] Publish and unpublish: copies images to the `portfolio` bucket, sets `published_at`
+  (local store, round 3; the owner's preview at /<username>/<slug>/preview)
 - [x] Public project page reads real published data (local store, L0)
 - [x] Today reads real projects and progress (local store, L0)
 
@@ -218,20 +222,24 @@ remote debugging port forwarding to localhost:3000).
 
 ## M7: Tools for real (on the local store until M4)
 
-- [ ] Portfolio generator: template saved per project and used by the public page
-- [ ] Background removal in a Web Worker with per-image progress
+- [x] Portfolio generator: template saved per project and used by the public page (round 3,
+  template-look.ts; the public page's "Download PDF" wears it too)
+- [x] Background removal in a Web Worker with per-image progress (round 3, src/lib/cutout:
+  from the Swatchbook details and from the generator's files pane, select, remove with a
+  progress tape per tile, restore; still to check on a real Android phone)
 - [x] PDF export of a project (`@react-pdf/renderer`) and of a tech pack (drawn in the
   browser, `src/lib/pdf`; OFL fonts with Indian-script fallbacks in `public/fonts/pdf`)
 - [x] Motion ad: Depth Anything in a Web Worker, three.js displacement, 4 camera paths, `MediaRecorder` export, saved to `generated_assets` (`src/lib/depth`, `src/lib/motion`; still to check: the recorded MP4 on a real Instagram upload)
-- [ ] "Made from this project" list reads real assets
+- [x] "Made from this project" list reads real assets (`generated_assets`, round 3)
 
 **Accept:** a garment photo becomes a 10 second 9:16 video that plays on Instagram, made entirely in the browser.
 
 ## M8: Front Row and polish
 
-- [ ] Migration: `events`; server route recording views, PDF downloads, contact clicks, source from `?ref=`
-- [ ] Front Row reads real events; insight rules from DATA_MODEL
-- [ ] "Coming up" reads project due dates and `calendar_entries`
+- [x] Migration: `events`; server route recording views, PDF downloads, contact clicks, source from `?ref=`
+  (local store, round 3: /api/events, VisitBeacon, the owner mark; the Supabase migration comes with M4)
+- [x] Front Row reads real events; insight rules from DATA_MODEL (round 3, plus the QR card)
+- [x] "Coming up" reads project due dates and `calendar_entries` (round 3, with /studio/calendar)
 - [ ] Performance: responsive images via Cloudinary, blur placeholders, lazy loading; test on a throttled 4G profile
 - [ ] Accessibility pass (keyboard, focus, contrast, screen reader labels)
 - [ ] Deploy to Vercel with production Supabase
@@ -251,7 +259,8 @@ preflight, Range Planner, Brief Decoder, Mock Jury and the AI log.
 
 - [x] Discipline-specific sidebar tools (stage tool links in the stage panel: round 3)
 - [x] Assistant drawer (live, not a shell: N3 landed with it), stage checklists from templates
-- [ ] Settings: change discipline, edit stages (rename, skip, reorder, add)
+- [x] Settings: change discipline, edit stages (rename, skip, reorder, add) (round 3,
+  /studio/settings; stages are edited per project on the Workbench, "Edit stages")
 
 ### N2: Textile toolkit v1 (3 weeks)
 

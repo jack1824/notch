@@ -250,7 +250,8 @@ export interface AssistantSource {
  * "Add to stage notes": appends a block to the end of a stage's notes, after a blank line, and
  * records it as the Assistant's (assistant_notes) so it is never taken for the student's own
  * words. Refused rather than cut when the notes would pass their limit. With an action, that
- * AI log row is marked applied.
+ * AI log row is marked applied. With no source (Notch's own rules, like the Range Planner's
+ * counted Range Critic notes) the block is added as plain notes, with no Assistant label.
  */
 export function appendStageNotes(
   t: Tables,
@@ -258,7 +259,7 @@ export function appendStageNotes(
   projectId: UUID,
   key: StageKey,
   text: string,
-  source: AssistantSource,
+  source: AssistantSource | null,
   ctx: EditContext,
 ): ProjectStage {
   const { project, stage } = ownStage(t, owner, projectId, key);
@@ -269,12 +270,14 @@ export function appendStageNotes(
   if (body.length > MAX_STAGE_BODY) {
     throw new EditError(`That would make the ${stage.label} notes longer than ${MAX_STAGE_BODY.toLocaleString("en-IN")} characters. Shorten them first.`);
   }
-  if (source.aiActionId) markAiApplied(t, owner, source.aiActionId, ctx);
   stage.body = body;
-  stage.assistant_notes = [
-    ...(stage.assistant_notes ?? []),
-    { text: block, capability: source.capability, ai_action_id: source.aiActionId, added_at: ctx.now },
-  ];
+  if (source) {
+    if (source.aiActionId) markAiApplied(t, owner, source.aiActionId, ctx);
+    stage.assistant_notes = [
+      ...(stage.assistant_notes ?? []),
+      { text: block, capability: source.capability, ai_action_id: source.aiActionId, added_at: ctx.now },
+    ];
+  }
   touch(project, ctx);
   return stage;
 }

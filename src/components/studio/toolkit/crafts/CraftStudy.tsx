@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Tabs } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { removeCraftStudy, saveCraftStudy } from "@/app/studio/crafts/actions";
+import { removeCraftStudy, saveCraftStudy, setCraftStudyInPortfolio } from "@/app/studio/crafts/actions";
 import { createAutosave, type SaveState } from "@/components/studio/tech-pack/autosave";
 import { Button } from "@/components/ui/Button";
 import { Field, TextArea } from "@/components/ui/Field";
@@ -50,15 +50,16 @@ import {
 } from "./model";
 import { MotifsSection } from "./MotifsSection";
 import { PhotoSheet, type PictureOption } from "./PhotoSheet";
+import { PortfolioToggle } from "./PortfolioToggle";
 import { PublicView } from "./PublicView";
 import { StepsSection } from "./StepsSection";
 
 // One craft study (docs/SCREENS.md §19; docs/BRANCH_AI_PLAN.md §4.5; the approved mockup
 // docs/mockups/CraftDoc.dc.html): the header with the context line, the title and the mono
-// facts, "Preview as a portfolio chapter" (the mockup's "Add to portfolio as a chapter") and
-// "Add a step"; the five tabs (Process, Artisans, Tools and materials, Motifs, Design
-// interventions); and on the right the artisans with their consent, the motifs recorded and
-// the portfolio check.
+// facts, "Add to portfolio as a chapter" (it opens the check, the public-safe preview and the
+// "Add to my portfolio page" switch) and "Add a step"; the five tabs (Process, Artisans,
+// Tools and materials, Motifs, Design interventions); and on the right the artisans with
+// their consent, the motifs recorded and the portfolio check with the same switch.
 //
 // The study is a document the student writes into: every field edits in place and saves once
 // typing pauses (or at once for a structural change: a step added, moved or removed, consent,
@@ -138,6 +139,9 @@ export function CraftStudy({ view }: CraftStudyProps) {
   const [photos, setPhotos] = useState<{ kind: "step" | "motif"; index: number } | null>(null);
   const [uploaded, setUploaded] = useState<PictureOption[]>([]);
   const [deleting, setDeleting] = useState(false);
+  // Whether the study is on the portfolio page: shown at once, put back if the save fails.
+  const [inPortfolio, setInPortfolio] = useState(view.doc.added_to_portfolio);
+  const [portfolioBusy, setPortfolioBusy] = useState(false);
   // A field to focus once the tab or sheet holding it has rendered. A new object each time, so
   // asking again for a field on the tab already open still focuses it.
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
@@ -330,6 +334,21 @@ export function CraftStudy({ view }: CraftStudyProps) {
     router.push("/studio/crafts");
   }
 
+  async function changePortfolio(added: boolean) {
+    if (portfolioBusy) return;
+    // The server checks the study as saved, so an edit still waiting goes first (server
+    // actions run one at a time, in the order they are sent).
+    autosave.flush();
+    setPortfolioBusy(true);
+    setInPortfolio(added);
+    const result = await settle(setCraftStudyInPortfolio(doc.id, added));
+    setPortfolioBusy(false);
+    if (!result.ok) {
+      setInPortfolio(!added);
+      toast({ title: result.error });
+    }
+  }
+
   const photoTarget = photos
     ? photos.kind === "step"
       ? { title: `Photos for step ${stepNumber(photos.index)}`, ids: doc.steps[photos.index]?.photo_item_ids ?? [] }
@@ -362,6 +381,14 @@ export function CraftStudy({ view }: CraftStudyProps) {
   const ready = canPublish(checks);
   const [contextLead, ...contextRest] = view.context.split(META_SEPARATOR);
   const errorChecks = checks.filter((check) => check.level === "error");
+  const portfolio = {
+    added: inPortfolio,
+    busy: portfolioBusy,
+    ready,
+    project: view.project,
+    consented: doc.artisans.filter((artisan) => artisan.consent).length,
+    onChange: (added: boolean) => void changePortfolio(added),
+  };
 
   return (
     <div className="flex flex-col xl:h-dvh">
@@ -399,11 +426,10 @@ export function CraftStudy({ view }: CraftStudyProps) {
             ) : null}
             {SAVE_LINE[saveState]}
           </p>
-          {/* The mockup's "Add to portfolio as a chapter" says what it does once the public
-              project page shows craft studies; until then the button opens the check and the
-              public-safe preview, and says so. */}
+          {/* The mockup's "Add to portfolio as a chapter": it opens the check and the
+              public-safe preview, where the student adds the study (or takes it off). */}
           <Button variant="outline" size="md" onClick={() => setPortfolioOpen(true)}>
-            Preview as a portfolio chapter
+            {inPortfolio ? "Your portfolio chapter" : "Add to portfolio as a chapter"}
           </Button>
           <Button
             variant="primary"
@@ -552,12 +578,13 @@ export function CraftStudy({ view }: CraftStudyProps) {
             onMotifs={() => setTab("motifs")}
             onCheck={goTo}
             onPublicView={() => setPortfolioOpen(true)}
+            portfolio={<PortfolioToggle id="craft-portfolio-aside" {...portfolio} />}
             className="relative xl:w-[340px] xl:shrink-0 xl:overflow-y-auto"
           />
         </div>
       </Tabs.Root>
 
-      <Sheet open={portfolioOpen} onOpenChange={setPortfolioOpen} title="Portfolio chapter preview" size="md">
+      <Sheet open={portfolioOpen} onOpenChange={setPortfolioOpen} title="Portfolio chapter" size="md">
         <CheckSummary checks={checks} />
         {ready ? (
           <p className="text-14 leading-normal text-ink-2">
@@ -571,6 +598,7 @@ export function CraftStudy({ view }: CraftStudyProps) {
             <CraftCheckList checks={errorChecks} onGo={goTo} limit={6} />
           </>
         )}
+        <PortfolioToggle id="craft-portfolio-sheet" links {...portfolio} className="border-y border-line py-3.5" />
         <h3 className="pt-1 text-14 font-semibold">What your portfolio would show</h3>
         <PublicView doc={doc} />
         {view.project ? (

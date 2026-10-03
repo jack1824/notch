@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SavedItem } from "@/app/studio/actions";
 import { deleteSample, logSample, saveSample } from "@/app/studio/samples/actions";
+import { weaveSampleDraft } from "@/app/studio/tools/weave-studio/actions";
 import { LG, useMediaQuery, XL } from "@/components/studio/swatchbook/useMediaQuery";
 import { usePendingChanges } from "@/components/studio/workbench/usePendingChanges";
 import { Button } from "@/components/ui/Button";
@@ -48,6 +49,10 @@ import { SampleFormSheet } from "./SampleFormSheet";
 // the change shows at once and stays over the page's props until the refreshed ones carry it
 // (usePendingChanges, as the Workbench). Deleting asks first, shows at once and comes back
 // with a toast if it fails.
+//
+// From the Weave Draft Studio ("Log a woven sample of this draft"), ?from=weave&draft=<id>
+// opens the form with a woven sample of that draft (its name, its density in the notes, its
+// project and stage); the address then drops the two, so a reload does not open it again.
 
 export interface SampleLogInitial {
   /** ?project=: a project's samples, and the project new samples go to. */
@@ -92,6 +97,14 @@ function loggedOn(createdAt: string): string {
   return Number.isNaN(time) ? "" : loggedFormat.format(time);
 }
 
+/** The title the student typed, trimmed, or none. */
+const titleOf = (draft: SampleDraft): string | null => draft.title?.trim() || null;
+
+/** A sample's name: the title the student gave it, else the engine's (its photo's title, else technique and fibre). */
+function nameOf(sample: Sample, items: Parameters<typeof sampleTitle>[1]): string {
+  return sample.title?.trim() || sampleTitle(sample, items);
+}
+
 export function SampleLog({ view, initial = {} }: SampleLogProps) {
   const { toast } = useToast();
   const wide = useMediaQuery(XL, true);
@@ -132,6 +145,29 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
     initial: newSampleForm(),
     key: 0,
   }));
+
+  // ?from=weave&draft=<id>: the form, filled from the saved weave draft. Read from the address
+  // once, after mount (the page passes only the plain ?project=, ?sample= and ?new=).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const draftId = url.searchParams.get("draft");
+    if (url.searchParams.get("from") !== "weave" || !draftId) return;
+    let live = true;
+    void settle(weaveSampleDraft(draftId)).then((result) => {
+      if (!live) return;
+      url.searchParams.delete("from");
+      url.searchParams.delete("draft");
+      window.history.replaceState(null, "", url);
+      if (!result.ok) {
+        toast({ title: result.error });
+        return;
+      }
+      setForm((current) => ({ open: true, mode: "new", sampleId: null, initial: formOf(result.value), key: current.key + 1 }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [toast]);
 
   // The filter row's options and the shown samples, all from the engine.
   const techniqueChips = useMemo(() => techniqueOptions(samples), [samples]);
@@ -181,7 +217,7 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
     if (form.mode === "new") {
       const result = await settle(logSample(draft));
       if (!result.ok) return result.error;
-      const sample: Sample = { ...clean, title: clean.title ?? null, id: result.value.id, owner_id: "", created_at: new Date().toISOString() };
+      const sample: Sample = { ...clean, title: titleOf(draft), id: result.value.id, owner_id: "", created_at: new Date().toISOString() };
       pending.saved(pending.add({ kind: "upsert", sample }));
       // A new sample hidden by the filters would look lost: show everything.
       if (filterSamples([sample], filter, view.photoItems).length === 0) clearFilters();
@@ -194,7 +230,7 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
     if (!existing) return "That sample is not in your Studio.";
     const result = await settle(saveSample(existing.id, draft));
     if (!result.ok) return result.error;
-    pending.saved(pending.add({ kind: "upsert", sample: { ...existing, ...clean } }));
+    pending.saved(pending.add({ kind: "upsert", sample: { ...existing, ...clean, title: titleOf(draft) } }));
     setForm((current) => ({ ...current, open: false }));
     toast({ title: "Sample saved" });
     return null;
@@ -252,7 +288,7 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
         // A new sample's details are a new pane, so focus never stays on a button of the one
         // deleted (it would land on the next sample's "Delete sample").
         key={sample.id}
-        title={sampleTitle(sample, titles)}
+        title={nameOf(sample, titles)}
         context={sampleContext(owner, stage)}
         specs={sampleSpecRows(sample)}
         photos={sample.photo_item_ids.map((id) => photos[id]).filter((photo): photo is SamplePhotoView => photo !== undefined)}
@@ -340,7 +376,7 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
                           <SampleCard
                             key={sample.id}
                             id={sample.id}
-                            title={sampleTitle(sample, titles)}
+                            title={nameOf(sample, titles)}
                             meta={sampleMeta(sample)}
                             photo={sample.photo_item_ids.length > 0 ? (photos[sample.photo_item_ids[0]] ?? null) : null}
                             selected={selected?.id === sample.id}
@@ -366,7 +402,7 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
       )}
 
       {!wide && selected ? (
-        <Sheet open={sheetOpen} onOpenChange={setSheetOpen} size={large ? "md" : "sm"} title={sampleTitle(selected, titles)}>
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen} size={large ? "md" : "sm"} title={nameOf(selected, titles)}>
           <div className="flex shrink-0 flex-col">{detailOf(selected, false)}</div>
         </Sheet>
       ) : null}

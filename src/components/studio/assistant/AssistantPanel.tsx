@@ -7,6 +7,8 @@ import { Field, Select, TextInput } from "@/components/ui/Field";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { BriefDecoderOutput } from "@/lib/ai/capabilities/brief-decoder";
 import type { ProvocationsOutput } from "@/lib/ai/capabilities/provocations";
+import type { RangeCriticOutput } from "@/lib/ai/capabilities/range-critic";
+import type { TechnicalCheckerOutput } from "@/lib/ai/capabilities/technical-checker";
 import { WRITING_TARGETS, WRITING_TONES, type WritingTarget } from "@/lib/ai/capabilities/labels";
 import type { WritingOutput } from "@/lib/ai/capabilities/writing";
 import type { CapabilityId } from "@/lib/ai/types";
@@ -17,6 +19,8 @@ import { AssistantMark } from "./AssistantMark";
 import { BriefDecodeCard } from "./BriefDecodeCard";
 import { CAPABILITY_COPY } from "./capabilities";
 import { ProvocationsCard } from "./ProvocationsCard";
+import { RangeCriticResult } from "./RangeCriticResult";
+import { TechnicalCheckResult } from "./TechnicalCheckResult";
 import { ResearchPanel } from "./research/ResearchPanel";
 import { ProblemState, WorkingState } from "./ResultParts";
 import { WritingCard } from "./WritingCard";
@@ -181,10 +185,49 @@ function CapabilityBody(props: AssistantPanelProps) {
       return <BriefDecodeCard output={run.output as BriefDecoderOutput} actionId={run.actionId} cached={run.cached} projectId={projectId} stages={stages} onDismiss={dismiss} />;
     }
     if (selected === "writing") {
-      return <WritingCard output={run.output as WritingOutput} actionId={run.actionId} cached={run.cached} noteLabel={props.noteLabel} onDismiss={dismiss} />;
+      return (
+        <WritingCard
+          output={run.output as WritingOutput}
+          actionId={run.actionId}
+          cached={run.cached}
+          noteLabel={props.noteLabel}
+          projectId={projectId}
+          stage={props.stage}
+          onDismiss={dismiss}
+        />
+      );
     }
     if (selected === "provocations") {
-      return <ProvocationsCard output={run.output as ProvocationsOutput} actionId={run.actionId} cached={run.cached} onDismiss={dismiss} />;
+      return (
+        <ProvocationsCard
+          output={run.output as ProvocationsOutput}
+          actionId={run.actionId}
+          cached={run.cached}
+          projectId={projectId}
+          stage={props.stage}
+          onDismiss={dismiss}
+        />
+      );
+    }
+    if (selected === "range_critic" || selected === "technical_checker") {
+      return (
+        <>
+          {selected === "range_critic" ? (
+            <RangeCriticResult output={run.output as RangeCriticOutput} actionId={run.actionId} cached={run.cached} projectId={projectId} stage={props.stage.key} />
+          ) : (
+            <TechnicalCheckResult output={run.output as TechnicalCheckerOutput} actionId={run.actionId} cached={run.cached} projectId={projectId} stage={props.stage.key} />
+          )}
+          <div className="sticky bottom-0 flex items-center justify-center gap-4 bg-card pt-3 pb-0.5">
+            <button
+              type="button"
+              onClick={dismiss}
+              className="touch-target h-9 cursor-pointer text-13 font-semibold text-ink-2 transition-colors hover:text-ink"
+            >
+              Dismiss
+            </button>
+          </div>
+        </>
+      );
     }
   }
 
@@ -260,6 +303,12 @@ function actionLabel(capability: CapabilityId, target: WritingTarget): string {
       return "Start a practice session";
     case "provocations":
       return "Ask for provocations";
+    case "range_critic":
+      return "Ask the Range Critic";
+    case "technical_checker":
+      return "Check my work";
+    case "palette_suggestions":
+      return "Suggest palettes from my references";
     default:
       return "Ask";
   }

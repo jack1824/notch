@@ -9,7 +9,7 @@ import type { AllowanceView, AssistantReply } from "@/lib/ai-server/reply";
 import { cx } from "@/lib/cx";
 import { AssistantPanel, type RunState, type WritingOptions } from "./AssistantPanel";
 import { CAPABILITY_COPY, stageCapabilities } from "./capabilities";
-import { callAssistant, fetchAllowance, type AssistantPath } from "./client";
+import { ALLOWANCE_EVENT, allowanceFromEvent, callAssistant, fetchAllowance, type AssistantPath } from "./client";
 import { MockJuryPractice, type PracticeSessionState } from "./MockJuryPractice";
 
 // The Assistant drawer of a Workbench stage (docs/SCREENS.md §13; Assistant.dc.html; N1 and
@@ -19,7 +19,10 @@ import { MockJuryPractice, type PracticeSessionState } from "./MockJuryPractice"
 // panel from the right on tablets and a bottom sheet on phones. Its state lives here, so
 // closing and reopening it, or switching tabs, keeps every result of the page's session; each
 // result belongs to the stage it was made in. A practice jury opens over the page
-// (MockJuryPractice) and keeps its answers too.
+// (MockJuryPractice) and keeps its answers too. The range critic and the technical check
+// read the project's saved range plan, tech pack or repeat; their own tools offer them too.
+// When an action elsewhere on the page uses the allowance, the header follows it
+// ('notch:ai-allowance', client.ts).
 
 export interface AssistantDrawerProps {
   open: boolean;
@@ -38,6 +41,8 @@ const PATHS: Partial<Record<CapabilityId, AssistantPath>> = {
   brief_decoder: "brief_decoder",
   mock_jury: "mock_jury",
   provocations: "provocations",
+  range_critic: "range_critic",
+  technical_checker: "technical_checker",
 };
 
 /** Failures where trying again can help (not "off", not the allowance, not a missing brief). */
@@ -99,6 +104,14 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
     return () => controller.abort();
   }, [open]);
 
+  // An action elsewhere on the page (a research answer, the Range Critic, a palette chore) used
+  // one of the month's actions: the header's count follows at once.
+  useEffect(() => {
+    const onAllowance = (event: Event) => setAllowance((current) => allowanceFromEvent(current, (event as CustomEvent).detail));
+    window.addEventListener(ALLOWANCE_EVENT, onAllowance);
+    return () => window.removeEventListener(ALLOWANCE_EVENT, onAllowance);
+  }, []);
+
   const noteLabel = useCallback(
     (kind: string, ref: string) => {
       if (kind === "stage") return stages.find((candidate) => candidate.key === ref)?.label ?? "Your notes";
@@ -118,6 +131,8 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
         return { ...base, mode: "questions", fresh };
       case "provocations":
         return { ...base, focus: focus.trim() || null };
+      case "range_critic":
+        return { ...base, request: null };
       default:
         return base;
     }

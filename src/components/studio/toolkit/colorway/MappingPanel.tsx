@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Field";
+import { Checkbox, TextInput } from "@/components/ui/Field";
 import type { ColorwayVariant, MappingRow } from "@/lib/colorway";
 import { cx } from "@/lib/cx";
 import type { PaletteColor } from "@/lib/types";
@@ -14,7 +14,9 @@ import { SwapPopover } from "./SwapPopover";
 // lock), the note on locks, and the actions. The target swatch opens a manual swap. On the
 // original the rows list the print's own colors, and a lock there keeps that color in every
 // colorway (src/lib/colorway variants.ts). "Lock all" locks the colorway you like, so
-// regenerating passes it by (docs/SCREENS.md §16).
+// regenerating passes it by (docs/SCREENS.md §16). A saved colorway can be renamed
+// ("Rename"): the name is the colorway's own (colorways.name), on the grid, the sheet and the
+// panel; it starts as its leading color's name.
 
 export type SaveState = { kind: "original" } | { kind: "new" } | { kind: "saving" } | { kind: "saved"; changed: boolean };
 
@@ -34,8 +36,13 @@ export interface MappingPanelProps {
   onSave: () => void;
   onDownload: () => void;
   onDelete: () => void;
+  /** Renames a saved colorway; resolves true once saved. */
+  onRename?: (name: string) => Promise<boolean>;
   className?: string;
 }
+
+/** The longest colorway name (MAX_COLORWAY_NAME in the store). */
+const MAX_NAME = 80;
 
 const SAVE_LABEL: Record<SaveState["kind"], string> = {
   original: "Save to project",
@@ -57,6 +64,7 @@ export function MappingPanel({
   onSave,
   onDownload,
   onDelete,
+  onRename,
   className,
 }: MappingPanelProps) {
   const hintId = useId();
@@ -76,6 +84,8 @@ export function MappingPanel({
           <h2 className="font-serif text-30 leading-none">{variant.name}</h2>
         </div>
       ) : null}
+
+      {save.kind === "saved" && onRename ? <RenameColorway key={variant.key} name={variant.name} onRename={onRename} /> : null}
 
       <div className="flex items-baseline justify-between gap-3 pt-1.5">
         <h3 className="text-14 font-semibold">Color mapping</h3>
@@ -145,7 +155,7 @@ export function MappingPanel({
         ) : null}
         {changed ? (
           <p id={changesId} className="text-13 text-ink-2">
-            Saving the changes adds a new version of the picture to the project. The earlier one stays in your Swatchbook.
+            Saving the changes replaces this colorway&apos;s picture on the project with the new colors.
           </p>
         ) : null}
         <Button asChild variant="outline" size="md" className="w-full">
@@ -171,5 +181,77 @@ export function MappingPanel({
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Rename": the saved colorway's name, edited in place; Escape or "Cancel" leaves it. */
+function RenameColorway({ name, onRename }: { name: string; onRename: (name: string) => Promise<boolean> }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const [saving, setSaving] = useState(false);
+  const fieldId = useId();
+  const openRef = useRef<HTMLButtonElement>(null);
+  const trimmed = value.trim();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!trimmed || saving) return;
+    if (trimmed === name) {
+      setEditing(false);
+      return;
+    }
+    setSaving(true);
+    const ok = await onRename(trimmed);
+    setSaving(false);
+    if (ok) {
+      setEditing(false);
+      requestAnimationFrame(() => openRef.current?.focus());
+    }
+  }
+
+  if (!editing) {
+    return (
+      <button
+        ref={openRef}
+        type="button"
+        onClick={() => {
+          setValue(name);
+          setEditing(true);
+        }}
+        className="touch-target self-start cursor-pointer text-13 text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-ink"
+      >
+        Rename colorway
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-1.5">
+      <label htmlFor={fieldId} className="text-13 text-ink-2">
+        Colorway name
+      </label>
+      <TextInput
+        id={fieldId}
+        value={value}
+        maxLength={MAX_NAME}
+        autoFocus
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setEditing(false);
+            requestAnimationFrame(() => openRef.current?.focus());
+          }
+        }}
+        className="text-15"
+      />
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" size="sm" aria-disabled={!trimmed || saving || undefined}>
+          {saving ? "Saving" : "Save name"}
+        </Button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }

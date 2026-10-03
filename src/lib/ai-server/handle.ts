@@ -56,8 +56,9 @@ export interface AssistantRoute<B> {
   /**
    * Builds the run from the store for the signed-in student. Throws EditError when something
    * is not theirs (404) and NeedsInput when there is not enough of their own to work from (422).
+   * May be async: a vision capability reads the student's pictures from her files here.
    */
-  prepare(args: { t: Tables; owner: Profile; body: B; now: Date }): Prepared;
+  prepare(args: { t: Tables; owner: Profile; body: B; now: Date; env: Env }): Prepared | Promise<Prepared>;
 }
 
 const STATUS: Partial<Record<ReplyFailure, number>> = {
@@ -125,7 +126,7 @@ export async function handleAssistant<B>(request: Request, route: AssistantRoute
 
   let job: Prepared;
   try {
-    job = route.prepare({ t, owner, body: parsed.data, now });
+    job = await route.prepare({ t, owner, body: parsed.data, now, env });
   } catch (error) {
     if (error instanceof NeedsInput) return refuse("needs_input", error.message, allowance);
     if (error instanceof EditError) return refuse("not_found", error.message, allowance);

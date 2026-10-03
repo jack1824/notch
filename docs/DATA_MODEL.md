@@ -94,8 +94,8 @@ file on the student's own machine, so every feature is built for real first:
   to any of them (`/dev/persona?as=<username>`), creates an empty test student
   (`createStudent`: a free username from the name, the branch chosen, no rows), clears the
   recorded visits, and resets the store to the seed. M4 replaces the cookie with sign-in.
-- **The local portfolio bucket (round 3):** a published project's pictures (every chapter's
-  and the cover; `portfolioPictureItems`) are copied to
+- **The local portfolio bucket (round 3):** a published project's pictures (every chapter's,
+  the cover and the photos of craft studies added to the page; `portfolioPictureItems`) are copied to
   `.data/portfolio/{owner_id}/{project_id}/{file}` and public pages load them from
   `/api/portfolio/{owner_id}/{project_id}/{file}`, never from `/api/files`. Publish and "Update
   portfolio page" copy what is missing and remove copies no longer on the page; unpublishing or
@@ -104,8 +104,10 @@ file on the student's own machine, so every feature is built for real first:
   serves a file only while the project is published and the picture is on its page, checked
   against the tables on every request, and copies a missing one on first request, so a picture
   added to a published page shows without a re-publish and a removed one is a 404 at once.
-  The owner's preview (`/[username]/[project]/preview`) and the PDFs read `/api/files`. M4:
-  the `portfolio` bucket, the same call sites.
+  The owner's preview (`/[username]/[project]/preview`) and the owner's PDFs read `/api/files`.
+  A visitor's PDF of a published project reads `GET /[username]/[project]/pdf` (published only,
+  the portfolio copies, every picture credit removed). M4: the `portfolio` bucket, the same call
+  sites.
 - **Files from round 3:** a picture's background-removed copy is
   `{owner_id}/{item_id}-cutout-{attempt}.{ext}` (PNG or WebP; `items.cutout_path`); a picture
   whose file was replaced (`replaceItemImage`, a colorway saved again) is
@@ -199,7 +201,7 @@ new stage.
 | `note` | text null | up to 2000 characters, line breaks kept |
 | `alt_text` | text null | what the picture shows, in the student's words, up to 300 characters; images only. Written where the title is edited ("Edit details"). Public pages read a picture out by its `alt_text`, then its `title`; with neither it stays decorative. Never filled in from a page's tags (og:image:alt, a pin's title) |
 | `storage_path` | text null | for images |
-| `cutout_path` | text null | step 5: the background-removed copy (a transparent PNG or WebP made in the portfolio generator); the portfolio's surfaces (generator preview, project PDF, public pages) show it in place of the photo, the Swatchbook and the Workbench keep the original. null = none |
+| `cutout_path` | text null | step 5: the background-removed copy (a transparent PNG or WebP made in this browser from the Swatchbook details or the portfolio generator's files pane, saveCutout; "Restore background" clears it); the portfolio's surfaces (generator preview, project PDF, public pages) show it in place of the photo, uncropped on the page's quiet field. The Swatchbook details show it with a "Without background / Original" switch; the Workbench keeps the original. null = none |
 | `url` | text null | for links, and the page a saved picture came from (a pin `/pin/{id}/`, a post `/p/{code}/`, a site's canonical page), tracking parameters removed |
 | `source` | text | `upload`, `camera`, `share_sheet`, `instagram`, `pinterest`, `web`, `research`. A saved link names the platform it resolves to (`pinterest`, `instagram`, `web`), pasted or shared; `share_sheet` is for pictures shared from the gallery; `research` for a resource saved from the Assistant's research (step 3) |
 | `source_label` | text null | e.g. "Fort Kochi", "Ajrakh board"; for a saved link, the credit: the pinner, "@handle" or the site's name; for a research save, the publisher or institution |
@@ -287,6 +289,14 @@ to `POST /api/events`; nothing is recorded while a page renders. The route:
   the larger value wins; at most 2 hours a page, 30 minutes a chapter, 20 chapters);
 - drops events older than 400 days on every write, and answers 204 with `no-store` and no
   cookie. Front Row and Today read the store on each request.
+
+The tracker is `VisitBeacon` (`src/components/portfolio/VisitBeacon.tsx`) on the public
+portfolio and project pages: a visit on landing (its source from `?ref=` and the referrer),
+the project view with time per chapter on leaving, and clicks on elements marked
+`data-notch-event` (PDF download, contact). **The owner mark** (`src/lib/analytics/owner.ts`,
+`RememberOwner` in the Studio shell): the Studio leaves the signed-in student's username in
+this browser's localStorage (per site address), and VisitBeacon sends nothing on that
+student's own pages; the route's persona-cookie check covers the same case server side.
 
 M4: insert with the service role; the owner and brand viewers come from the Supabase session.
 
@@ -432,7 +442,7 @@ open: storing each colorway target's source hex (src/lib/colorway/types.ts).
 | `id` | uuid PK | |
 | `owner_id` | uuid FK | |
 | `project_id` | uuid null FK | |
-| `capability` | text | `brief_decoder`, `research_partner`, `provocations`, `range_critic`, `technical_checker`, `writing`, `mock_jury`, `chore` |
+| `capability` | text | `brief_decoder`, `research_partner`, `provocations`, `range_critic`, `technical_checker`, `writing`, `mock_jury`, `chore` (small jobs: `palette_suggestions`, Colorway Studio's "Suggest palettes from my references", is logged as a chore; its input hash still names it) |
 | `stage` | text null | the stage key it ran in |
 | `summary` | text | one line: "Brief decoded", "Mock jury, 12 questions" |
 | `input_hash` | text | sha256 of capability, prompt version, model, owner and input (src/lib/ai/run.ts); the cache key for `AI_CACHE_DAYS` |

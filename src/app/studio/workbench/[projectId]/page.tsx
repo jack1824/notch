@@ -8,8 +8,9 @@ import { getStudioShell, getWorkbenchProject } from "@/lib/data/studio";
 
 // A Workbench project (docs/SCREENS.md §6, Workbench.dc.html): the stage track, the stage
 // being worked on and the project's references, assets, materials and collaborators.
-// ?stage=<key> opens a stage other than the current one. Edits save through the server
-// actions in src/app/studio/actions.ts, which refresh this page.
+// ?stage=<key> opens a stage other than the current one; ?edit=stages opens "Edit stages"
+// (Settings and the command menu link there). Edits save through the server actions in
+// src/app/studio/actions.ts and stage-actions.ts, which refresh this page.
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -50,7 +51,12 @@ export default async function WorkbenchProjectPage({
       <ActivateProject id={view.project.id} />
       {/* Keyed by the project only: a rename or any other saved change refreshes the props
           and keeps the page's state (the selected stage, the field being typed in). */}
-      <WorkbenchProject key={view.project.id} view={view} initialStage={initialStage} toolsOpen={toolsOpen} />
+      <WorkbenchProject
+        key={view.project.id}
+        view={view}
+        initialStage={initialStage}
+        toolsOpen={toolsOpen}
+      />
     </div>
   );
 }

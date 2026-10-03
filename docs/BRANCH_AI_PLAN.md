@@ -360,13 +360,15 @@ then add N1–N6 after the core loop.
 
 **N4: Fashion Design toolkit (3 weeks)**
 - [ ] Range Planner, Line-up Generator, Fabric and Trims Tracker, Fit Log, Croqui Library
-- [ ] range_critic, technical_checker (FD), provocations
+- [x] range_critic, technical_checker (FD), provocations (round 3: /api/ai/range_critic,
+  /api/ai/technical_checker, /api/ai/provocations; the Range Planner's counted notes are
+  Notch's own rules and are saved as plain notes, not the Assistant's)
 
 **N5: Textile toolkit v2 (2–3 weeks)**
 - [ ] Weave Draft Studio with WIF export
 - [ ] Craft Cluster Documenter with consent handling
 - [ ] Motif Tracer
-- [ ] technical_checker (TD)
+- [x] technical_checker (TD) (round 3: on a Repeat Maker repeat and its saved print check)
 
 **N6: Print Studio (2 weeks)**
 - [ ] Paper preflight + all export presets

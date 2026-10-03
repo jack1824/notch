@@ -146,7 +146,8 @@ export async function addCriticNoteAction(projectId: string, text: string): Prom
     const project = ownProject(t, owner, data.projectId);
     const ref = toolStageOf(t, project, "range_planner");
     if (!ref || ref.key === "brief") throw new EditError("This project has no stage for the range plan. Add one on the Workbench first.");
-    appendStageNotes(t, owner, project.id, ref.key, data.text, { capability: "range_critic", aiActionId: null }, ctx);
+    // Counted by Notch's own rules, not written by the Assistant: plain notes, no Assistant label.
+    appendStageNotes(t, owner, project.id, ref.key, data.text, null, ctx);
     return { stageLabel: ref.label };
   });
 }

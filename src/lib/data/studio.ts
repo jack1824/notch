@@ -225,7 +225,9 @@ function rowOf(t: Tables, project: Project, owner: Profile): ProjectRowView {
   const stages = stagesOf(t, project.id);
   const references = projectItemIds(t, project.id, null).length;
   const meta = [plural(references, "reference", "references")];
-  if (project.look_count) meta.push(plural(project.look_count, "look", "looks"));
+  // The looks planned in Project details, else the range plan's (round 3 DECISIONS, M6).
+  const looks = project.look_count ?? (t.range_plans.find((plan) => plan.project_id === project.id)?.looks.length || null);
+  if (looks) meta.push(plural(looks, "look", "looks"));
   if (project.due_date) meta.push(`due ${shortDate(project.due_date)}`);
   return {
     ...refOf(project),
@@ -392,6 +394,8 @@ export interface SwatchItemView {
   source: ItemSource;
   /** Mono provenance caption: "Camera, Fort Kochi". */
   caption: string;
+  /** Its name (itemLabel): the title, an upload's file name, else "Picture, Oct 3"; never "Upload". */
+  label: string;
   /** "Saved from your camera, Fort Kochi" (Swatchbook.dc.html:80). */
   savedFrom: string;
   /** The page it was saved from (a pin, a post, a site), to open in a new tab; null when there is none. */
@@ -405,6 +409,8 @@ export interface SwatchItemView {
   color: Hex;
   /** The stored image (fileHref), or null for an item without a file (the seed's, a link without its picture). */
   imageSrc: string | null;
+  /** The background-removed copy (items.cutout_path), or null. The portfolio's surfaces show it. */
+  cutoutSrc: string | null;
   palette: PaletteColor[];
   /**
    * A stored picture whose colors have not been read (saved by the share target, from a
@@ -479,11 +485,13 @@ export function swatchbookView(t: Tables, owner: Profile): SwatchbookView {
       altText: item.kind === "image" ? (item.alt_text ?? null) : null,
       source: item.source,
       caption: sourceCaption(item),
+      label: itemLabel(item),
       savedFrom: savedFromLine(item),
       sourceHref: sourceHrefOf(item),
       site: siteOf(item),
       color: item.palette[0]?.hex ?? EMPTY_TILE,
       imageSrc: fileHref(item.storage_path),
+      cutoutSrc: fileHref(item.cutout_path),
       palette: item.palette,
       needsPalette: needsPalette(item),
       tags: item.tags,

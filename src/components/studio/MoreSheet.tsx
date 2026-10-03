@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Settings } from "lucide-react";
 import type { ReactElement } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Sheet, SheetClose } from "@/components/ui/Sheet";
@@ -14,8 +15,8 @@ import { useNavHref } from "./useNavHref";
 // The phone tab bar's "More" (docs/SCREENS.md §3, Mobile): the Studio items that have no tab
 // (Someday, Calendar, Opportunities, and Material library and Collaborators, which left the
 // sidebar in v2), then the tools for the student's discipline in the sidebar's groups
-// ("Textile tools" or "Fashion design tools", then "Shared tools"), and the portfolio link,
-// as 48px rows with the sidebar's active style. The discipline and year sit under the title,
+// ("Textile tools" or "Fashion design tools", then "Shared tools"), and at the foot the
+// portfolio link and Settings (round 3, N1), as 48px rows with the sidebar's active style. The discipline and year sit under the title,
 // as under the sidebar's logo. A bottom sheet; every row closes it as it navigates.
 
 export interface MoreSheetProps {
@@ -35,7 +36,7 @@ export function MoreSheet({ user, trigger }: MoreSheetProps) {
     <Sheet title="More" description={user.disciplineLine} trigger={trigger}>
       <nav aria-label="More Studio sections" className="flex flex-col gap-1">
         <ul className="flex flex-col gap-1">
-          {MORE_STUDIO_NAV.map((item) => (
+          {MORE_STUDIO_NAV.filter((item) => item.key !== "settings").map((item) => (
             <MoreRow key={item.key} label={item.label} href={item.href} active={active === item.key} />
           ))}
         </ul>
@@ -55,7 +56,7 @@ export function MoreSheet({ user, trigger }: MoreSheetProps) {
           );
         })}
       </nav>
-      <div className="border-t border-line pt-3">
+      <div className="flex flex-col gap-1 border-t border-line pt-3">
         <SheetClose asChild>
           <Link
             href={user.portfolioHref}
@@ -63,6 +64,18 @@ export function MoreSheet({ user, trigger }: MoreSheetProps) {
           >
             <Avatar name={user.fullName} color={user.avatarColor} size={32} decorative />
             View portfolio
+          </Link>
+        </SheetClose>
+        <SheetClose asChild>
+          <Link
+            href="/studio/settings"
+            aria-current={active === "settings" ? "page" : undefined}
+            className={cx(navItemClasses({ active: active === "settings", row: "sheet" }), "gap-3")}
+          >
+            <span aria-hidden="true" className="inline-flex size-8 items-center justify-center">
+              <Settings size={18} strokeWidth={1.75} />
+            </span>
+            Settings
           </Link>
         </SheetClose>
       </div>

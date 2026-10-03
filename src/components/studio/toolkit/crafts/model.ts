@@ -94,3 +94,36 @@ export function stepHasContent(step: CraftDoc["steps"][number]): boolean {
 export function photoCount(n: number): string {
   return `${n} photo${n === 1 ? "" : "s"}`;
 }
+
+export interface PortfolioPlace {
+  /** The student added the study to the page (craft_docs.added_to_portfolio). */
+  added: boolean;
+  /** It passes the publish checks (canPublish): nothing to fix. */
+  ready: boolean;
+  /** Its project, short title and whether its page is published; null without one. */
+  project: { title: string; published: boolean } | null;
+  /** Artisans with consent recorded. */
+  consented: number;
+}
+
+/**
+ * Where the study stands on the portfolio, in plain words: whether its chapter shows on the
+ * project's page now, and if not, what stops it (the checks, an unpublished project, no
+ * project). The public page shows a study only when all three allow it (addedCraftStudies).
+ */
+export function portfolioLines({ added, ready, project, consented }: PortfolioPlace): string[] {
+  if (!project) return ["This study has no project, so there is no portfolio page to show it on."];
+  const lines = [
+    !added
+      ? ready
+        ? `Not on your portfolio page. Added, it shows as a chapter after the research chapter of ${project.title}.`
+        : "Fix what the check lists before it can go on your portfolio page."
+      : !ready
+        ? "Added to your portfolio page, but hidden until you fix what the check lists."
+        : project.published
+          ? `On your portfolio page, as a chapter after the research chapter of ${project.title}.`
+          : `Added to your portfolio page. It shows once you publish ${project.title}.`,
+  ];
+  if (ready && consented === 0) lines.push("No artisan has consent recorded, so the chapter names no one.");
+  return lines;
+}

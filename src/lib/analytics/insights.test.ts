@@ -57,7 +57,22 @@ describe("rule 3, the best source", () => {
     });
     expect(insightsFor(facts({ visitsBySource: { linkedin: 3 } }), "front_row", href)[0].text).toBe("LinkedIn brought 3 visits.");
     expect(insightsFor(facts({ visitsBySource: { other: 4 } }), "front_row", href)[0]).toMatchObject({ text: "Other sites brought 4 visits.", action: { ref: null } });
-    expect(insightsFor(facts({ visitsBySource: { instagram: 2, search: 30 } }), "front_row", href)).toEqual([NOTHING_YET]);
+    // Too few for rule 3: the fallback still counts the visits rather than "start seeing who looks".
+    expect(insightsFor(facts({ visitsBySource: { instagram: 2, search: 30 } }), "front_row", href)).toEqual([
+      {
+        rule: 4,
+        text: "Your Instagram link brought 2 visits. Keep sharing it to see more of who looks.",
+        action: { kind: "copy_link", ref: "instagram", label: "Copy your Instagram link" },
+      },
+    ]);
+    expect(insightsFor(facts({ visitsBySource: { instagram: 1 } }), "today", href)[0].text).toBe(
+      "Your Instagram link brought 1 visit. Keep sharing it to see more of who looks.",
+    );
+    expect(insightsFor(facts({ visitsBySource: { direct: 1 } }), "today", href)[0]).toMatchObject({
+      rule: 4,
+      text: "Your portfolio has had 1 visit so far. Share your link to see more of who looks.",
+      action: NOTHING_YET.action,
+    });
   });
 });
 

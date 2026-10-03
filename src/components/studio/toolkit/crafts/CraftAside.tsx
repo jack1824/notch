@@ -2,6 +2,7 @@
 
 import { CircleDashed, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { consentStatus, CONSENT_NOTE, isUnfilled, PLACEHOLDER, type CraftCheck, type CraftDoc } from "@/lib/crafts";
 import { initialsOf } from "@/lib/initials";
@@ -12,7 +13,8 @@ import { PictureTile } from "./PictureTile";
 
 // The study's right column (CraftDoc.dc.html:54-68): the artisans with their consent, the
 // motifs recorded with their meanings, and (not in the mockup) the portfolio check, so the
-// student sees what is left before "Preview as a portfolio chapter". Consent is ink-2 words with
+// student sees what is left before the study can go on the portfolio, with the switch that
+// adds it there or takes it off (PortfolioToggle). Consent is ink-2 words with
 // an icon, never green or amber (docs/DESIGN_SYSTEM.md); the checks take the status colors.
 
 export interface CraftAsideProps {
@@ -24,6 +26,8 @@ export interface CraftAsideProps {
   onMotifs: () => void;
   onCheck: (check: CraftCheck) => void;
   onPublicView: () => void;
+  /** "Add to my portfolio page" and where the study stands. */
+  portfolio: ReactNode;
   className?: string;
 }
 
@@ -38,6 +42,7 @@ export function CraftAside({
   onMotifs,
   onCheck,
   onPublicView,
+  portfolio,
   className,
 }: CraftAsideProps) {
   const meanings = meaningsLine(doc);
@@ -152,6 +157,7 @@ export function CraftAside({
         </h2>
         <CheckSummary checks={checks} />
         <CraftCheckList checks={checks} onGo={onCheck} limit={5} />
+        <div className="border-t border-line pt-2.5">{portfolio}</div>
         <button
           type="button"
           onClick={onPublicView}

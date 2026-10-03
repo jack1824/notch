@@ -226,9 +226,10 @@ export function HeroSew() {
             shows how you think, not just what you made.
           </p>
           <div data-rise data-draw-in className="flex flex-wrap gap-3">
-            <LandingButton href="#start" variant="primary" magnetic>
+            <LandingButton href="/onboarding" variant="primary" magnetic>
               Start your portfolio
             </LandingButton>
+            <LandingButton href="/studio">Open your Studio</LandingButton>
             <LandingButton href="#loop">See how it works</LandingButton>
           </div>
           <p data-rise data-draw-in className="mt-[18px] text-14 leading-[1.55] text-chalk">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { CommandBar } from "@/components/studio/CommandBar";
 import { ComingUp } from "@/components/studio/today/ComingUp";
@@ -68,11 +69,14 @@ export default async function TodayPage({ searchParams }: PageProps<"/studio">) 
                     title="Someday"
                     lines={today.someday}
                     empty="Ideas you save for later show here."
+                    link={{ label: "Open Someday", href: "/studio/someday" }}
                   />
+                  {/* No source of opportunities yet: say so, and point to what works now. */}
                   <MiniList
                     title="Opportunities for you"
                     lines={today.opportunities}
-                    empty="Internships and paid briefs show here."
+                    empty="Nothing here yet. Front Row shows who looks at your portfolio."
+                    link={today.opportunities.length > 0 ? undefined : { label: "Open Front Row", href: "/studio/front-row" }}
                   />
                 </div>
               }
@@ -99,9 +103,20 @@ export default async function TodayPage({ searchParams }: PageProps<"/studio">) 
 
 /**
  * Someday and Opportunities under the saves (Studio.dc.html:90-100). An empty list says in
- * one line what will show up there, so its heading never stands alone.
+ * one line what will show up there, so its heading never stands alone; `link` opens the page
+ * the list comes from (or, for Opportunities, what works in its place).
  */
-function MiniList({ title, lines, empty }: { title: string; lines: string[]; empty: string }) {
+function MiniList({
+  title,
+  lines,
+  empty,
+  link,
+}: {
+  title: string;
+  lines: string[];
+  empty: string;
+  link?: { label: string; href: string };
+}) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <h3 className="text-16 leading-[1.3] font-semibold">{title}</h3>
@@ -117,6 +132,14 @@ function MiniList({ title, lines, empty }: { title: string; lines: string[]; emp
       ) : (
         <p className="text-14 text-ink-2">{empty}</p>
       )}
+      {link ? (
+        <Link
+          href={link.href}
+          className="touch-target self-start text-14 font-semibold text-accent transition-colors hover:text-accent-hover"
+        >
+          {link.label}
+        </Link>
+      ) : null}
     </div>
   );
 }

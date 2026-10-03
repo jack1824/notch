@@ -1,6 +1,7 @@
 import type { CapabilityDef, CapabilityId } from "../types";
 import { briefDecoder, type BriefDecoderInput, type BriefDecoderOutput } from "./brief-decoder";
 import { mockJury, mockJuryFeedback, type MockJuryInput, type MockJuryOutput } from "./mock-jury";
+import { paletteSuggestions, type PaletteSuggestionsInput, type PaletteSuggestionsOutput } from "./palette-suggestions";
 import { provocations, type ProvocationsInput, type ProvocationsOutput } from "./provocations";
 import { rangeCritic, type RangeCriticCapabilityInput, type RangeCriticOutput } from "./range-critic";
 import { researchPartner, type ResearchPartnerInput, type ResearchPartnerOutput } from "./research-partner";
@@ -50,6 +51,7 @@ export interface CapabilityTypes {
   provocations: { input: ProvocationsInput; output: ProvocationsOutput };
   range_critic: { input: RangeCriticCapabilityInput; output: RangeCriticOutput };
   technical_checker: { input: TechnicalCheckerInput; output: TechnicalCheckerOutput };
+  palette_suggestions: { input: PaletteSuggestionsInput; output: PaletteSuggestionsOutput };
 }
 
 export type CapabilityInput<K extends CapabilityId> = CapabilityTypes[K]["input"];
@@ -63,6 +65,7 @@ export const CAPABILITIES: { [K in CapabilityId]: CapabilityDef<CapabilityInput<
   provocations,
   range_critic: rangeCritic,
   technical_checker: technicalChecker,
+  palette_suggestions: paletteSuggestions,
 };
 
 export function capability<K extends CapabilityId>(id: K): CapabilityDef<CapabilityInput<K>, CapabilityOutput<K>> {
@@ -81,9 +84,10 @@ export const CAPABILITY_LABELS: Record<CapabilityId, string> = {
   technical_checker: "Technical checker",
   writing: "Writing help",
   mock_jury: "Mock jury",
+  palette_suggestions: "Palette suggestions",
 };
 
-export { briefDecoder, mockJury, mockJuryFeedback, provocations, rangeCritic, researchPartner, technicalChecker, writing };
+export { briefDecoder, mockJury, mockJuryFeedback, paletteSuggestions, provocations, rangeCritic, researchPartner, technicalChecker, writing };
 export type {
   BriefDecoderInput,
   BriefDecoderOutput,

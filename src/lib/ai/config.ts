@@ -54,6 +54,7 @@ export const CAPABILITY_SLOTS: Readonly<Record<CapabilityId, { text: TextSlot; i
   technical_checker: { text: "text", images: "vision_strong" },
   writing: { text: "text", images: "vision" },
   mock_jury: { text: "text", images: "vision" },
+  palette_suggestions: { text: "text", images: "vision" },
 };
 
 /** Every capability, from the table above (so a new CapabilityId cannot be left out). */

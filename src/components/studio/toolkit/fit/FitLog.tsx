@@ -17,6 +17,7 @@ import { ToolEmpty } from "../range/ToolEmpty";
 import { ToolHeader } from "../range/ToolHeader";
 import { FitMeasurements } from "./FitMeasurements";
 import { FitNotes } from "./FitNotes";
+import { TechnicalCheckPanel } from "../techcheck/TechnicalCheckPanel";
 import { FitPhotoPanel } from "./FitPhotoPanel";
 import { FittingSheet, type FittingSheetMode } from "./FittingSheet";
 import { useMeasuredSaves } from "./useMeasuredSaves";
@@ -329,6 +330,19 @@ function LookPanel({ look, pair, onPair, photoView, onPhotoView, drafts, onMeasu
           saveState={saveState}
           className="mt-3"
         />
+        {look.spec ? (
+          <TechnicalCheckPanel
+            key={look.lookNo}
+            id={`technical-check-${look.lookNo}`}
+            projectId={view.project.id}
+            subject="tech_pack"
+            lookNo={look.lookNo}
+            actionLabel={`Check look ${look.lookNo} against its tech pack`}
+            description="Notch checks the tech pack and each fitting's measurements against the spec; the Assistant explains what is off and catches what the rules miss."
+            busy={saveState === "saving"}
+            className="mt-2"
+          />
+        ) : null}
       </div>
 
       <FitNotes

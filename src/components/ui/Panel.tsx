@@ -31,7 +31,7 @@ export interface PanelProps extends Omit<ComponentPropsWithoutRef<"section">, "t
   headerClassName?: string;
   /**
    * Right side of the header, on the title's baseline. A `{ label, href }` renders the
-   * indigo link the mockups use ("Open Workbench", pale indigo "See analytics" on night);
+   * accent link the mockups draw in indigo ("Open Workbench", pale indigo "See analytics" on night);
    * any other node is placed as is, such as a mono count ("412 views", FrontRow.dc.html:52).
    */
   action?: PanelLink | ReactNode;
@@ -91,8 +91,9 @@ export function Panel({
         "touch-target shrink-0 whitespace-nowrap text-14 font-semibold transition-colors",
         // On night the mockup's link is a pale indigo (#BFC6F5, Studio.dc.html:63), which is
         // indigo-hover there (#BAC2F6). No lighter shade is left for hover, so hover
-        // underlines it. On the card the link is indigo and darkens on hover.
-        night ? "text-indigo-hover hover:underline" : "text-indigo hover:text-indigo-hover",
+        // underlines it. On the card the link is the Studio accent (indigo until a project is
+        // active, then the project's color, docs/DESIGN_SYSTEM.md) and darkens on hover.
+        night ? "text-indigo-hover hover:underline" : "text-accent hover:text-accent-hover",
       )}
     >
       {action.label}

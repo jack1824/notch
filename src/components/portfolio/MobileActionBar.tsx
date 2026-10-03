@@ -3,12 +3,16 @@ import { contactHref, hasContact } from "@/lib/contact";
 import { cx } from "@/lib/cx";
 import type { Profile } from "@/lib/types";
 
+import { PdfDownloadButton } from "./PdfDownloadButton";
 import { PrintButton } from "./PrintButton";
+import type { PdfSource } from "./publicPdf";
 
 export interface MobileActionBarProps {
   profile: Profile;
   /** Offer "Save PDF". Default true; off while nothing is published. */
   printable?: boolean;
+  /** A project page's PDF ("Save PDF" makes it, PdfDownloadButton); without it the button prints. */
+  pdf?: PdfSource;
   className?: string;
 }
 
@@ -33,7 +37,7 @@ const scrollClearance = "max-md:[:root:has(&)]:scroll-pb-[calc(93px+env(safe-are
  * leading to an empty footer; "Save PDF" then takes the whole bar. With neither (nothing
  * published, no contact details) there is no bar.
  */
-export function MobileActionBar({ profile, printable = true, className }: MobileActionBarProps) {
+export function MobileActionBar({ profile, printable = true, pdf, className }: MobileActionBarProps) {
   if (!printable && !hasContact(profile)) return null;
   return (
     <>
@@ -47,11 +51,16 @@ export function MobileActionBar({ profile, printable = true, className }: Mobile
           className,
         )}
       >
-        {printable && (
-          <PrintButton size="lg" fullWidth className="flex-1">
-            Save PDF
-          </PrintButton>
-        )}
+        {printable &&
+          (pdf ? (
+            <PdfDownloadButton source={pdf} size="lg" fullWidth className="flex-1">
+              Save PDF
+            </PdfDownloadButton>
+          ) : (
+            <PrintButton size="lg" fullWidth className="flex-1">
+              Save PDF
+            </PrintButton>
+          ))}
         {hasContact(profile) && (
           <Button asChild variant="dark" size="lg" className="w-full flex-1">
             <a href={contactHref(profile)}>Get in touch</a>

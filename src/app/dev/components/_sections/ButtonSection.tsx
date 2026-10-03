@@ -24,6 +24,11 @@ const lightVariants: { variant: ButtonVariant; label: string; note: string }[] =
   { variant: "outline", label: "Preview portfolio page", note: "Outline" },
   { variant: "quiet", label: "Import Pinterest boards", note: "Quiet" },
   { variant: "dark", label: "Get in touch", note: "Dark" },
+  {
+    variant: "assistant",
+    label: "Ask the Assistant",
+    note: "Assistant: dashed indigo border with the indigo notch mark, never the project accent",
+  },
 ];
 
 const sizes: { size: ButtonSize; note: string }[] = [
@@ -111,7 +116,7 @@ export function ButtonSection() {
           ))}
         </Row>
         <Note>
-          Primary, accent, outline, quiet and dark, at the default medium size. Hover shifts
+          Primary, accent, outline, quiet, dark and assistant, at the default medium size. Hover shifts
           each one to a neighboring token; a press drops it by 1px unless reduced motion is on.
         </Note>
       </Group>

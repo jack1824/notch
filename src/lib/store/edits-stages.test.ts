@@ -197,4 +197,11 @@ describe("appendStageNotes", () => {
     expect(() => appendStageNotes(t, aditi, monsoon.id, "research", "x".repeat(20_001), { capability: "writing", aiActionId: null }, ctx)).toThrow(/longer than/);
     expect(() => appendStageNotes(t, aditi, monsoon.id, "research", "  ", { capability: "writing", aiActionId: null }, ctx)).toThrow("There is nothing to add.");
   });
+
+  it("adds a block with no source as plain notes, with no Assistant label", () => {
+    setStageBody(t, aditi, "00000000-0000-4000-8000-000000000201", "research", "My own notes.", ctx);
+    const stage = appendStageNotes(t, aditi, "00000000-0000-4000-8000-000000000201", "research", "Range Critic, colour: 4 of 6 looks are red.", null, ctx);
+    expect(stage.body).toBe("My own notes.\n\nRange Critic, colour: 4 of 6 looks are red.");
+    expect(stage.assistant_notes ?? []).toEqual([]);
+  });
 });

@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import * as z from "zod";
 import type { ActionResult } from "@/app/studio/actions";
 import { resetStore, writeTables } from "@/lib/store/db";
 import { EditError, editContext } from "@/lib/store/edits";
 import { clearEvents } from "@/lib/store/edits-events";
 import { createStudent } from "@/lib/store/edits-profile";
+import { PERSONA_COOKIE, PERSONA_COOKIE_MAX_AGE, SIGNED_OUT } from "@/lib/data/persona";
 import { SAVE_FAILED } from "@/lib/saving";
 
 // The /dev page's actions, development only like the page: "Reset data" throws away every
@@ -14,7 +16,8 @@ import { SAVE_FAILED } from "@/lib/saving";
 // stay on disk under .data/uploads; nothing refers to them any more); "Create a test student"
 // adds an empty student any feature can be tried with (until M4 brings sign-up); "Clear
 // recorded visits" empties the events table (every visit on this machine is a test visit
-// until M4 deploys).
+// until M4 deploys); "Sign out" marks this browser as nobody on this server, so the Studio
+// sends it to onboarding, which treats it as someone new, until a student is chosen again.
 
 function devOnly(what: string): void {
   if (process.env.NODE_ENV === "production" && process.env.NOTCH_DEV_PAGES !== "1") {
@@ -58,4 +61,21 @@ export async function clearVisits(): Promise<ActionResult<{ cleared: number }>> 
     console.error(error);
     return { ok: false, error: SAVE_FAILED };
   }
+}
+
+/**
+ * "Sign out": sets this server's persona cookie (NOTCH_INSTANCE names it) to SIGNED_OUT. Not
+ * deleted: without a cookie the Studio would show the default student (read only), and a
+ * signed-out browser should see nobody's Studio.
+ */
+export async function signOutStudent(): Promise<ActionResult> {
+  devOnly("Signing out");
+  (await cookies()).set(PERSONA_COOKIE, SIGNED_OUT, {
+    path: "/",
+    sameSite: "lax",
+    httpOnly: true,
+    maxAge: PERSONA_COOKIE_MAX_AGE,
+  });
+  revalidatePath("/", "layout");
+  return { ok: true, value: null };
 }

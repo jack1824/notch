@@ -13,6 +13,7 @@ import {
   reachableToolGroups,
   REEL_GENERATOR,
   STUDIO_NAV,
+  workbenchHref,
   type StudioNavKey,
 } from "@/lib/studio-nav";
 import { TOOLS } from "@/lib/tools";
@@ -38,6 +39,9 @@ export interface CommandMenuProps {
   projects: StudioProjectRef[];
   user: StudioUserView;
 }
+
+/** What finds Settings besides its name. */
+const SETTINGS_KEYWORDS = ["profile", "name", "bio", "contact", "branch", "discipline", "stages", "theme", "dark", "account"];
 
 /** Marks the menu's own dialog (data-command-menu), so Ctrl K inside it closes it instead of being ignored. */
 const MENU_ATTR = "data-command-menu";
@@ -189,7 +193,12 @@ function CommandPanel({ projects, user, onNavigate, onCapture }: CommandPanelPro
   const toolGroups = reachableToolGroups(user.discipline);
   const sections = matchSections(
     [
-      { heading: "Go to", entries: STUDIO_NAV.map((item) => navEntry(item.key, ["page"])) },
+      {
+        heading: "Go to",
+        entries: STUDIO_NAV.map((item) =>
+          navEntry(item.key, item.key === "settings" ? ["page", ...SETTINGS_KEYWORDS] : ["page"]),
+        ),
+      },
       ...toolGroups.map((group, index) => ({
         heading: group.label,
         entries: [
@@ -226,6 +235,14 @@ function CommandPanel({ projects, user, onNavigate, onCapture }: CommandPanelPro
             keywords: ["save", "photo", "upload", "image", "link", "note", "add"],
             onSelect: onCapture,
             children: "Capture a reference",
+          },
+          {
+            // The active project's stage editor, or Settings, which lists every project's.
+            value: "Edit stages",
+            keywords: ["rename", "skip", "reorder", "add stage", "stages", "project"],
+            onSelect: () => go(navProject ? `${workbenchHref(navProject.id)}?edit=stages` : "/studio/settings"),
+            hint: navProject?.title,
+            children: "Edit stages",
           },
           {
             value: "View portfolio",

@@ -21,7 +21,22 @@ export type CapabilityId =
   | "range_critic"
   | "technical_checker"
   | "writing"
-  | "mock_jury";
+  | "mock_jury"
+  | "palette_suggestions";
+
+/**
+ * Capabilities that are chores (docs/BRANCH_AI_PLAN.md §7.2: palette suggestions, tagging,
+ * reference organizing): run like any capability, logged in ai_actions as "chore".
+ */
+export const CHORE_CAPABILITIES = ["palette_suggestions"] as const satisfies readonly CapabilityId[];
+
+/** What ai_actions records: a capability, or "chore" for a chore. */
+export type LoggedCapability = Exclude<CapabilityId, (typeof CHORE_CAPABILITIES)[number]> | "chore";
+
+/** The capability as ai_actions records it. */
+export function loggedCapability(id: CapabilityId): LoggedCapability {
+  return (CHORE_CAPABILITIES as readonly CapabilityId[]).includes(id) ? "chore" : (id as LoggedCapability);
+}
 
 /** One piece of what the model is shown, in order: the project context first, the question last. */
 export type Part =
@@ -117,6 +132,20 @@ export interface StudentContext {
   items: { id: string; title: string | null; note: string | null; tags: string[]; palette: string[]; source: string | null }[];
   /** Retrieved source passages for sourced answers: the model may cite only these ids. */
   passages: { id: string; title: string; url: string; publisher: string; text: string }[];
+  /**
+   * The student's own pictures a vision capability may read (range_critic's sketches,
+   * technical_checker's flats), read from her stored files by the route and stripped of
+   * metadata (src/lib/ai-server/pictures.ts). Left out, or [], for text mode: build() then
+   * sends no image part and the request goes to the text model.
+   */
+  pictures?: ContextPicture[];
+}
+
+/** A picture in the context: one of the student's items, ready to send. */
+export interface ContextPicture {
+  itemId: string;
+  mime: "image/jpeg" | "image/png" | "image/webp";
+  base64: string;
 }
 
 export interface CapabilityNeeds {

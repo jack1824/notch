@@ -9,6 +9,7 @@ import { drawerPick, gridResources, linkOuts, noResultsLine, silentLine, silentS
 import type { Resource, Scope } from "@/lib/research/types";
 import { SAVE_FAILED } from "@/lib/saving";
 import { AssistantButton } from "../AssistantButton";
+import { ALLOWANCE_EVENT } from "../client";
 import { ConfirmFooter, LoggedNote, ProblemState, RevealResult } from "../ResultParts";
 import { AnswerCard } from "./AnswerCard";
 import { LookCloser } from "./LookCloser";
@@ -116,7 +117,7 @@ export function ResearchView({ stream, projectId, stage }: ResearchViewProps) {
   // The drawer shows the month's allowance: tell it the new count when a written answer counted.
   useEffect(() => {
     if (state.done?.counted && state.done.allowanceLeft !== null) {
-      window.dispatchEvent(new CustomEvent("notch:ai-allowance", { detail: { left: state.done.allowanceLeft } }));
+      window.dispatchEvent(new CustomEvent(ALLOWANCE_EVENT, { detail: { left: state.done.allowanceLeft } }));
     }
   }, [state.done]);
 

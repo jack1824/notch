@@ -2,7 +2,10 @@
 
 import { CircleAlert, X } from "lucide-react";
 import { useId, useMemo, useState, type FormEvent } from "react";
+import { AssistantButton } from "@/components/studio/assistant/AssistantButton";
+import { AssistantMark } from "@/components/studio/assistant/AssistantMark";
 import { Button } from "@/components/ui/Button";
+import type { SuggestedPalette } from "@/lib/ai/capabilities/palette-suggestions";
 import { Select, TextInput } from "@/components/ui/Field";
 import { HEX_HINT, manualColor, type PaletteSource, type PaletteSourceKind } from "@/lib/colorway";
 import { cx } from "@/lib/cx";
@@ -12,9 +15,11 @@ import { distinctLabels } from "./model";
 // "Palette source" (Colorways.dc.html:36-45): where the colorways' colors come from, the
 // project's palette first, then the Swatchbook's pictures, then "Pick colors myself", which
 // opens a small editor for the student's own colors (a hex code or the browser's picker).
-// The Assistant's "Suggest palettes from my references" sits beside it, in the assistant
-// button style (docs/DESIGN_SYSTEM.md, "AI actions"); the palette suggestions chore is not
-// live yet, so it says when it arrives instead of pretending.
+// The Assistant's "Suggest palettes from my references" sits beside it, the Button
+// `assistant` variant (docs/DESIGN_SYSTEM.md, "AI actions"): the palette chore reads the colors
+// of the student's own references and its palettes join the select as Assistant palettes,
+// each listed under the control with its name, colors and what it draws from, marked as the
+// Assistant's and logged in the project's AI log.
 
 const GROUPS: { kind: PaletteSourceKind; label: string }[] = [
   { kind: "project", label: "Project palettes" },
@@ -33,15 +38,15 @@ export interface PaletteSourceControlProps {
   manual: readonly PaletteColor[];
   onAddManual: (color: PaletteColor) => void;
   onRemoveManual: (hex: string) => void;
+  /** The Assistant's palette chore: its state, the palettes it suggested, and how to ask. */
+  suggest: {
+    status: "idle" | "working" | "problem" | "done";
+    message: string | null;
+    cached: boolean;
+    palettes: readonly SuggestedPalette[];
+    onSuggest: () => void;
+  };
   className?: string;
-}
-
-function NotchMark({ className }: { className?: string }) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true" className={className}>
-      <path d="M1 2 L17 2 L9 16 Z" fill="currentColor" />
-    </svg>
-  );
 }
 
 export function PaletteSourceControl({
@@ -51,6 +56,7 @@ export function PaletteSourceControl({
   manual,
   onAddManual,
   onRemoveManual,
+  suggest,
   className,
 }: PaletteSourceControlProps) {
   const assistantHintId = useId();
@@ -105,20 +111,29 @@ export function PaletteSourceControl({
           </Select>
         </label>
         <span className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-          <button
-            type="button"
-            aria-disabled="true"
-            aria-describedby={assistantHintId}
-            className="inline-flex h-10 cursor-not-allowed items-center gap-2 self-start rounded-full border border-dashed border-indigo bg-card px-3.5 text-13 font-semibold whitespace-nowrap text-indigo touch-target"
+          <AssistantButton
+            onClick={suggest.onSuggest}
+            aria-disabled={suggest.status === "working" || undefined}
+            aria-describedby={suggest.status === "problem" || suggest.status === "working" ? assistantHintId : undefined}
+            className="self-start"
           >
-            <NotchMark className="shrink-0" />
-            Suggest palettes from my references
-          </button>
-          <span id={assistantHintId} className="text-12 text-ink-2">
-            Arrives with the live Assistant
-          </span>
+            {suggest.status === "working" ? "Suggesting palettes" : suggest.status === "done" ? "Suggest again" : "Suggest palettes from my references"}
+          </AssistantButton>
+          {suggest.status === "working" ? (
+            <span id={assistantHintId} role="status" className="text-12 text-ink-2">
+              Reading the colors of your references
+            </span>
+          ) : suggest.status === "problem" ? (
+            <span id={assistantHintId} role="alert" className="text-13 text-ink">
+              {suggest.message}
+            </span>
+          ) : null}
         </span>
       </div>
+
+      {suggest.palettes.length > 0 ? (
+        <AssistantPalettes palettes={suggest.palettes} options={options} value={value} onChange={onChange} cached={suggest.cached} />
+      ) : null}
 
       {manualOn ? (
         <div className="flex flex-col gap-2.5 border border-line bg-card p-3.5">
@@ -199,5 +214,78 @@ export function PaletteSourceControl({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The Assistant's palettes, each a choice for the colorways: its name, colors, and what it draws from. */
+function AssistantPalettes({
+  palettes,
+  options,
+  value,
+  onChange,
+  cached,
+}: {
+  palettes: readonly SuggestedPalette[];
+  options: readonly PaletteSource[];
+  value: string;
+  onChange: (id: string) => void;
+  cached: boolean;
+}) {
+  const headingId = useId();
+  // The select's Assistant options, in the order suggested (a palette the select already had is not repeated there).
+  const assistantOptions = options.filter((option) => option.kind === "assistant");
+  const optionFor = (palette: SuggestedPalette) => {
+    const signature = palette.colors.map((color) => color.hex.toUpperCase()).sort().join(",");
+    return options.find((option) => option.colors.map((color) => color.hex.toUpperCase()).sort().join(",") === signature) ?? null;
+  };
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2 border border-line bg-card p-3.5">
+      <div className="flex items-center gap-2">
+        <AssistantMark size={14} />
+        <h3 id={headingId} className="text-14 font-semibold">
+          Palettes from your references
+        </h3>
+        <span className="ml-auto text-13 text-ink-2">Assistant</span>
+      </div>
+      <ul className="flex flex-col">
+        {palettes.map((palette, index) => {
+          const option = optionFor(palette);
+          const chosen = option !== null && option.id === value;
+          return (
+            <li key={`${palette.name}-${index}`} className="flex flex-col gap-1.5 border-t border-line py-2.5 sm:flex-row sm:items-center sm:gap-3">
+              <span className="flex shrink-0" aria-hidden="true">
+                {palette.colors.map((color) => (
+                  <span key={color.hex} className="size-6 border border-line forced-color-adjust-none" style={{ backgroundColor: color.hex }} />
+                ))}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-14 font-semibold">{palette.name}</span>
+                <span className="text-13 text-ink-2">{palette.note}</span>
+                <span className="sr-only">Colors: {palette.colors.map((color) => color.name).join(", ")}.</span>
+              </span>
+              {option ? (
+                <Button
+                  variant={chosen ? "dark" : "quiet"}
+                  size="sm"
+                  aria-pressed={chosen}
+                  onClick={() => onChange(option.id)}
+                  className="self-start sm:self-center"
+                >
+                  {chosen ? "In use" : "Use this palette"}
+                </Button>
+              ) : (
+                <span className="text-13 text-ink-2">Already in the list</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-12 text-chalk">
+        {cached
+          ? "Logged in this project's AI log. Same request as before, so it did not count again."
+          : "Logged in this project's AI log."}{" "}
+        {assistantOptions.length > 0 ? "They are in the palette list as Assistant palettes until you leave the page." : null}
+      </p>
+    </section>
   );
 }

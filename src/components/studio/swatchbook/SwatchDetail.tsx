@@ -7,17 +7,25 @@ import { Tag } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
 import { GarmentFlat } from "@/components/ui/GarmentPlaceholder";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { strokeOn } from "@/lib/color";
 import type { StudioProjectRef } from "@/lib/data/studio";
+import { CutoutPanel } from "./CutoutPanel";
+import { DeleteItemConfirm } from "./DeleteItemConfirm";
 import { ItemDetails, type ItemDetailsValue } from "./ItemDetails";
-import { autoTags, itemLabel, type BookItem } from "./model";
+import { autoTags, isSomeday, itemLabel, type BookItem } from "./model";
+import type { CutoutControls } from "./useCutouts";
 
 // The selected card's details (Swatchbook.dc.html:76-107): the picture, title and where it
 // came from (linked to the page it was saved from), the student's note and "Edit details"
 // (ItemDetails), its tags, its palette, "Add to project" and "Looks similar". The same
 // content sits in the 340px column from xl and in a sheet below it. A link saved without its
 // picture shows its site and "Add the picture". The Swatchbook saves every change
-// (editItemDetails, attachImage, addItemToProject or the "Someday" tag) and confirms it.
+// (editItemDetails, attachImage, addItemToProject or setSomeday) and confirms it.
+//
+// Round 3: a stored photo can have its background removed ("Background", CutoutPanel); with
+// a cut-out the picture shows it, with a switch back to the original. An item in Someday
+// says so and can be taken out. The last row deletes it (DeleteItemConfirm).
 
 export { detailSource, detailTitle } from "./model";
 
@@ -58,19 +66,30 @@ function LinkPicture({ item, onAttach }: { item: BookItem; onAttach: (file: File
 }
 
 /** The 200px picture at the top: the image, the sketch outline, a link's site, or the note itself. */
-function DetailPicture({ item, onAttach }: { item: BookItem; onAttach: (file: File) => Promise<void> }) {
+function DetailPicture({
+  item,
+  cutoutSrc,
+  onAttach,
+}: {
+  item: BookItem;
+  /** The cut-out to show over the photo, when it has one. */
+  cutoutSrc: string | null;
+  onAttach: (file: File) => Promise<void>;
+}) {
   if (item.kind === "note") {
     return (
-      <p className="border border-line bg-note p-4.5 text-16 leading-[1.5] whitespace-pre-line text-ink">
+      <p className="border border-line bg-note p-4.5 text-16 leading-[1.5] whitespace-pre-line wrap-anywhere text-ink">
         {item.note}
       </p>
     );
   }
   if (item.kind === "link" && !item.imageSrc) return <LinkPicture item={item} onAttach={onAttach} />;
+  if (item.imageSrc && cutoutSrc) return <CutoutPicture item={item} cutoutSrc={cutoutSrc} />;
   return (
     <div
       className="relative h-[200px] shrink-0 overflow-hidden bg-paper-2 forced-color-adjust-none"
-      style={item.color ? { backgroundColor: item.color } : undefined}
+      // A stored picture sits on the neutral backdrop; only an item without one is its color.
+      style={item.color && !item.imageSrc ? { backgroundColor: item.color } : undefined}
     >
       {item.imageSrc ? (
         // The stored image, or a picture just dropped on the page (an object URL) while it
@@ -94,6 +113,57 @@ function DetailPicture({ item, onAttach }: { item: BookItem; onAttach: (file: Fi
           className="absolute inset-0 m-auto h-[150px] w-auto"
         />
       ) : null}
+    </div>
+  );
+}
+
+const CUTOUT_VIEWS = [
+  { value: "cutout", label: "Without background" },
+  { value: "original", label: "Original" },
+] as const;
+
+/** A photo with a cut-out: the cut-out, whole, on the neutral backdrop, with a switch to the original. */
+function CutoutPicture({ item, cutoutSrc }: { item: BookItem; cutoutSrc: string }) {
+  const [view, setView] = useState<"cutout" | "original">("cutout");
+  const showCutout = view === "cutout";
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="relative h-[200px] shrink-0 overflow-hidden bg-paper-2">
+        <Image
+          key={showCutout ? cutoutSrc : item.imageSrc}
+          src={showCutout ? cutoutSrc : (item.imageSrc as string)}
+          alt={
+            showCutout
+              ? `${item.altText ?? itemLabel(item)}, background removed`
+              : (item.altText ?? itemLabel(item))
+          }
+          fill
+          unoptimized
+          loading="eager"
+          sizes="340px"
+          className={showCutout ? "object-contain p-3" : "object-cover"}
+        />
+      </div>
+      <SegmentedControl
+        aria-label="Picture"
+        size="sm"
+        options={CUTOUT_VIEWS}
+        value={view}
+        onValueChange={setView}
+        className="self-start"
+      />
+    </div>
+  );
+}
+
+/** "Waiting in Someday", with the way out of it. */
+function SomedayRow({ onTakeOut }: { onTakeOut: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-14 text-ink-2">Waiting in Someday.</p>
+      <Button variant="quiet" size="sm" onClick={onTakeOut}>
+        Take out of Someday
+      </Button>
     </div>
   );
 }
@@ -175,6 +245,14 @@ export interface SwatchDetailProps {
   onAttach: (item: BookItem, file: File) => Promise<void>;
   /** Its colors are being read right now (the Swatchbook's fill-in pass). */
   readingColors: boolean;
+  /** Background removal (useCutouts). */
+  cutouts: CutoutControls;
+  /** "Take out of Someday". */
+  onSomeday: (item: BookItem, someday: boolean) => void;
+  /** The delete confirm is showing for this card. */
+  askingDelete: boolean;
+  onAskingDeleteChange: (asking: boolean) => void;
+  onDelete: (item: BookItem) => void;
 }
 
 export function SwatchDetail({
@@ -191,14 +269,27 @@ export function SwatchDetail({
   onSaveDetails,
   onAttach,
   readingColors,
+  cutouts,
+  onSomeday,
+  askingDelete,
+  onAskingDeleteChange,
+  onDelete,
 }: SwatchDetailProps) {
   const tags = autoTags(item);
   const palette = item.palette.slice(0, 4);
   const key = selectionKey || item.id;
+  const cutoutSrc = item.kind === "image" && item.imageSrc ? cutouts.cutoutOf(item) : null;
+  // A stored photo (not one still uploading) can have its background removed.
+  const cuttable = item.kind === "image" && Boolean(item.imageSrc) && !item.saving;
 
   return (
     <>
-      <DetailPicture item={item} onAttach={(file) => onAttach(item, file)} />
+      <DetailPicture
+        key={`picture-${key}`}
+        item={item}
+        cutoutSrc={cutoutSrc}
+        onAttach={(file) => onAttach(item, file)}
+      />
 
       <ItemDetails
         key={`details-${key}`}
@@ -250,7 +341,11 @@ export function SwatchDetail({
         </div>
       ) : null}
 
+      {cuttable ? <CutoutPanel item={item} cutouts={cutouts} cutoutSrc={cutoutSrc} /> : null}
+
       <AddToProject key={`add-${key}`} projects={projects} onAdd={(target) => onAdd(item, target)} />
+
+      {isSomeday(item) ? <SomedayRow onTakeOut={() => onSomeday(item, false)} /> : null}
 
       {similar.length > 0 ? (
         <div className="flex flex-col gap-2">
@@ -264,7 +359,7 @@ export function SwatchDetail({
                   title={itemLabel(other)}
                   onClick={() => onSelectSimilar(other.id)}
                   className="relative block h-16 w-full cursor-pointer overflow-hidden bg-paper-2 transition-shadow forced-color-adjust-none hover:ring-2 hover:ring-ink"
-                  style={other.color ? { backgroundColor: other.color } : undefined}
+                  style={other.color && !other.imageSrc ? { backgroundColor: other.color } : undefined}
                 >
                   {other.imageSrc ? (
                     // Eager, as the picture above: the tiles only render with the panel open.
@@ -284,6 +379,14 @@ export function SwatchDetail({
           </ul>
         </div>
       ) : null}
+
+      <DeleteItemConfirm
+        key={`delete-${key}`}
+        item={item}
+        asking={askingDelete}
+        onAskingChange={onAskingDeleteChange}
+        onDelete={onDelete}
+      />
     </>
   );
 }

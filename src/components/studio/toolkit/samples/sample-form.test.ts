@@ -17,8 +17,6 @@ describe("formOf and draftOf", () => {
     delete draft.id;
     delete draft.owner_id;
     delete draft.created_at;
-    // The form has no title field yet: a draft without one keeps the sample's (SampleDraft).
-    delete draft.title;
     expect(draftOf(form)).toEqual(draft);
   });
 
@@ -32,6 +30,13 @@ describe("formOf and draftOf", () => {
     expect(newForm({ project_id: null, stage: "sampling" }).stage).toBeNull();
     const form = { ...newForm({ project_id: "p", stage: "sampling" }), project_id: null };
     expect(draftOf(form).stage).toBeNull();
+  });
+
+  it("keep the student's title, and send an empty one as none", () => {
+    const form = { ...newForm({ project_id: null, stage: null }), title: "  Madder, third bath  " };
+    expect(draftOf(form).title).toBe("Madder, third bath");
+    expect(draftOf({ ...form, title: "   " }).title).toBeNull();
+    expect(formOf({ ...MADDER_TEST, title: "Test 4" }).title).toBe("Test 4");
   });
 
   it("give every new step its own key", () => {

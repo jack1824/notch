@@ -8,6 +8,7 @@ import {
   meaningNotShared,
   meaningsLine,
   photoCount,
+  portfolioLines,
   removeAt,
   stepHasContent,
   tabOf,
@@ -82,5 +83,28 @@ describe("craft study helpers", () => {
     expect(stepHasContent({ ...newStep(), photo_item_ids: ["i"] })).toBe(true);
     expect(photoCount(1)).toBe("1 photo");
     expect(photoCount(3)).toBe("3 photos");
+  });
+});
+
+describe("portfolioLines", () => {
+  const project = { title: "Kolam", published: true };
+
+  it("says what stops the chapter, or that it shows", () => {
+    expect(portfolioLines({ added: false, ready: true, project, consented: 1 })[0]).toMatch(/^Not on your portfolio page/);
+    expect(portfolioLines({ added: false, ready: false, project, consented: 1 })[0]).toMatch(/^Fix what the check lists/);
+    expect(portfolioLines({ added: true, ready: false, project, consented: 1 })[0]).toMatch(/hidden until you fix/);
+    expect(portfolioLines({ added: true, ready: true, project, consented: 1 })).toEqual([
+      "On your portfolio page, as a chapter after the research chapter of Kolam.",
+    ]);
+    expect(portfolioLines({ added: true, ready: true, project: { ...project, published: false }, consented: 1 })[0]).toBe(
+      "Added to your portfolio page. It shows once you publish Kolam.",
+    );
+  });
+
+  it("says when the chapter names no one, and when there is no page at all", () => {
+    expect(portfolioLines({ added: true, ready: true, project, consented: 0 })[1]).toMatch(/names no one/);
+    expect(portfolioLines({ added: true, ready: true, project: null, consented: 2 })).toEqual([
+      "This study has no project, so there is no portfolio page to show it on.",
+    ]);
   });
 });

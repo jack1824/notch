@@ -15,6 +15,7 @@ const mockup: RangeCriticOutput = {
     { area: "gaps", finding: "Looks 1 to 3 have no outer layer.", looks: [1, 2, 3], suggestion: "For workwear, what would a real worker put on top?" },
     { area: "cohesion", finding: "The pattern logic is clearest in looks 2 and 4.", looks: [4, 2], suggestion: "How will the jury see it in the others?" },
   ],
+  sketches_read: 0,
 };
 
 describe("range_critic", () => {
@@ -39,7 +40,7 @@ describe("range_critic", () => {
   });
 
   it("flags looks that do not exist and suggestions that are not questions", () => {
-    const bad: RangeCriticOutput = { observations: [{ ...mockup.observations[0], looks: [1, 9], suggestion: "Shorten look 2." }] };
+    const bad: RangeCriticOutput = { observations: [{ ...mockup.observations[0], looks: [1, 9], suggestion: "Shorten look 2." }], sketches_read: 0 };
     expect(rangeCritic.check(bad, input, ctx)).toEqual([
       "observations[0].looks has 9, which is not a look in this range (1 to 6).",
       "observations[0].suggestion must be a question for the student, ending with a question mark.",
@@ -47,8 +48,13 @@ describe("range_critic", () => {
   });
 
   it("sorts and cleans the looks, and logs what it read", () => {
-    const finished = rangeCritic.finish({ observations: [{ ...mockup.observations[3], looks: [4, 2, 9, 2] }] }, input, ctx);
+    const finished = rangeCritic.finish({ observations: [{ ...mockup.observations[3], looks: [4, 2, 9, 2] }], sketches_read: 5 }, input, ctx);
     expect(finished.observations[0].looks).toEqual([2, 4]);
+    // Code counts the sketches it attached: none in text mode, whatever the model wrote.
+    expect(finished.sketches_read).toBe(0);
+    const sketch = input.sketch_item_ids[0];
+    const seen = rangeCritic.finish(mockup, input, { ...ctx, pictures: [{ itemId: sketch, mime: "image/png", base64: "AAAA" }] });
+    expect(seen.sketches_read).toBe(1);
     expect(rangeCritic.summary(mockup, input)).toBe("Range read: 4 observations across 6 looks");
   });
 

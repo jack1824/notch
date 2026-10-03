@@ -43,16 +43,47 @@ export function initialLiveStages(stages: readonly WorkbenchStageView[]): LiveSt
   ) as LiveStages;
 }
 
-/** One change the student makes on the stage panel: a tick, or the stage marked done or not. */
+/**
+ * One change the student makes on the stage panel: a tick, the stage marked done or not, or
+ * an item added to or taken off the "Still needed" list.
+ */
 export type LiveChange =
   | { stage: StageKey; kind: "item"; index: number; done: boolean }
-  | { stage: StageKey; kind: "stage"; done: boolean };
+  | { stage: StageKey; kind: "stage"; done: boolean }
+  | { stage: StageKey; kind: "add-items"; labels: string[] }
+  | { stage: StageKey; kind: "remove-item"; index: number; label: string };
+
+/** A list item as the store keeps it (src/lib/store/edits-stages.ts, addChecklistItems). */
+export function cleanItemLabel(value: string): string {
+  return value.replace(/\s+/g, " ").trim().slice(0, MAX_ITEM_LABEL).trim();
+}
+
+/** The longest list item the store keeps (MAX_CHECKLIST_LABEL). */
+export const MAX_ITEM_LABEL = 120;
+/** The most items a stage lists (MAX_CHECKLIST). */
+export const MAX_ITEMS = 30;
 
 /** The stages with one change applied (the optimistic state while it saves). */
 export function applyLiveChange(live: LiveStages, change: LiveChange): LiveStages {
   const entry = live[change.stage];
   if (!entry) return live;
   if (change.kind === "stage") return { ...live, [change.stage]: { ...entry, done: change.done } };
+  if (change.kind === "add-items") {
+    // As the store adds them: cleaned, and an item the list already has (case aside) once.
+    const have = new Set(entry.checklist.map((item) => item.label.toLowerCase()));
+    const added = change.labels.map(cleanItemLabel).filter((label) => {
+      if (!label || have.has(label.toLowerCase())) return false;
+      have.add(label.toLowerCase());
+      return true;
+    });
+    if (added.length === 0) return live;
+    return { ...live, [change.stage]: { ...entry, checklist: [...entry.checklist, ...added.map((label) => ({ label, done: false }))] } };
+  }
+  if (change.kind === "remove-item") {
+    // Only while the item is still where it was, as the store checks.
+    if (entry.checklist[change.index]?.label !== change.label) return live;
+    return { ...live, [change.stage]: { ...entry, checklist: entry.checklist.filter((_, i) => i !== change.index) } };
+  }
   // The saved list can change under a pending tick (a stage marked done keeps no template
   // list); a tick for an item that is no longer there changes nothing.
   if (change.index >= entry.checklist.length) return live;

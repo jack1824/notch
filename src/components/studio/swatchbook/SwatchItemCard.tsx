@@ -8,7 +8,7 @@ import { GarmentFlat } from "@/components/ui/GarmentPlaceholder";
 import { NoteCard, SwatchCard, type SwatchPlacement } from "@/components/ui/SwatchCard";
 import { strokeOn } from "@/lib/color";
 import { cx } from "@/lib/cx";
-import { itemLabel, type BookItem } from "./model";
+import { cardCaption, itemLabel, type BookItem } from "./model";
 
 // One Swatchbook card, on the cutting table or in the grid, draggable with dnd-kit onto a
 // project in the sidebar (and, on the table, to a new place). The shell's DndContext has a
@@ -74,6 +74,7 @@ export function SwatchItemCard({
   className,
 }: SwatchItemCardProps) {
   const label = itemLabel(item);
+  const caption = cardCaption(item);
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: item.id,
     data: item.saving ? undefined : itemDragData(item.id, label, item.projectIds),
@@ -109,16 +110,23 @@ export function SwatchItemCard({
   };
 
   if (item.kind === "note") {
-    return <NoteCard {...shared}>{item.note}</NoteCard>;
+    // A note can hold a long address with no spaces: it breaks anywhere rather than widen the page.
+    return (
+      <NoteCard {...shared} className={cx(shared.className, "wrap-anywhere")}>
+        {item.note}
+      </NoteCard>
+    );
   }
 
   return (
     <SwatchCard
       {...shared}
-      title={item.title ?? undefined}
-      caption={item.caption}
+      // Named by its label (never a bare "Upload"); the caption says where it came from. The
+      // picture's alt is the student's description, or empty when it would only repeat the name.
+      title={label !== caption ? label : undefined}
+      caption={caption}
       color={item.imageSrc ? undefined : (item.color ?? undefined)}
-      image={item.imageSrc ? { src: item.imageSrc, alt: item.altText ?? label } : undefined}
+      image={item.imageSrc ? { src: item.imageSrc, alt: item.altText && item.altText !== label ? item.altText : "" } : undefined}
       imageWidth={item.tableWidth}
       imageHeight={item.tableHeight}
     >

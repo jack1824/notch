@@ -43,6 +43,28 @@ export interface BlockOptions {
   withheld?: readonly WithheldName[];
 }
 
+/**
+ * The student's pictures from the context (StudentContext.pictures) for these item ids, in
+ * the order of the ids, each once, at most `max`: image parts at low resolution (Gemini reads a
+ * low-resolution picture for a fixed few hundred tokens). [] in text mode.
+ */
+export function pictureParts(ctx: StudentContext, itemIds: readonly string[], max: number): Extract<Part, { kind: "image" }>[] {
+  const pictures = new Map((ctx.pictures ?? []).map((picture) => [picture.itemId, picture]));
+  const parts: Extract<Part, { kind: "image" }>[] = [];
+  for (const id of new Set(itemIds)) {
+    const picture = pictures.get(id);
+    if (!picture || parts.length >= max) continue;
+    parts.push({ kind: "image", mime: picture.mime, base64: picture.base64, detail: "low", itemId: picture.itemId });
+  }
+  return parts;
+}
+
+/** Parts with pictures put after the material and before everything else (the request stays last). */
+export function withPictures(parts: Part[], pictures: readonly Part[]): Part[] {
+  if (pictures.length === 0) return parts;
+  return [parts[0], ...pictures, ...parts.slice(1)];
+}
+
 /** The parts in their fixed order: material first, sources if any, the request last. */
 export function blocks(material: unknown, request: unknown, options: BlockOptions = {}): Part[] {
   const names = options.withheld ?? [];

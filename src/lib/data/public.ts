@@ -1,6 +1,6 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
 import { sourceCaption } from "../captions";
-import type { PublicCraftDoc } from "../crafts/view";
+import { craftTitle, visitDate, type PublicCraftDoc } from "../crafts/view";
 import { disciplineLabel, templateStageOf } from "../disciplines";
 import { fileHref, portfolioHref } from "../files";
 import { garmentFor } from "../garment";
@@ -87,6 +87,35 @@ export interface ChapterView {
   techPack: TechPackExcerptView | null;
 }
 
+/**
+ * A craft study the student added to the page (craft_docs.added_to_portfolio) that passes the
+ * publish checks: a chapter of its own after the research chapter ("Add to Research places it
+ * in the project's Research stage; published, it becomes a portfolio chapter", SCREENS.md
+ * §19). Only what publicCraftDoc lets out (consenting artisans by their credit, no
+ * placeholders), and its photos as the page's other pictures.
+ */
+export interface CraftChapterView {
+  id: UUID;
+  /** "craft-study", "craft-study-2": its anchor on the page. */
+  anchor: string;
+  /** The research chapter's number and its place under it: "02.1". */
+  number: string;
+  /** "Craft study": the chapter nav's label. */
+  label: string;
+  /** "Dabu mud-resist printing, Bagru" */
+  title: string;
+  /** "Rajasthan  |  Visited Mar 14, 2026", or "". */
+  meta: string;
+  /** "With Ramesh Chhipa, master printer; the Chhipa family", or null without consenting artisans. */
+  artisans: string | null;
+  steps: { number: string; title: string; notes: string; pictures: PictureView[] }[];
+  tools: string;
+  motifs: { name: string; meaning: string; picture: PictureView | null }[];
+  interventions: string;
+  /** Where it sits among the chapters: after the chapter numbered this (its stage's position). */
+  after: number;
+}
+
 export interface PortfolioView {
   profile: Profile;
   projects: ProjectCardView[];
@@ -105,6 +134,8 @@ export interface ProjectPageView {
   chapters: ChapterView[];
   /** Craft studies the student added to the page that pass the publish checks (consenting artisans only). */
   craftStudies: PublicCraftDoc[];
+  /** The same studies as chapters, with their photos, in page order. */
+  craftChapters: CraftChapterView[];
   moreWork: ProjectCardView[];
 }
 
@@ -295,7 +326,9 @@ export function projectPageView(t: Tables, username: string, slug: string): Proj
   const published = publishedProjectsOf(t, profile);
   const project = published.find((candidate) => candidate.slug === slug);
   if (!project) return null;
-  return pageOf(t, profile, project, published, "portfolio");
+  const view = pageOf(t, profile, project, published, "portfolio");
+  view.craftChapters = craftChaptersOf(t, project, view.craftStudies, "portfolio");
+  return view;
 }
 
 function pageOf(t: Tables, profile: Profile, project: Project, published: Project[], files: FileMode): ProjectPageView {
@@ -309,11 +342,74 @@ function pageOf(t: Tables, profile: Profile, project: Project, published: Projec
       published: project.published_at !== null,
     },
     chapters: chaptersOf(t, project, { files }),
-    craftStudies: publicCraftDocs(t, project).filter((doc) =>
-      t.craft_docs.some((row) => row.id === doc.id && row.added_to_portfolio),
-    ),
+    craftStudies: addedCraftStudies(t, project),
+    craftChapters: [],
     moreWork: published.filter((other) => other.id !== project.id).map((other) => cardOf(t, other, profile)),
   };
+}
+
+/** The craft studies on a project's page: added by the student and passing the checks. */
+function addedCraftStudies(t: Tables, project: Pick<Project, "id" | "published_at">): PublicCraftDoc[] {
+  return publicCraftDocs(t, project).filter((doc) => t.craft_docs.some((row) => row.id === doc.id && row.added_to_portfolio));
+}
+
+/**
+ * The stage a craft study's chapter follows: the template's research stage when the project
+ * still counts it, else the brief (always on). Its 1-based position among the counted stages,
+ * which is the number its chapter carries (chaptersOf numbers by position).
+ */
+function craftAnchorPosition(t: Tables, project: Project): number {
+  const stages = countedStages(t.project_stages.filter((stage) => stage.project_id === project.id));
+  const index = stages.findIndex((stage) => stage.stage === "research" && !stage.is_custom);
+  return (index >= 0 ? index : Math.max(0, stages.findIndex((stage) => stage.stage === "brief"))) + 1;
+}
+
+/** The student's own stored photos among these ids, as the page's pictures (alt from the item). */
+function craftPictures(t: Tables, project: Project, ids: readonly (UUID | null)[], files: FileMode): PictureView[] {
+  return ids.flatMap((id) => {
+    const item = itemById(t, id);
+    if (!item || item.owner_id !== project.owner_id || item.kind !== "image") return [];
+    return [pictureOf(item, project, publicAltOf(item), files)];
+  });
+}
+
+/** The page's craft study chapters (CraftChapterView), from the studies the page may show. */
+export function craftChaptersOf(t: Tables, project: Project, docs: readonly PublicCraftDoc[], files: FileMode): CraftChapterView[] {
+  const after = craftAnchorPosition(t, project);
+  const base = String(after).padStart(2, "0");
+  return docs.map((doc, index) => {
+    const meta = [doc.region, doc.visited_on ? `Visited ${visitDate(doc.visited_on)}` : ""].filter(Boolean).join("  |  ");
+    const artisans = doc.artisans
+      .map((artisan) => (artisan.role ? `${artisan.credit}, ${artisan.role.toLowerCase()}` : artisan.credit))
+      .join("; ");
+    return {
+      id: doc.id,
+      anchor: index === 0 ? "craft-study" : `craft-study-${index + 1}`,
+      number: `${base}.${index + 1}`,
+      label: docs.length === 1 ? "Craft study" : `Craft study ${index + 1}`,
+      title: craftTitle(doc),
+      meta,
+      artisans: artisans ? `With ${artisans}` : null,
+      steps: doc.steps
+        .map((step, stepIndex) => ({
+          number: String(stepIndex + 1).padStart(2, "0"),
+          title: step.title,
+          notes: step.notes,
+          pictures: craftPictures(t, project, step.photo_item_ids, files),
+        }))
+        .filter((step) => step.title || step.notes),
+      tools: doc.tools,
+      motifs: doc.motifs
+        .filter((motif) => motif.name || motif.meaning_as_told)
+        .map((motif) => ({
+          name: motif.name,
+          meaning: motif.meaning_as_told,
+          picture: craftPictures(t, project, [motif.item_id], files)[0] ?? null,
+        })),
+      interventions: doc.interventions,
+      after,
+    };
+  });
 }
 
 /**
@@ -327,11 +423,8 @@ export function previewProjectPageView(t: Tables, username: string, slug: string
   const project = t.projects.find((candidate) => candidate.owner_id === profile.id && candidate.slug === slug);
   if (!project) return null;
   const view = pageOf(t, profile, project, publishedProjectsOf(t, profile), "studio");
-  if (project.published_at === null) {
-    view.craftStudies = publicCraftDocs(t, { id: project.id, published_at: "preview" }).filter((doc) =>
-      t.craft_docs.some((row) => row.id === doc.id && row.added_to_portfolio),
-    );
-  }
+  if (project.published_at === null) view.craftStudies = addedCraftStudies(t, { id: project.id, published_at: "preview" });
+  view.craftChapters = craftChaptersOf(t, project, view.craftStudies, "studio");
   return view;
 }
 
@@ -340,13 +433,17 @@ export async function getProjectPreview(username: string, slug: string): Promise
 }
 
 /**
- * The stored pictures a published project page shows (every chapter's pictures and the
- * cover), each once: what the portfolio folder holds a copy of. Pure.
+ * The stored pictures a published project page shows (every chapter's pictures, the cover
+ * and its craft studies' photos), each once: what the portfolio folder holds a copy of. Pure.
  */
 export function portfolioPictureItems(t: Tables, project: Project): Item[] {
   const ids = new Set<UUID>();
   for (const chapter of chaptersOf(t, project, { files: "studio" })) for (const picture of chapter.pictures) ids.add(picture.id);
   if (project.hero_item_id) ids.add(project.hero_item_id);
+  for (const chapter of craftChaptersOf(t, project, addedCraftStudies(t, project), "studio")) {
+    for (const step of chapter.steps) for (const picture of step.pictures) ids.add(picture.id);
+    for (const motif of chapter.motifs) if (motif.picture) ids.add(motif.picture.id);
+  }
   return [...ids].flatMap((id) => {
     const item = t.items.find((candidate) => candidate.id === id && candidate.owner_id === project.owner_id);
     return item && item.kind === "image" && item.storage_path ? [item] : [];

@@ -3,6 +3,7 @@ import {
   activeNavKey,
   isComingSoon,
   isToolPage,
+  MORE_STUDIO_NAV,
   navLabel,
   PROJECT_TOOL_SOON_SLUGS,
   projectToolComingSoon,
@@ -88,6 +89,7 @@ describe("nav lists", () => {
       "Opportunities",
       "Material library",
       "Collaborators",
+      "Settings",
     ]);
     expect(SIDEBAR_STUDIO_NAV.map((item) => item.label)).toEqual([
       "Today",
@@ -143,7 +145,7 @@ describe("toolHref", () => {
 
 describe("coming-soon pages", () => {
   it("cover every tool that is not built, at its own route", () => {
-    expect(STUDIO_SOON_SLUGS).toEqual(["someday", "calendar", "opportunities", "materials", "collaborators"]);
+    expect(STUDIO_SOON_SLUGS).toEqual(["opportunities", "materials", "collaborators"]);
     expect([...TOOL_SOON_SLUGS].sort()).toEqual(["croquis", "motif-tracer"]);
     // Line-up stays coming soon at its own route beside the Range Planner.
     expect(PROJECT_TOOL_SOON_SLUGS).toEqual(["boards", "lineup", "mock-jury"]);
@@ -169,7 +171,9 @@ describe("coming-soon pages", () => {
     expect(projectToolComingSoon("boards")?.title).toBe("Research boards");
     expect(projectToolComingSoon("lineup")?.title).toBe("Line-up");
     expect(projectToolComingSoon("mock-jury")?.title).toBe("Mock jury");
-    expect(studioComingSoon("someday")?.arrives).toBeUndefined();
+    expect(studioComingSoon("opportunities")?.arrives).toBeUndefined();
+    expect(studioComingSoon("someday")).toBeNull();
+    expect(studioComingSoon("calendar")).toBeNull();
     for (const slug of TOOL_SOON_SLUGS) {
       const arrives = toolComingSoon(slug)?.arrives ?? "";
       expect(arrives).toMatch(/^Arrives /);
@@ -183,7 +187,9 @@ describe("coming-soon pages", () => {
     expect(projectToolComingSoon("tech-pack")).toBeNull();
     expect(isComingSoon("motif_tracer")).toBe(true);
     expect(isComingSoon("tech_pack")).toBe(false);
-    expect(isComingSoon("someday")).toBe(true);
+    expect(isComingSoon("someday")).toBe(false);
+    expect(isComingSoon("calendar")).toBe(false);
+    expect(isComingSoon("opportunities")).toBe(true);
     expect(isComingSoon("swatchbook")).toBe(false);
   });
 
@@ -240,5 +246,15 @@ describe("isToolPage", () => {
     ]) {
       expect(isToolPage(path), path).toBe(false);
     }
+  });
+});
+
+describe("settings", () => {
+  it("is in the phone More sheet and the command menu, not a sidebar row", () => {
+    expect(STUDIO_NAV.some((item) => item.key === "settings")).toBe(true);
+    expect(MORE_STUDIO_NAV.map((item) => item.key)).toContain("settings");
+    expect(SIDEBAR_STUDIO_NAV.map((item) => item.key)).not.toContain("settings");
+    expect(activeNavKey("/studio/settings")).toBe("settings");
+    expect(isComingSoon("settings")).toBe(false);
   });
 });

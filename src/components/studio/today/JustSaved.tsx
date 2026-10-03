@@ -18,6 +18,10 @@ export interface JustSavedProps {
 
 const TILE = "h-24 forced-color-adjust-none sm:h-[120px]";
 
+// Uploads (/api/files/...) go through the Next image optimizer, so a tile loads a 120px copy
+// rather than the original photo (up to 15 MB); anything else (a blob or data address) as is.
+const optimizable = (src: string) => src.startsWith("/api/files/");
+
 export function JustSaved({ tiles, className }: JustSavedProps) {
   if (tiles.length === 0) {
     return (
@@ -44,7 +48,7 @@ export function JustSaved({ tiles, className }: JustSavedProps) {
               // The caption names the link, so the picture is decorative. It sits on paper-2,
               // never its own first color: a background-removed cut-out would vanish into it.
               <span className={cx("relative block overflow-hidden bg-paper-2", TILE)}>
-                <Image src={tile.src} alt="" fill unoptimized sizes="120px" className="object-cover" />
+                <Image src={tile.src} alt="" fill unoptimized={!optimizable(tile.src)} sizes="120px" className="object-cover" />
               </span>
             ) : tile.garment ? (
               // A sketch scan shows the flat it draws, outline only (Swatchbook.dc.html:63).

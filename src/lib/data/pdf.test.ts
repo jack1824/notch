@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ID, SHOWCASE_ID } from "../mock";
 import { createProject, editContext } from "../store/edits";
 import { buildSeed } from "../store/seed";
-import { coverSupporting, projectPdfView, techPackPdfView } from "./pdf";
+import { coverSupporting, projectPdfView, publicProjectPdfView, techPackPdfView } from "./pdf";
 import type { PictureView } from "./public";
 import { generatorView, studentOf } from "./studio";
 
@@ -71,6 +71,34 @@ describe("projectPdfView", () => {
     });
     expect(archived.project.id).toBe(ID.project.monsoon);
     expect(shape(archived)).toEqual(shape(active));
+  });
+});
+
+describe("publicProjectPdfView", () => {
+  it("gives a published project's chapters as its page shows them, with no picture credits", () => {
+    const view = publicProjectPdfView(t, "aditirao", "monsoon-reworked-in-khadi")!;
+    const own = projectPdfView(t, aditi, ID.project.monsoon)!;
+    expect(view.project).toEqual(own.project);
+    expect(view.owner).toEqual(own.owner);
+    expect(JSON.stringify(view)).not.toContain('"credit"');
+    expect(JSON.stringify(own)).toContain('"credit"');
+    const strip = (pictures: PictureView[]) => pictures.map((picture) => ({ ...picture, credit: undefined, src: null }));
+    expect(view.chapters.map((chapter) => ({ ...chapter, pictures: strip(chapter.pictures) }))).toEqual(
+      own.chapters.map((chapter) => ({ ...chapter, pictures: strip(chapter.pictures) })),
+    );
+    expect(view.cover.kicker).toBe("Graduation collection");
+  });
+
+  it("is null for an unpublished project, another student's slug or an unknown student", () => {
+    expect(publicProjectPdfView(t, "aditirao", "kolam-knitted")).toBeNull();
+    expect(publicProjectPdfView(t, "kabirmenon", "monsoon-reworked-in-khadi")).toBeNull();
+    expect(publicProjectPdfView(t, "nobody", "monsoon-reworked-in-khadi")).toBeNull();
+  });
+
+  it("follows the project's saved template", () => {
+    const tables = buildSeed();
+    tables.projects.find((project) => project.id === ID.project.monsoon)!.template = "craft";
+    expect(publicProjectPdfView(tables, "aditirao", "monsoon-reworked-in-khadi")?.project.template).toBe("craft");
   });
 });
 

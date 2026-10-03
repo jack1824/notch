@@ -1,6 +1,7 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
 import { disciplineLabel } from "../disciplines";
 import { garmentFor } from "../garment";
+import { readTables } from "../store/db";
 import type { Tables } from "../store/tables";
 import type { Hex, PaletteColor, Profile, Project, TechPack, TemplateId, UUID } from "../types";
 import { chaptersOf, type ChapterView, type PictureView } from "./public";
@@ -11,6 +12,10 @@ import { generatorView, type StudioPictureView } from "./studio";
 // its chapters stand (published or not), and a project's tech pack. Owner-checked: another
 // student's project is null, exactly like one that does not exist. The browser draws the
 // PDF from this (src/lib/pdf), fetched from the route handlers beside the two tools.
+//
+// A visitor's "Download PDF" on a published project page reads publicProjectPdfView instead:
+// published projects only, the portfolio's own copies of the pictures, and no picture
+// credits (they carry the private page a picture was saved from; public pages show none).
 
 export interface ProjectPdfView {
   project: {
@@ -125,6 +130,16 @@ function coverOf(t: Tables, owner: Profile, project: Project, chapters: ChapterV
       supporting: coverSupporting(preview.supporting.map(fromStudio), project.palette, hero.color),
     };
   }
+  return coverFromChapters(owner, project, chapters);
+}
+
+/**
+ * The cover from the chapters alone, by the generator preview's rules: the description's
+ * first clause (else the discipline) over the title, the mood board's text, the first final
+ * look, then the mood board's pictures and the palette. For a project the generator does not
+ * open, and for the public PDF, which never reads the owner's generator view.
+ */
+export function coverFromChapters(owner: Profile, project: Project, chapters: ChapterView[]): CoverView {
   const [clause, rest] = project.description.split(/,\s(.+)/);
   const mood = chapters.find((chapter) => chapter.palette !== null);
   const finalLook = chapters.find((chapter) => chapter.stage === "final")?.pictures[0];
@@ -156,6 +171,52 @@ export function projectPdfView(t: Tables, owner: Profile, projectId: UUID): Proj
     cover: coverOf(t, owner, project, chapters),
     chapters,
   };
+}
+
+/** A picture without its credit (public data carries none). */
+function withoutCredit(picture: PictureView): PictureView {
+  const copy = { ...picture };
+  delete copy.credit;
+  return copy;
+}
+
+/**
+ * The PDF a visitor downloads from a published project page: the same document the owner
+ * exports, built from what the public page shows (the portfolio copies of its pictures), in
+ * the project's saved template. null unless that student's project is published. Every
+ * picture's credit is left out.
+ */
+export function publicProjectPdfView(t: Tables, username: string, slug: string): ProjectPdfView | null {
+  const owner = t.profiles.find((profile) => profile.username === username);
+  if (!owner) return null;
+  const project = t.projects.find(
+    (candidate) => candidate.owner_id === owner.id && candidate.slug === slug && candidate.published_at !== null,
+  );
+  if (!project) return null;
+  const chapters = chaptersOf(t, project, { files: "portfolio" }).map((chapter) => ({
+    ...chapter,
+    pictures: chapter.pictures.map(withoutCredit),
+  }));
+  const cover = coverFromChapters(owner, project, chapters);
+  return {
+    project: {
+      id: project.id,
+      title: project.title,
+      slug: project.slug,
+      description: project.description,
+      color: project.color,
+      palette: project.palette,
+      template: project.template,
+    },
+    owner: ownerOf(owner),
+    cover: { ...cover, hero: withoutCredit(cover.hero), supporting: cover.supporting.map(withoutCredit) },
+    chapters,
+  };
+}
+
+/** A published project's PDF data for any visitor, or null when it is not published (or not there). */
+export async function getPublicProjectPdf(username: string, slug: string): Promise<ProjectPdfView | null> {
+  return publicProjectPdfView(await readTables(), username, slug);
 }
 
 export function techPackPdfView(t: Tables, owner: Profile, projectId: UUID): TechPackPdfView | null {

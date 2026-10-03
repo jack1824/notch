@@ -45,12 +45,17 @@ export const CAPABILITY_COPY: Record<CapabilityId, CapabilityCopy> = {
   range_critic: {
     tab: "Range critic",
     description: "Reads your range plan and asks about cohesion, gaps, color and proportion. It never redraws a look.",
-    ready: false,
+    ready: true,
   },
   technical_checker: {
     tab: "Technical check",
-    description: "Explains your print checks and catches what the rules miss, such as notes that contradict a flat.",
-    ready: false,
+    description: "Explains Notch's checks of your tech pack or repeat and catches what the rules miss, such as notes that contradict a flat.",
+    ready: true,
+  },
+  palette_suggestions: {
+    tab: "Palettes",
+    description: "Suggests palettes for your colorways from the colors of your own references. Palettes only.",
+    ready: true,
   },
 };
 

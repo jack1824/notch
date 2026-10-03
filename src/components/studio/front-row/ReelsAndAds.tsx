@@ -27,7 +27,7 @@ export function ReelsAndAds({ assets, className }: ReelsAndAdsProps) {
           <ul className="flex flex-col gap-2">
             {assets.map((asset) => (
               <li key={asset.id} className="border-t border-line">
-                <Link href={asset.href} className="flex items-center gap-3 py-2 transition-colors hover:text-indigo">
+                <Link href={asset.href} className="flex items-center gap-3 py-2 transition-colors hover:text-accent">
                   <span
                     aria-hidden="true"
                     className="h-14 w-9 shrink-0 forced-color-adjust-none"
@@ -44,7 +44,7 @@ export function ReelsAndAds({ assets, className }: ReelsAndAdsProps) {
       ) : (
         <p className="border-t border-line pt-2 text-14 text-ink-2">
           Reels and 3D ads you make show here.{" "}
-          <Link href="/studio/tools/motion-ad" className="font-semibold text-indigo hover:text-indigo-hover">
+          <Link href="/studio/tools/motion-ad" className="font-semibold text-accent hover:text-accent-hover">
             Make a 3D motion ad
           </Link>
         </p>

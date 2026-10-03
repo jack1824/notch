@@ -7,7 +7,9 @@ import { cx } from "@/lib/cx";
 import { aboutFacts } from "@/lib/profile";
 import type { Profile } from "@/lib/types";
 
+import { PdfDownloadButton } from "./PdfDownloadButton";
 import { PrintButton } from "./PrintButton";
+import type { PdfSource } from "./publicPdf";
 
 export interface PortfolioHeaderProps extends ComponentProps<"header"> {
   profile: Profile;
@@ -21,6 +23,11 @@ export interface PortfolioHeaderProps extends ComponentProps<"header"> {
   sectionLinks?: boolean;
   /** Show "Download PDF". Default true; off while nothing is published (the PDF would be empty). */
   printable?: boolean;
+  /**
+   * A project page's PDF: "Download PDF" makes the project's own PDF in its template
+   * (PdfDownloadButton). Without it the button prints the page (the portfolio home).
+   */
+  pdf?: PdfSource;
 }
 
 // Work and About: 44px text links, 15px 500, padded 0 18 (Portfolio.dc.html:27-28).
@@ -52,6 +59,7 @@ export function PortfolioHeader({
   linkName = false,
   sectionLinks = true,
   printable = true,
+  pdf,
   className,
   ...props
 }: PortfolioHeaderProps) {
@@ -109,7 +117,7 @@ export function PortfolioHeader({
       >
         {sectionLinks && sectionLink("work", "Work")}
         {showAbout && sectionLink("about", "About")}
-        {printable && <PrintButton className={pdfPill} />}
+        {printable && (pdf ? <PdfDownloadButton source={pdf} className={pdfPill} /> : <PrintButton className={pdfPill} />)}
         {hasContact(profile) && (
           <Button asChild variant="dark" size="header" className={contactPill}>
             <a href={contactHref(profile)}>Get in touch</a>

@@ -80,8 +80,8 @@ export function FitNotes({ before, after, onEdit, className }: FitNotesProps) {
       ) : null}
 
       <p className="mt-auto pt-4 text-13 leading-normal text-ink-2">
-        Coming soon: show this log on your portfolio as a Development chapter. Recruiters read it as proof of how you
-        solve fit problems.
+        The Assistant reads these fittings: the mock jury asks about them, and the tech pack check measures them
+        against your pack.
       </p>
     </aside>
   );

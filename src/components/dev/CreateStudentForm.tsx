@@ -46,7 +46,7 @@ export function CreateStudentForm({ branches }: CreateStudentFormProps) {
     setPending(false);
     setName("");
     setCreated(result.value.username);
-    setStatus(`Created ${result.value.username}.`);
+    setStatus(`Created ${result.value.username}, listed with the students.`);
     router.refresh();
   }
 
@@ -73,12 +73,9 @@ export function CreateStudentForm({ branches }: CreateStudentFormProps) {
         {status}
       </p>
       {created ? (
-        <a
-          href={`/dev/persona?as=${encodeURIComponent(created)}`}
-          className="text-15 font-semibold text-indigo underline-offset-4 transition-colors hover:text-indigo-hover hover:underline"
-        >
-          Open the Studio as {created}
-        </a>
+        <Button asChild variant="primary" size="md" className="self-start">
+          <a href={`/dev/persona?as=${encodeURIComponent(created)}`}>Open the Studio as {created}</a>
+        </Button>
       ) : null}
     </form>
   );

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Settings } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Logo } from "@/components/ui/Logo";
@@ -15,6 +16,7 @@ import {
   type StudioNavKey,
 } from "@/lib/studio-nav";
 import { NAV_GROUP_LABEL, navItemClasses } from "./navStyles";
+import { SignInNotice } from "./nav/SignInNotice";
 import { SidebarProjects } from "./SidebarProjects";
 import { useNavHref } from "./useNavHref";
 
@@ -23,7 +25,8 @@ import { useNavHref } from "./useNavHref";
 // Studio items, then the tools for the student's discipline: the branch group ("Textile
 // tools" or "Fashion design tools") and "Shared tools" (src/lib/tools.ts). Tools that are not
 // built open their coming-soon page; the per-project ones open the active project. A footer
-// holds the student's avatar, name and portfolio link. The active item is an ink pill with a
+// holds the student's avatar, name and portfolio link, and the Settings link at its right end
+// (round 3, N1: an icon in a 36px circle, so the footer keeps the mockup's look). The active item is an ink pill with a
 // 3px accent bar. From lg up only; phones get MobileTopBar and BottomTabBar. Sticky and as
 // tall as the viewport, so it stays put while the page scrolls.
 //
@@ -34,11 +37,16 @@ import { useNavHref } from "./useNavHref";
 // the rows tighten to 34px with 2px gaps and the padding around the lists shrinks, so every
 // item and the footer fit in 790px. Shorter still, the lists scroll under a footer that
 // sticks to the bottom edge, and scroll padding keeps a focused item clear of it.
+//
+// For a browser nobody has signed in on, SignInNotice sits under the discipline line: the Studio is the
+// default student's, read only, until the browser signs in.
 
 export interface SidebarProps {
   user: StudioUserView;
   /** The active projects: drop targets while dragging, and the per-project tools' fallback. */
   projects: StudioProjectRef[];
+  /** Nobody is signed in on this browser: the Studio is read only (SignInNotice). */
+  readOnly?: boolean;
   className?: string;
 }
 
@@ -46,7 +54,7 @@ export interface SidebarProps {
 // They are written out in full so Tailwind finds them.
 const LIST = "flex flex-col gap-1 [@media(max-height:900px)]:gap-0.5";
 
-export function Sidebar({ user, projects, className }: SidebarProps) {
+export function Sidebar({ user, projects, readOnly = false, className }: SidebarProps) {
   const pathname = usePathname();
   const hrefFor = useNavHref();
   const groups = sidebarToolGroups(user.discipline);
@@ -57,6 +65,7 @@ export function Sidebar({ user, projects, className }: SidebarProps) {
     ...groups.flatMap((group) => group.tools),
   ];
   const active = activeNavKey(pathname, shown);
+  const onSettings = activeNavKey(pathname, ["settings"]) === "settings";
 
   return (
     <nav
@@ -69,6 +78,7 @@ export function Sidebar({ user, projects, className }: SidebarProps) {
     >
       <Logo size="app" markColor="accent" className="px-2 pb-1.5" />
       <p className="mx-2 mb-3.5 text-12 text-ink-2 [@media(max-height:900px)]:mb-2">{user.disciplineLine}</p>
+      {readOnly ? <SignInNotice user={user} placement="sidebar" /> : null}
 
       <ul className={LIST}>
         {SIDEBAR_STUDIO_NAV.map((item) => (
@@ -114,6 +124,17 @@ export function Sidebar({ user, projects, className }: SidebarProps) {
             View portfolio
           </Link>
         </div>
+        <Link
+          href="/studio/settings"
+          aria-label="Settings"
+          aria-current={onSettings ? "page" : undefined}
+          className={cx(
+            "ml-auto inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors touch-target",
+            onSettings ? "bg-ink text-on-ink" : "text-ink-2 hover:bg-paper hover:text-ink",
+          )}
+        >
+          <Settings size={18} strokeWidth={1.75} aria-hidden />
+        </Link>
       </div>
     </nav>
   );

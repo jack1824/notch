@@ -23,13 +23,14 @@ export type StudioPageKey =
   | "opportunities"
   | "materials"
   | "collaborators"
+  | "settings"
   | "reels";
 
 /** Anything the nav can point at: a Studio page or a tool (by its registry id). */
 export type StudioNavKey = StudioPageKey | ToolId;
 
 export interface ComingSoon {
-  /** The page heading, e.g. "Someday". */
+  /** The page heading, e.g. "Opportunities". */
   title: string;
   /** One or two plain sentences on what it will do. */
   description: string;
@@ -53,19 +54,9 @@ export interface StudioNavItem {
 }
 
 /** The route segment for a Studio page that is not built yet: /studio/{slug}. */
-export type ComingSoonSlug = "someday" | "calendar" | "opportunities" | "materials" | "collaborators";
+export type ComingSoonSlug = "opportunities" | "materials" | "collaborators";
 
 export const COMING_SOON: Record<ComingSoonSlug | "reels", ComingSoon> = {
-  someday: {
-    title: "Someday",
-    description:
-      "A place for ideas you are not ready to start. Voice notes, scans and half-formed thoughts wait here until one becomes a project.",
-  },
-  calendar: {
-    title: "Calendar",
-    description:
-      "Your juries, submissions and industry dates in one place, with a reminder before each one.",
-  },
   opportunities: {
     title: "Opportunities",
     description:
@@ -94,9 +85,9 @@ export const STUDIO_NAV: readonly StudioNavItem[] = [
   { key: "today", label: "Today", href: "/studio", sidebar: true },
   { key: "swatchbook", label: "Swatchbook", href: "/studio/swatchbook", sidebar: true },
   { key: "workbench", label: "Workbench", href: "/studio/workbench", sidebar: true },
-  { key: "someday", label: "Someday", href: "/studio/someday", soon: COMING_SOON.someday, sidebar: true },
+  { key: "someday", label: "Someday", href: "/studio/someday", sidebar: true },
   { key: "frontrow", label: "Front Row", href: "/studio/front-row", sidebar: true },
-  { key: "calendar", label: "Calendar", href: "/studio/calendar", soon: COMING_SOON.calendar, sidebar: true },
+  { key: "calendar", label: "Calendar", href: "/studio/calendar", sidebar: true },
   {
     key: "opportunities",
     label: "Opportunities",
@@ -118,6 +109,9 @@ export const STUDIO_NAV: readonly StudioNavItem[] = [
     soon: COMING_SOON.collaborators,
     sidebar: false,
   },
+  // Settings (round 3, N1): an icon link in the sidebar's footer rather than a row; a row in
+  // the phone "More" sheet and the command menu's "Go to".
+  { key: "settings", label: "Settings", href: "/studio/settings", sidebar: false },
 ];
 
 /** The Studio items in the sidebar (StudioNav.dc.html v2): Today to Opportunities. */

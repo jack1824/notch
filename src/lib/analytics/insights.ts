@@ -57,11 +57,16 @@ const MIN_SAMPLES = 5;
 /** The sources rule 3 compares: the ones a student shares a link on. Direct and search never count. */
 const SHARED_SOURCES: readonly EventSource[] = ["instagram", "qr", "linkedin", "other"];
 
+/** "1 visit", "3 visits". */
+function visitsCount(n: number): string {
+  return n === 1 ? "1 visit" : `${n} visits`;
+}
+
 const SOURCE_SENTENCES: Partial<Record<EventSource, (n: number) => string>> = {
-  instagram: (n) => `Your Instagram link brought ${n} visits.`,
-  qr: (n) => `Your QR cards brought ${n} visits.`,
-  linkedin: (n) => `LinkedIn brought ${n} visits.`,
-  other: (n) => `Other sites brought ${n} visits.`,
+  instagram: (n) => `Your Instagram link brought ${visitsCount(n)}.`,
+  qr: (n) => `Your QR cards brought ${visitsCount(n)}.`,
+  linkedin: (n) => `LinkedIn brought ${visitsCount(n)}.`,
+  other: (n) => `Other sites brought ${visitsCount(n)}.`,
 };
 
 const COPY_LABELS: Partial<Record<EventSource, string>> = {
@@ -77,6 +82,31 @@ export const NOTHING_YET: InsightView = {
   text: "Share your portfolio link to start seeing who looks.",
   action: { kind: "copy_link", ref: null, label: "Copy portfolio link" },
 };
+
+/**
+ * Rule 4 once there are visits but too few for the other rules: what the visits so far came
+ * from, and to keep sharing, rather than "start seeing who looks" to a student who already does.
+ */
+function keepSharing(facts: InsightFacts): InsightView {
+  let best: { source: EventSource; visits: number } | null = null;
+  for (const source of SHARED_SOURCES) {
+    const visits = facts.visitsBySource[source] ?? 0;
+    if (visits > (best?.visits ?? 0)) best = { source, visits };
+  }
+  if (best) {
+    return {
+      rule: 4,
+      text: `${SOURCE_SENTENCES[best.source]!(best.visits)} Keep sharing it to see more of who looks.`,
+      action: { kind: "copy_link", ref: best.source === "other" ? null : best.source, label: COPY_LABELS[best.source]! },
+    };
+  }
+  const total = Object.values(facts.visitsBySource).reduce((sum, visits) => sum + (visits ?? 0), 0);
+  return {
+    rule: 4,
+    text: `Your portfolio has had ${visitsCount(total)} so far. Share your link to see more of who looks.`,
+    action: NOTHING_YET.action,
+  };
+}
 
 /** The insights for a period, at most three, in priority order; never empty. */
 export function insightsFor(facts: InsightFacts, place: InsightPlace, techPackHref: (projectId: UUID) => string): InsightView[] {
@@ -138,7 +168,9 @@ export function insightsFor(facts: InsightFacts, place: InsightPlace, techPackHr
     });
   }
 
-  return insights.length > 0 ? insights.slice(0, 3) : [NOTHING_YET];
+  if (insights.length > 0) return insights.slice(0, 3);
+  const visits = Object.values(facts.visitsBySource).some((count) => (count ?? 0) > 0);
+  return [visits ? keepSharing(facts) : NOTHING_YET];
 }
 
 /** Counts for the "This week" lines on Today. */

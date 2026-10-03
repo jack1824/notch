@@ -19,7 +19,14 @@ export interface StoredPrintExport {
 export async function storeExport(
   file: Blob,
   fileName: string,
-  meta: { projectId: string | null; preset: PresetId; sourceItemId: string; preflight: PreflightCheck[] },
+  meta: {
+    projectId: string | null;
+    preset: PresetId;
+    /** A picture's export names it; a project or tech pack PDF names its kind instead (sourceKind). */
+    sourceItemId: string | null;
+    sourceKind?: "item" | "project_pdf" | "tech_pack_pdf";
+    preflight: PreflightCheck[];
+  },
   /** Stops the upload when the student stops the export or leaves the page. */
   signal?: AbortSignal,
 ): Promise<ActionResult<StoredPrintExport>> {

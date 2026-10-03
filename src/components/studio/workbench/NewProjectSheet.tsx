@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { Field, TextInput } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
-import { cx } from "@/lib/cx";
-import { SAVE_FAILED } from "@/lib/saving";
+import { settle } from "@/lib/saving";
+import { ColorRadios } from "./ColorRadios";
+import { PROJECT_COLORS, pickProjectColor } from "./project-colors";
 
 // "New project" on the Workbench list (docs/SCREENS.md §6): a name and a color. "Create
 // project" saves it (createProject in src/app/studio/actions.ts, with its stages from the
@@ -17,21 +18,10 @@ import { SAVE_FAILED } from "@/lib/saving";
 // says "Creating project" until the project page has loaded; a refused name or a failed save
 // shows under the field and the sheet stays open. It opens from the header button, or from
 // anywhere with /studio/workbench?new=1 (Today's empty state, the command menu); closing it
-// clears ?new so a reload does not bring it back.
+// clears ?new so a reload does not bring it back. The save runs outside any transition (an
+// action awaited in one holds back navigation); only the push to the new page is one.
 
-/** The colors a project can start with; the student's own palette comes later. */
-const PROJECT_COLORS = [
-  { name: "Madder red", hex: "#8E3328" },
-  { name: "Indigo", hex: "#2E3A87" },
-  { name: "Moss", hex: "#2F3B2C" },
-  { name: "Temple ochre", hex: "#7A5C10" },
-  { name: "Denim", hex: "#3D4F6B" },
-  { name: "Laterite", hex: "#B7793F" },
-  { name: "Charcoal", hex: "#3B3F43" },
-  { name: "Kumkum", hex: "#A12A2A" },
-] as const;
-
-export function NewProjectSheet() {
+export function NewProjectSheet({ usedColors = [] }: { usedColors?: readonly string[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -40,18 +30,23 @@ export function NewProjectSheet() {
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [color, setColor] = useState<string>(PROJECT_COLORS[0].hex);
+  // A random color the student's other projects do not wear yet (pickProjectColor), picked each
+  // time the button opens the sheet, so it does not change while they type. Opened by ?new=1
+  // (rendered on the server too) it starts on the first free one, the same on both sides.
+  const [color, setColor] = useState<string>(() => pickProjectColor(usedColors, () => 0));
   // What is wrong with the name, or why the project did not save.
   const [error, setError] = useState<string | null>(null);
-  const [creating, startCreating] = useTransition();
+  const [saving, setSaving] = useState(false);
+  const [opening, startOpening] = useTransition();
+  const creating = saving || opening;
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
-  const colorLabelId = useId();
   const chosen = PROJECT_COLORS.find((option) => option.hex === color) ?? PROJECT_COLORS[0];
 
   function changeOpen(next: boolean) {
     // The sheet stays while the new project is saving and opening.
     if (!next && creating) return;
+    if (next && !open) setColor(pickProjectColor(usedColors));
     setOpen(next);
     if (!next) {
       setError(null);
@@ -70,13 +65,10 @@ export function NewProjectSheet() {
       return;
     }
     setError(null);
-    startCreating(async () => {
-      let result: Awaited<ReturnType<typeof createProject>>;
-      try {
-        result = await createProject({ title, color });
-      } catch {
-        result = { ok: false, error: SAVE_FAILED };
-      }
+    setSaving(true);
+    void (async () => {
+      const result = await settle(createProject({ title, color }));
+      setSaving(false);
       if (!result.ok) {
         setError(result.error);
         inputRef.current?.focus();
@@ -88,9 +80,9 @@ export function NewProjectSheet() {
       setOpen(true);
       if (requested) window.history.replaceState(null, "", pathname);
       toast({ title: "Project created" });
-      // Part of this transition, so "Creating project" stays until the project page shows.
-      startCreating(() => router.push(href));
-    });
+      // A transition, so "Creating project" stays until the project page shows.
+      startOpening(() => router.push(href));
+    })();
   }
 
   return (
@@ -132,46 +124,13 @@ export function NewProjectSheet() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between gap-3">
-            <span id={colorLabelId} className="text-13 text-ink-2">
-              Color
-            </span>
-            <span aria-hidden="true" className="text-13 text-ink">
-              {chosen.name}
-            </span>
-          </div>
-          {/* Native radios: one tab stop, the arrow keys move the choice. 10px apart as
-              drawn, 16px on touch screens so the 44px tap areas do not overlap. */}
-          <div role="radiogroup" aria-labelledby={colorLabelId} className="flex flex-wrap gap-2.5 pointer-coarse:gap-4">
-            {PROJECT_COLORS.map((option) => {
-              const checked = option.hex === color;
-              return (
-                <label key={option.hex} className="touch-target size-7 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="color"
-                    value={option.hex}
-                    checked={checked}
-                    onChange={() => setColor(option.hex)}
-                    aria-label={option.name}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={cx(
-                      "absolute inset-0 forced-color-adjust-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-focus",
-                      checked
-                        ? "border-2 border-ink inset-ring-2 inset-ring-paper"
-                        : "border border-line transition-colors hover:border-chalk",
-                    )}
-                    style={{ backgroundColor: option.hex }}
-                  />
-                </label>
-              );
-            })}
-          </div>
-        </div>
+        <ColorRadios
+          options={PROJECT_COLORS}
+          value={color}
+          onChange={setColor}
+          chosenName={chosen.name}
+          name="color"
+        />
 
         <Button type="submit" variant="primary" size="lg" aria-disabled={creating || undefined} className="w-full">
           {creating ? "Creating project" : "Create project"}

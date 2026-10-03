@@ -2,7 +2,9 @@
 
 import * as z from "zod";
 import type { ActionResult } from "@/app/studio/actions";
+import { getStudioSession, toolStageOf } from "@/lib/data/toolkit-common";
 import { weaveStudioHref } from "@/lib/data/weave";
+import { sampleFromWeave, type SampleDraft } from "@/lib/samples";
 import { createWeaveDraft, deleteWeaveDraft, updateWeaveDraft } from "@/lib/store/edits-toolkit";
 import { editAsStudent } from "@/lib/store/student";
 import { WEAVE_LIMITS } from "@/lib/weave";
@@ -74,4 +76,26 @@ export async function removeWeaveDraft(draftId: string): Promise<ActionResult<{ 
     const removed = deleteWeaveDraft(t, owner, id.data, ctx);
     return { href: weaveStudioHref(removed.project_id, "new") };
   });
+}
+
+/**
+ * "Log a woven sample of this draft" (the Sample Log's ?from=weave&draft=<id>): a woven sample
+ * with the saved draft's name as its title and its density in the notes, in the draft's
+ * project and the stage that offers the Sample Log. Reads only; the form saves it.
+ */
+export async function weaveSampleDraft(draftId: string): Promise<ActionResult<SampleDraft>> {
+  const id = Id.safeParse(draftId);
+  if (!id.success) return INVALID;
+  const { t, owner } = await getStudioSession();
+  const draft = t.weave_drafts.find((row) => row.id === id.data && row.owner_id === owner.id);
+  if (!draft) return { ok: false, error: "That weave draft is not in your Studio." };
+  const project = t.projects.find((row) => row.id === draft.project_id && row.owner_id === owner.id) ?? null;
+  const sample = sampleFromWeave({
+    name: draft.name,
+    epi: draft.epi,
+    ppi: draft.ppi,
+    project_id: project?.id ?? null,
+    stage: project ? (toolStageOf(t, project, "sample_log")?.key ?? null) : null,
+  });
+  return { ok: true, value: { ...sample, title: draft.name.trim() ? draft.name.trim().slice(0, 120) : null } };
 }

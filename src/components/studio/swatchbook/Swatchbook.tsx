@@ -16,9 +16,10 @@ import { createPortal } from "react-dom";
 import {
   addItemToProject,
   attachImage,
+  deleteItem,
   editItemDetails,
   moveItem,
-  tagItem,
+  setSomeday,
   uploadImage,
   type ActionResult,
   type SavedItem,
@@ -30,6 +31,7 @@ import { useToast } from "@/components/ui/Toast";
 import type { SwatchbookView } from "@/lib/data/studio";
 import { DURATION, gsap, MOTION_QUERIES, NOTCH_EASE, useGSAP } from "@/lib/gsap";
 import { Flip } from "@/lib/gsap/flip";
+import { itemLabel as storedItemLabel, uploadLabel } from "@/lib/captions";
 import { appendImageFacts, readImage, type ImageFacts } from "@/lib/image-prep";
 import { imageProblem, settle } from "@/lib/saving";
 import { filterItems, looksSimilar, type ColorCluster } from "@/lib/swatchbook";
@@ -37,6 +39,8 @@ import {
   clusterForHex,
   DEFAULT_ZOOM,
   detailTitle,
+  isSomeday,
+  itemLabel,
   keepChosenColors,
   matchesQuery,
   NUDGE,
@@ -56,6 +60,7 @@ import { SOMEDAY, SwatchDetail } from "./SwatchDetail";
 import { SwatchFilters } from "./SwatchFilters";
 import { SwatchGrid } from "./SwatchGrid";
 import { DragPreview } from "./DragPreview";
+import { useCutouts } from "./useCutouts";
 import { usePaletteFill } from "./usePaletteFill";
 import { LG, useHydrated, useMediaQuery, XL } from "./useMediaQuery";
 
@@ -68,9 +73,16 @@ import { LG, useHydrated, useMediaQuery, XL } from "./useMediaQuery";
 //   arrow-key nudge. The card moves at once; the place is kept here (it matches the saved
 //   one) and dropped again if the save fails. The palette card is not an item: its place
 //   lives only in this state.
-// - "Add to project" in the details: addItemToProject, or the "Someday" tag (tagItem) until
-//   Someday has a page; the toast follows the answer. A card dropped on a sidebar project is
-//   saved by StudioDnd.
+// - "Add to project" in the details: addItemToProject, or Someday (setSomeday, the "Someday"
+//   tag the Someday page lists); "Take out of Someday" undoes it. The tag shows at once and
+//   stays over the props until the refreshed data carries it. A card dropped on a sidebar
+//   project is saved by StudioDnd.
+// - "Delete from Swatchbook" in the details (or Delete / Backspace on the selected card)
+//   asks first (DeleteItemConfirm, from itemDeletionPreview); once confirmed the card goes
+//   at once, the selection moves to the next card, and deleteItem removes it with its links
+//   and what cannot exist without it. A failed delete brings the card back.
+// - "Remove background" in the details: useCutouts (a worker in this browser, then
+//   saveCutout); "Restore background" undoes it.
 // - An image dropped on the page: its size and colors are read in the browser (readImage,
 //   three files at a time), then uploadImage saves it with them, one per file. Its card shows
 //   from an object URL as soon as it is read; when the upload answers it takes the saved id
@@ -238,6 +250,9 @@ async function droppedImage(file: File, index: number, at: Place): Promise<Dropp
   // A file uploadImage would refuse is not read: its card goes with the refusal.
   const facts = imageProblem(file) ? null : await readImage(file);
   const palette = facts?.palette ?? [];
+  const created = new Date().toISOString();
+  // Named as the saved item will be: the file name when it names the picture, else "Picture, Oct 3".
+  const fileLabel = uploadLabel(file.name);
   return {
     file,
     facts,
@@ -248,8 +263,9 @@ async function droppedImage(file: File, index: number, at: Place): Promise<Dropp
       note: null,
       altText: null,
       source: "upload",
-      caption: "Upload",
-      savedFrom: "Uploaded",
+      caption: fileLabel ?? "Uploaded",
+      label: storedItemLabel({ title: null, source: "upload", source_label: fileLabel, created_at: created }),
+      savedFrom: fileLabel ? `Uploaded, ${fileLabel}` : "Uploaded",
       sourceHref: null,
       site: null,
       color: palette[0]?.hex ?? null,
@@ -263,7 +279,7 @@ async function droppedImage(file: File, index: number, at: Place): Promise<Dropp
       // A slight tilt on first placement, between -2.5 and 2 degrees.
       rotation: Math.round((Math.random() * 4.5 - 2.5) * 10) / 10,
       projectIds: [],
-      created_at: new Date().toISOString(),
+      created_at: created,
       imageSrc: URL.createObjectURL(file),
       saving: true,
     },
@@ -318,6 +334,10 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const [patches, setPatches] = useState<Record<string, Partial<BookItem>>>({});
   // Cards dropped while filters were on: they stay in view until the filters next change.
   const [pinned, setPinned] = useState<ReadonlySet<string>>(NO_IDS);
+  // Items being deleted (or deleted): hidden at once, back if the delete fails.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(NO_IDS);
+  // The card whose delete confirm is showing.
+  const [askingDeleteId, setAskingDeleteId] = useState<string | null>(null);
 
   // Once the data has a saved picture, its own copy takes over from the dropped one, whichever
   // arrives first: the refreshed data or the upload's answer with the saved id.
@@ -357,13 +377,16 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
 
   const items = useMemo(
     () =>
-      [...uploads, ...baseItems].map((item): BookItem => {
-        const position = moved[item.id];
-        const patch = patches[item.id];
-        return position || patch ? { ...item, ...patch, ...position } : item;
-      }),
-    [uploads, baseItems, moved, patches],
+      [...uploads, ...baseItems]
+        .filter((item) => !removed.has(item.id))
+        .map((item): BookItem => {
+          const position = moved[item.id];
+          const patch = patches[item.id];
+          return position || patch ? { ...item, ...patch, ...position } : item;
+        }),
+    [uploads, baseItems, moved, patches, removed],
   );
+  const cutouts = useCutouts(items, { nameOf: itemLabel });
 
   // --- View, zoom, filters, selection ------------------------------------------------------
   const [chosenView, setChosenView] = useState<SwatchView | null>(initial.view ?? null);
@@ -568,6 +591,19 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const [nudged, setNudged] = useState({ text: "", count: 0 });
 
   function onCardKeyDown(event: KeyboardEvent<HTMLElement>, item: BookItem) {
+    if ((event.key === "Delete" || event.key === "Backspace") && !event.altKey && !event.metaKey && !event.ctrlKey) {
+      // The same confirm as the button in the details, opened on this card.
+      event.preventDefault();
+      if (item.saving) return;
+      forgetParams("item");
+      if (selectedId !== item.id) {
+        flipIfColumnToggles(item.id);
+        setSelectedId(item.id);
+      }
+      if (!isXl) setSheetOpen(true);
+      setAskingDeleteId(item.id);
+      return;
+    }
     if (event.key === "Escape") {
       if (selectedId === item.id) {
         event.preventDefault();
@@ -748,9 +784,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
       return;
     }
     if (target === SOMEDAY) {
-      // Someday has no page yet: it is a tag.
-      const result = await settle(tagItem(item.id, SOMEDAY_TAG));
-      toast({ title: result.ok ? (result.value.added ? "Added to Someday" : "Already in Someday") : result.error });
+      await changeSomeday(item, true);
       return;
     }
     const project = data.projects.find((candidate) => candidate.id === target);
@@ -764,6 +798,64 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
       title: result.value.added ? `Added to ${project.title}` : `Already in ${project.title}`,
       action: { label: "Open project", href: project.href },
     });
+  }
+
+  /** Puts an item in Someday (the tag the Someday page lists) or takes it out. */
+  async function changeSomeday(item: BookItem, someday: boolean) {
+    if (item.saving) {
+      toast({ title: "This image is still saving. Try again in a moment." });
+      return;
+    }
+    if (isSomeday(item) === someday) {
+      toast({ title: someday ? "Already in Someday" : "Not in Someday" });
+      return;
+    }
+    const before = item.tags;
+    patchItem(item.id, { tags: someday ? [...before, SOMEDAY_TAG] : before.filter((tag) => tag !== SOMEDAY_TAG) });
+    const result = await settle(setSomeday(item.id, someday));
+    if (!result.ok) {
+      patchItem(item.id, { tags: before });
+      toast({ title: result.error });
+      return;
+    }
+    toast(
+      someday
+        ? { title: "Added to Someday", action: { label: "Open Someday", href: "/studio/someday" } }
+        : { title: "Taken out of Someday" },
+    );
+  }
+
+  /** After the confirm: the card goes at once, then the store deletes it; a failure brings it back. */
+  async function removeItem(item: BookItem) {
+    if (item.saving) return;
+    setAskingDeleteId(null);
+    // The selection moves to the next card in view, or the details close.
+    const visible = matched.filter((candidate) => candidate.id !== item.id);
+    const at = matched.findIndex((candidate) => candidate.id === item.id);
+    const next = visible[Math.min(Math.max(at, 0), visible.length - 1)] ?? null;
+    setRemoved((current) => new Set([...current, item.id]));
+    forgetParams("item");
+    if (selectedId === item.id) {
+      if (next && isXl) {
+        setSelectedId(next.id);
+      } else {
+        flipIfColumnToggles(null);
+        setSelectedId(null);
+        setSheetOpen(false);
+      }
+    }
+    if (next) requestAnimationFrame(() => nodes.current.get(next.id)?.focus({ preventScroll: true }));
+    const result = await settle(deleteItem(item.id));
+    if (!result.ok) {
+      setRemoved((current) => {
+        const kept = new Set(current);
+        kept.delete(item.id);
+        return kept;
+      });
+      toast({ title: result.error });
+      return;
+    }
+    toast({ title: "Deleted from your Swatchbook" });
   }
 
   function showSimilar(id: string) {
@@ -845,6 +937,12 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
    * save has been sent, it does neither (the form waits for the answer).
    */
   function onSheetEscape(event: globalThis.KeyboardEvent) {
+    if (askingDeleteId && askingDeleteId === selectedId) {
+      // Escape is "Keep it" while the delete confirm shows.
+      event.preventDefault();
+      setAskingDeleteId(null);
+      return;
+    }
     if (!editingId) return;
     event.preventDefault();
     if (!savingDetails.current.has(editingId)) setEditingId(null);
@@ -1005,6 +1103,14 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
     onSaveDetails: saveDetails,
     onAttach: attachPicture,
     readingColors: selected !== null && readingColors.has(selected.id),
+    cutouts,
+    onSomeday: (item: BookItem, someday: boolean) => void changeSomeday(item, someday),
+    askingDelete: selected !== null && askingDeleteId === selected.id,
+    onAskingDeleteChange: (asking: boolean) => {
+      const id = selected?.id ?? null;
+      setAskingDeleteId((current) => (asking ? id : current === id ? null : current));
+    },
+    onDelete: (item: BookItem) => void removeItem(item),
   };
 
   // From xl, a way past the rest of the table to the details: right after the selected card

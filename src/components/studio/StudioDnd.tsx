@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { addItemToProject } from "@/app/studio/actions";
 import { useToast } from "@/components/ui/Toast";
 import { workbenchHref } from "@/lib/studio-nav";
-import type { UUID } from "@/lib/types";
+import type { ItemKind, StageKey, UUID } from "@/lib/types";
 import { settle } from "@/lib/saving";
 
 // Drag and drop across the Studio (docs/SCREENS.md §5): a Swatchbook card can be dropped on
@@ -33,6 +33,10 @@ import { settle } from "@/lib/saving";
 //   page's job, with useDndMonitor({ onDragEnd }), and only when isTableDrop(): a card let go
 //   anywhere else (the sidebar between its rows, the detail panel) goes back where it was.
 //
+// - A Workbench drop target (a stage, or the project's references, for the cards of its
+//   docked Swatchbook tray): useDroppable({ id, data: stageDropData(...) }). This context
+//   only reads such drops out; the Workbench saves them, with useDndMonitor({ onDragEnd }).
+//
 // Pointer only. On a keyboard the same jobs are done without dragging: "Add to project" in
 // the Swatchbook's detail panel, and arrow keys to nudge the selected card on the table.
 
@@ -43,6 +47,8 @@ export interface ItemDragData {
   label: string;
   /** Projects the item is already in. */
   projectIds: readonly UUID[];
+  /** What it is, where a target takes only pictures (a Workbench stage). */
+  itemKind?: ItemKind;
 }
 
 export interface ProjectDropData {
@@ -55,11 +61,24 @@ export interface TableDropData {
   kind: "table";
 }
 
+/** A Workbench stage of a project (stage), or its references (stage null). */
+export interface StageDropData {
+  kind: "stage";
+  projectId: UUID;
+  stage: StageKey | null;
+  /** Read out and shown: the stage's name, or "references". */
+  label: string;
+  /** The items already there. */
+  itemIds: readonly UUID[];
+  /** A stage takes pictures only; the references take notes and links too. */
+  imagesOnly: boolean;
+}
+
 /** The droppable id of the cutting table's visible area. */
 export const TABLE_DROP_ID = "swatchbook-table";
 
-export function itemDragData(itemId: UUID, label: string, projectIds: readonly UUID[] = []): ItemDragData {
-  return { kind: "item", itemId, label, projectIds };
+export function itemDragData(itemId: UUID, label: string, projectIds: readonly UUID[] = [], itemKind?: ItemKind): ItemDragData {
+  return itemKind ? { kind: "item", itemId, label, projectIds, itemKind } : { kind: "item", itemId, label, projectIds };
 }
 
 export function projectDropData(projectId: UUID, title: string): ProjectDropData {
@@ -70,7 +89,28 @@ export function tableDropData(): TableDropData {
   return { kind: "table" };
 }
 
-function asItem(data: unknown): ItemDragData | null {
+export function stageDropData(
+  projectId: UUID,
+  stage: StageKey | null,
+  label: string,
+  itemIds: readonly UUID[],
+  imagesOnly: boolean,
+): StageDropData {
+  return { kind: "stage", projectId, stage, label, itemIds, imagesOnly };
+}
+
+export function asStageDrop(data: unknown): StageDropData | null {
+  return (data as StageDropData | undefined)?.kind === "stage" ? (data as StageDropData) : null;
+}
+
+/** What dropping the item on a Workbench target does: adds it, or nothing (already there, or not a picture). */
+export function stageDropOutcome(item: ItemDragData | null, target: StageDropData): "add" | "already" | "pictures-only" {
+  if (item && target.itemIds.includes(item.itemId)) return "already";
+  if (target.imagesOnly && item?.itemKind !== undefined && item.itemKind !== "image") return "pictures-only";
+  return "add";
+}
+
+export function asItem(data: unknown): ItemDragData | null {
   return (data as ItemDragData | undefined)?.kind === "item" ? (data as ItemDragData) : null;
 }
 
@@ -97,13 +137,22 @@ const announcements: Announcements = {
   onDragStart: ({ active }) => `Picked up ${asItem(active.data.current)?.label ?? "the card"}.`,
   onDragOver: ({ active, over }) => {
     const project = asProject(over?.data.current);
+    const target = asStageDrop(over?.data.current);
     const label = asItem(active.data.current)?.label ?? "The card";
+    if (target) return `${label} is over ${target.label}.`;
     return project ? `${label} is over ${project.title}.` : undefined;
   },
   onDragEnd: ({ active, over }) => {
     const item = asItem(active.data.current);
     const project = asProject(over?.data.current);
     const label = item?.label ?? "The card";
+    const target = asStageDrop(over?.data.current);
+    if (target) {
+      const outcome = stageDropOutcome(item, target);
+      if (outcome === "already") return `${label} is already in ${target.label}.`;
+      if (outcome === "pictures-only") return `Only pictures go in a stage. ${label} put back.`;
+      return `${label} added to ${target.label}.`;
+    }
     if (project) {
       return alreadyIn(item, project)
         ? `${label} is already in ${project.title}.`

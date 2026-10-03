@@ -10,6 +10,7 @@ import { GarmentSection } from "./_sections/GarmentSection";
 import { MeasureSection } from "./_sections/MeasureSection";
 import { MotionAdSection } from "./_sections/MotionAdSection";
 import { PanelsSection } from "./_sections/PanelsSection";
+import { RoundThreeSection } from "./_sections/RoundThreeSection";
 import { ShareSection } from "./_sections/ShareSection";
 import { StudioControlsSection } from "./_sections/StudioControlsSection";
 import { SwatchSection } from "./_sections/SwatchSection";
@@ -35,6 +36,7 @@ const SECTIONS = [
   { id: "capture", label: "Palette tags, save to and item details", Section: CaptureSection },
   { id: "share", label: "Share page", Section: ShareSection },
   { id: "motion-ad", label: "Motion ad and PDF export", Section: MotionAdSection },
+  { id: "round-3", label: "Portfolio pages, background removal and stages", Section: RoundThreeSection },
 ] as const;
 
 export default function ComponentsPage() {

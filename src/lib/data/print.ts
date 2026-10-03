@@ -71,6 +71,8 @@ export interface PrintStudioView {
   studentName: string;
   /** What a board prints beside the picture. */
   board: { title: string; label: string; palette: PaletteColor[]; caption: string };
+  /** The project's whole documents Print Studio can print: its PDF always, its tech pack's once it has one. */
+  documents?: { techPack: boolean };
 }
 
 export interface PrintStudioQuery {
@@ -163,6 +165,7 @@ export function printStudioView(t: Tables, owner: Profile, query: PrintStudioQue
       palette: (project?.palette ?? []).slice(0, 4),
       caption: [owner.full_name, title].filter(Boolean).join("  |  "),
     },
+    documents: { techPack: project ? t.tech_packs.some((pack) => pack.project_id === project.id) : false },
   };
 }
 

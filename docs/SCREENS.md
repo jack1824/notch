@@ -45,6 +45,10 @@ placeholders or come from real data; never invent facts.
   - Mood board chapter shows the named palette as square chips with mono names.
   - Tech pack chapter shows a flat + an excerpt table (mono values), with "View in 3D" and "View in your room (AR)" buttons hidden until the 3D viewer exists.
   - "More work" row of other projects.
+  - **Template (round 3, M7):** the project page wears the portfolio generator template saved with the project. Editorial is the approved page above, in the student's light or dark theme. Any other template re-themes the page through scoped CSS variables (`src/components/portfolio/template-look.ts`): its page and text colors (greys, lines and indigo derived to keep 4.5:1), its heading face, weight and size scale (Bodoni Moda and Space Grotesk load without preload, only on those pages), the pictures on the left of the text from 1024px (Zine, Craft) or a line-up of tall 2:3 tiles under the text (Runway), and the browser bar color. Monochrome is a dark page. The portfolio home always stays Editorial. The generator says "Your published page uses this template." under the picker of a published project.
+  - **Download PDF** on a project page makes the project's real PDF in its template in the visitor's browser (react-pdf, from `/[username]/[project]/pdf`: published only, no picture credits); "Save PDF" on phones. The portfolio home keeps the print dialog.
+  - **Craft studies:** a study the student added to the page (`craft_docs.added_to_portfolio`) that passes its checks is a chapter after the research chapter, numbered under it (02.1): title, region and visit date, consenting artisans by their credit only, the steps with their photos, tools, motifs and design interventions.
+  - **Preview:** `/[username]/[project]/preview` shows the owner exactly this page, published or not, with the Studio's own files and a slim night banner ("Preview of your portfolio page. It is not published yet." or "Preview of your published page.", "Back to the Workbench", "View the live page"). Anyone else gets a 404; never indexed.
 - **Mobile:** exactly as `MobilePortfolio.dc.html`: name, hero, chapter chips in a horizontal scroll, sticky bottom bar with "Save PDF" and "Get in touch".
 - **Data:** published projects only. Works signed out. Records a `view` event (see DATA_MODEL).
 - **Empty state:** a student with no published projects sees "Publish a project from your Workbench to fill this page" with "Open Workbench"; visitors see the header and "No work published yet." There is no Download PDF until something is published, and the portfolio home records no visits until then.
@@ -55,7 +59,7 @@ placeholders or come from real data; never invent facts.
 - **Route:** `app/studio/layout.tsx` · **Mockup:** `StudioNav.dc.html` (v2, from B0; M3 was built on `StudioNav-v1.dc.html`)
 - **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio". From B0 the sidebar follows the v2 mockup (`StudioNav.dc.html`, which replaced the first one): the discipline and year under the logo ("Textile Design, final year"); Studio items Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities; a branch group ("Textile tools": Repeat Maker, Colorway Studio, Weave Draft Studio; or "Fashion design tools": Range Planner, Fit Log); and "Shared tools", the same for every branch (round 3, the user's call of 2026-10-03, which overrides StudioNav.dc.html's lists): Portfolio generator, 3D motion ads, Tech pack builder, Fabric and trims (per project, opening the active project from the project switcher), Sample Log, Craft studies, Print Studio. A branch without tools of its own yet shows the shared ones as one "Tools" group. The phone "More" sheet and the command menu list the same groups. Items are 38px with 4px gaps. Tools not built yet open their coming-soon page. Material library, Collaborators and the reel generator leave the sidebar and stay reachable from the command bar.
 - **Active item:** ink fill, paper text, 600, inset 3px left bar in `--accent`.
-- **Not-yet-built items** (Someday, Calendar, Opportunities, Material library, Collaborators, Reel generator) open a simple "coming soon" panel explaining what it will do.
+- **Not-yet-built items** (Opportunities, Material library, Collaborators, Reel generator) open a simple "coming soon" panel explaining what it will do, with a pointer to what works in its place. Someday and Calendar are built (round 3, §5a and §7a).
 - **Command bar:** `Ctrl K` / `Cmd K` opens a `cmdk` dialog. v1 commands: go to any Studio page, "New project", "Search Swatchbook", open any project by name.
 - **Capture button:** floating bottom-right on every Studio page. Opens a sheet: take photo, upload image, paste link, add note. Saves to the Swatchbook. Not on the tool pages (`/studio/tools/*`, decided at M3): their right panels end with the tool's own action ("Render video"), which it would cover, and the command bar offers "Capture a reference" there.
 - **Mobile:** sidebar becomes a bottom tab bar (Today, Swatchbook, Workbench, Front Row, More). Capture button sits above the tab bar. A 56px top bar holds the logo, a search button for the command bar and the avatar.
@@ -70,7 +74,7 @@ placeholders or come from real data; never invent facts.
 - **Palette strip:** color dots of the active project; clicking one opens the Swatchbook filtered by that color.
 - **Front Row** dark panel: one insight sentence (serif) with one action button, plus up to two "this week" lines. Insight rules are in DATA_MODEL (insights).
 - **Just saved to your Swatchbook:** last 6 items with source caption ("From camera", "From Instagram").
-- **Someday** and **Opportunities** mini-lists: mock content until those features exist.
+- **Someday** mini-list: the two newest Someday saves, with "Open Someday". **Opportunities**: no data source yet, so it says "Nothing here yet" and points to Front Row (round 3).
 - **Coming up:** personal deadlines from projects' due dates plus manual entries; mono dates in indigo; placeholder industry dates show `[date]`. A due date on the same day as an entry is left out (the entry names it: Monsoon is due on its jury day).
 - **Empty state (new user):** replace the panels with a 3-step start: "Save your first reference", "Create a project", "Publish it". Each is a button.
 
@@ -88,6 +92,12 @@ placeholders or come from real data; never invent facts.
 - **Links:** the capture sheet's "Paste a link" saves the page's picture when the server can get it (Pinterest pins, public Instagram posts, most pages), with the source kept privately; otherwise the link is saved with "Add the picture".
 - **Privacy:** every item is private. No sharing UI.
 - **Empty state:** dotted canvas with "Save your first reference. Drop images here, or share from Instagram on your phone."
+- **Round 3 (built):** "Someday" in "Add to project" (and the capture sheet's "Save to") tags a save for later. "Delete from Swatchbook" at the foot of the details asks first, listing only what applies: the projects and stages it leaves, a cover that moves, the repeats and colorways deleted with it; focus goes to "Keep it", Escape keeps it. "Background" in the details of a stored photo removes its background in this browser (a worker, src/lib/cutout; a first-time download note, a progress tape, Stop, a failure that says why with "Try again" only when it can help), then "Without background / Original" and "Restore background"; the portfolio's surfaces show the cut-out.
+
+### 5a. Someday (round 3, built)
+
+- **Route:** `/studio/someday`. No mockup: the Swatchbook's grid.
+- The saves tagged Someday, newest first, as a masonry. Each card opens the save in the Swatchbook (where it can join a project) and can be taken out of Someday (it goes at once and comes back if the save fails). Empty: how a save gets here, and a link to the Swatchbook. `?empty=1` shows it.
 
 ## 6. Workbench
 
@@ -102,6 +112,7 @@ placeholders or come from real data; never invent facts.
 - **Mark stage done:** a button in the stage panel; completion drives the Tape.
 - **Publish:** validates that Brief and Final looks have content; creates or updates the public project page; shows a toast "Published" with "View page". Unpublish is available from the same menu.
 - **New project:** a name and a color; creating it copies the student's discipline template into its stages (all empty, the Brief current) and opens it on the Workbench. Saved to the local store from L0 (docs/DATA_MODEL.md, "The local store").
+- **Editing (round 3, M6 and N1; built):** under the title, the project's one line and a mono "Due Oct 14  |  6 looks planned" button that opens Project details. The "..." beside the publish actions ("Project options"): Project details (name, one line, color from the project's palette then the eight project colors or any hex, due date, looks planned), Edit stages, Unpublish while published, Mark as finished / Move back to in progress (a "Finished" tag beside the breadcrumb), Delete project (a confirm listing what goes with it, from the footprint, with "Mark as finished instead" and "Keep project"). "Preview portfolio page" always opens the owner-only preview. Each stage's "..." (beside its status and the Assistant): rename in place, move earlier or later, skip or bring back (never the brief or the final stage), add a stage after it, delete a stage the student added (its pictures move to the references), Edit all stages. "Edit stages" (a sheet, also at ?edit=stages) renames, moves, skips, removes and adds stages; each change saves as it is made. Every stage has its text and chapter title ("Write about this stage"; the Brief keeps its paper sheet), with text the Assistant added marked "Added from the Assistant" while unchanged; the "Still needed" list takes new items and loses one with its X. Pictures: "Add from Swatchbook" (a picker sheet: search, "Not in this project", add to the stage or to the references), "Upload images", and a "..." on each tile (Use as cover on the final stage, move, open in Swatchbook, remove). The mood stage shows the palette block (use the pictures' colors as the project palette, update it, remove colors). The references strip's tiles open a small menu (open, add to the stage on screen, remove). From xl with a fine pointer, "Add from Swatchbook" docks "Your Swatchbook" as a tray in the right column (in place of the side panels; the Assistant drawer and the tray close each other): the same search, filter and select-and-add, and its tiles drag onto the stage panel ("Drop to add to {stage}", "Already in {stage}", "Pictures only"), onto the references strip ("Drop from Swatchbook to add" beside "Open Swatchbook"; "Drop to add to references" while over it) or onto a project in the sidebar. Below xl or on touch it is the picker sheet. Right column: Materials from Fabric and trims, "Made from this project" from generated assets; Collaborators is left out until there is a collaborators record.
 
 ## 7. Front Row
 
@@ -109,11 +120,18 @@ placeholders or come from real data; never invent facts.
 - Period segmented control: 7 days, 30 days, Season.
 - **Insights row first** (3 cards, the first in DarkPanel), each a plain sentence plus one action.
 - **Portfolio views** line chart (all views in indigo, recruiter and brand views in tape yellow) with event markers ("Graduate show"). Build with plain SVG; no chart library needed.
-- **Who looked:** role, organisation type, city, what they did; Badge "Recruiter" or "Brand". Only for viewers who are logged-in brand users; everyone else counts anonymously. (In this build: mock data.)
+- **Who looked:** role, organisation type, city, what they did; Badge "Recruiter" or "Brand". Only for viewers who are logged-in brand users; everyone else counts anonymously. (Round 3: real events, one row per kind of viewer; brand rows arrive with brand accounts.)
 - **Projects:** horizontal bars per project, bar in project color.
-- **Where visitors came from:** stacked bar + legend: Instagram bio link, QR cards, LinkedIn, Notch search, Direct. Use the `ref` query param and referrer.
-- **Reels and 3D ads:** generated assets with simple counts (mock until tracked).
+- **Where visitors came from:** stacked bar + legend: Instagram bio link, QR cards, LinkedIn, Notch search, Other sites, Direct. Use the `ref` query param and referrer.
+- **Share links and QR card (round 3):** copy the portfolio link tagged for Instagram, LinkedIn or a QR card; the QR card draws the `?ref=qr` link and saves it as PNG or SVG for printing.
+- **Reels and 3D ads:** what the student made with the tools, newest first, each opening its project; saves and plays are not counted (Instagram does not share them).
+- **Recorded (round 3):** visits, project views with time per chapter, PDF downloads and contact clicks, from the public pages (VisitBeacon, /api/events); the owner's own visits are left out (the owner mark).
 - **Empty state:** "Your first views will show up here after you publish and share your link", with a copy-link button.
+
+### 7a. Calendar (round 3, built)
+
+- **Route:** `/studio/calendar`. No mockup: Today's Coming up panel and Front Row's layout.
+- Every date the student keeps, from today on, by month: their calendar entries ("Add a date", "Edit date") and projects' due dates (opening the project on the Workbench, where the date is set); industry dates still waiting for a day; past dates folded away. Today's Coming up shows the next five and links here.
 
 ## 8. Portfolio generator
 
@@ -123,7 +141,7 @@ placeholders or come from real data; never invent facts.
 - **Center:** dotted canvas with a live preview page of the chosen template.
 - **Right (300):** template picker, 8 templates in a 2-column grid: Editorial, Atelier, Monochrome, Zine, Runway, Archive, Swiss, Craft. Selected has a 2px indigo border. One-line description under the grid. Template definitions (background, text color, headline font, layout direction) are in the mockup's script block; move them to `src/lib/templates.ts`.
 - **Export PDF:** `@react-pdf/renderer`, one page per chapter, A4 landscape.
-- **Background removal:** `@imgly/background-removal` runs in a Web Worker on selected images; show progress per image.
+- **Background removal:** `@imgly/background-removal` runs in a Web Worker on selected images; show progress per image. Built in round 3 (docs/plans/round3/m7.md, B3): the stored photos in the files pane are toggles (indigo ring and check when selected, a scissors disc on a cut-out); "Remove backgrounds", "Restore backgrounds", "Clear selection", and "Stop" while it runs; queued tiles fade, the working one has a tape bar; the status line counts the selection, the run ("Removing backgrounds, 1 of 3 done.") and the result ("Backgrounds removed on 2 of 3 photos."). The same removal is in the Swatchbook details (§5).
 - The chosen template is saved per project and used by the public project page.
 - **No project in progress:** the generator opens the student's projects in progress; with none, the tool's page says so and offers "Create a project".
 
@@ -163,6 +181,8 @@ placeholders or come from real data; never invent facts.
 - Supabase auth: email magic link and Google. Serif headline "Welcome to your Studio", one field, one primary button.
 - After first login: ask for name, username (becomes `/[username]`), discipline, year, city. Then land on the Today empty state.
 - **Discipline step** (B0) · **Mockup:** `Onboarding.dc.html` (v2, 390 wide): step 2 of 4, "What do you study?", Fashion Design and Textile Design as two large choices with a line each and a preview of "Your tools", the other branches listed as "Coming soon" (not selectable yet), and "Continue". It sets the stage template for new projects and the sidebar tools. Changeable later in settings.
+- **Onboarding until M4** (round 3, N1): every "Start your portfolio" on the landing page opens `/onboarding` in one click. Someone new (no student signed in on this server) gets two steps, "What is your name?" then the discipline step ("Step 1 of 2", "Step 2 of 2"); Continue creates an empty student with that name and branch, signs them in (the persona cookie) and opens their empty Studio. A signed-in student gets the discipline step alone (their branch chosen, "Signed in as {name}. Start as someone new"), and Continue saves the branch to their profile (the same edit as Settings). `/onboarding?new=1` starts as someone new.
+- **Settings** (round 3, N1; no mockup) · **Route:** `/studio/settings`, from the sidebar footer's gear icon, the phone "More" sheet and the command menu ("Settings"; "Edit stages" opens the active project's stage editor). One column of panels, at most 880px: "Your profile" (name, bio, year, city, open to internships from, email, Instagram, LinkedIn; one "Save profile", only changed fields are sent), "Your branch" (onboarding's radio cards, the stages and tools the chosen branch gives, "Save branch"), "Your portfolio page" (Light / Dark, saves on change) and "Project stages" (each project's stage summary with "Edit stages", which opens `?edit=stages` on the Workbench). Every save shows on the public portfolio.
 
 ---
 

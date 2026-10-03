@@ -21,7 +21,7 @@ export default async function WorkbenchPage({ searchParams }: PageProps<"/studio
       {/* Wraps where the title and the button do not fit side by side (320px, or 400% zoom). */}
       <header className="flex flex-wrap items-center gap-4">
         <h1 className="flex-1 font-serif text-34 leading-none md:text-44">Workbench</h1>
-        <NewProjectSheet />
+        <NewProjectSheet usedColors={[...list.active, ...list.finished].map((project) => project.color)} />
       </header>
 
       <section aria-labelledby="workbench-in-progress" className="flex flex-col gap-3">

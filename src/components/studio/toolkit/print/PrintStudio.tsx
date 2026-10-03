@@ -39,6 +39,7 @@ import { PartnerPanel } from "./PartnerPanel";
 import { PicturePicker } from "./PicturePicker";
 import { PresetList } from "./PresetList";
 import { PrintFileBlock } from "./PrintFileBlock";
+import { ProjectDocuments } from "./ProjectDocuments";
 import { ProblemNote } from "./ProblemNote";
 import { MAX_SWATCHES, sheetLayout, sheetPreflightInput, type SheetInput } from "./paper-layout";
 import { downloadBlob, fileSizeLabel, makeRaster } from "./raster-client";
@@ -69,6 +70,9 @@ import { useInkCount, usePrintSource } from "./usePrintSource";
 // per file); for paper, the four paper checks on the sheet exactly as the PDF lays it out
 // (./paper-layout.ts). Errors block the export; warnings do not. A check the engine can fix
 // in one click (a tile width that fits the fabric, 300 DPI, 3 mm bleed) offers its button.
+//
+// "Whole documents" (./ProjectDocuments.tsx) prints the project's PDF and its tech pack's
+// PDF the same way, recorded with the project as their source.
 //
 // "Download" makes the file in the browser (a real-size PNG or TIFF band by band, or a PDF),
 // saves it as a print export (./export-client.ts) and downloads it. "Send to a print partner"
@@ -448,7 +452,11 @@ export function PrintStudio({ view, className }: PrintStudioProps) {
       <PaperSettingsForm settings={paper} onChange={setPaper} layout={layout} disabled={making !== null} />
     ) : null;
   const wholeProject =
-    preset === "a4_portfolio" || preset === "tech_pack" ? (
+    (preset === "a4_portfolio" || preset === "tech_pack") && view.project ? (
+      <p className="text-13 text-ink-2">
+        This prints one picture or page. The whole {preset === "tech_pack" ? "tech pack" : "project"} is under Whole documents.
+      </p>
+    ) : preset === "a4_portfolio" || preset === "tech_pack" ? (
       <p className="text-13 text-ink-2">
         This prints one picture or page. For the whole {preset === "tech_pack" ? "tech pack" : "project"}, export its PDF from the{" "}
         {preset === "tech_pack" && view.project ? (
@@ -568,6 +576,17 @@ export function PrintStudio({ view, className }: PrintStudioProps) {
             {view.project ? <ProjectSwitcher projects={view.projects} value={view.project} basePath={PRINT_STUDIO_HREF} /> : null}
             <PresetList value={preset} onChange={choosePreset} disabled={making !== null} />
             {fileBlock}
+            {view.project ? (
+              <ProjectDocuments
+                key={view.project.id}
+                projectId={view.project.id}
+                hasTechPack={view.documents?.techPack ?? false}
+                studentName={view.studentName}
+                partner={view.partners.paper.find((candidate) => candidate.id === partnerIds.paper) ?? view.partners.paper[0] ?? null}
+                disabled={making !== null}
+                className="border-t border-line pt-4"
+              />
+            ) : null}
             {chosen ? (
               <div className="hidden flex-col gap-3 xl:flex">
                 <span className="text-14 font-semibold">Print settings</span>

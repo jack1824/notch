@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { normalizeText } from "../sources/quotes";
 import type { CapabilityDef } from "../types";
-import { blocks, instructionsFor, line, noteSchema, plural, projectPayload, uniqueBy } from "./shared";
+import { blocks, instructionsFor, line, noteSchema, pictureParts, plural, projectPayload, uniqueBy, withPictures } from "./shared";
 import { redact, withheldNamesSchema } from "./withhold";
 
 // technical_checker (docs/BRANCH_AI_PLAN.md §7.2, N4 for Fashion Design tech packs, N5 for
@@ -9,8 +9,9 @@ import { redact, withheldNamesSchema } from "./withhold";
 // the tech pack's missing fields and grading); the Assistant explains each rule result in
 // plain words and catches what rules miss (notes that contradict the flats, mixed units).
 // Code keeps every rule result at the severity the rule gave it: the model can explain a
-// result, never drop or downgrade it. Text mode for now: flats and tiles are not sent as
-// pictures until a vision route is configured.
+// result, never drop or downgrade it. With pictures in the context (the route reads the
+// student's own flats or the repeat's tile when a vision model is configured) it reads them
+// too, on Gemini, to catch notes that contradict the drawing; without them it is text mode.
 
 export const CHECK_SUBJECTS = {
   tech_pack: "Tech pack",
@@ -49,9 +50,14 @@ export const technicalCheckerInput = z.object({
   notes: z.array(noteSchema).max(20).default([]),
   /** What the piece is for, when it changes the advice: "stole", "upholstery". */
   use: z.string().trim().max(120).nullable().default(null),
+  /** Item ids of the pictures that may be read with it: the flats, or the repeat's tile. */
+  picture_item_ids: z.array(z.string().max(100)).max(4).default([]),
   /** Names the student may not publish (withhold.ts). */
   withheld_names: withheldNamesSchema,
 });
+
+/** The most pictures read in one check (front and back flats, or a tile). */
+export const MAX_CHECK_PICTURES = 4;
 
 export type TechnicalCheckerInput = z.infer<typeof technicalCheckerInput>;
 
@@ -101,6 +107,7 @@ Help the student understand the technical check of their tech pack, repeat file 
 - Never change a rule result's severity and never leave one out: code keeps them as the rules gave them.
 - Never redesign the piece. Fixes are checks and corrections, not new design decisions.
 - issues is always []: code merges the results.
+- When material.pictures_attached lists item ids, the pictures after the material are those (the tech pack's front and back flats, or the repeat's tile), in that order. Use them to catch what the data contradicts, such as a seam or closure in the notes that the flat does not show; never redesign from them, and never describe a picture that was not attached.
 `;
 
 type Rule = TechnicalCheckerInput["rules"][number];
@@ -111,15 +118,16 @@ function openRules(input: TechnicalCheckerInput): Rule[] {
 
 export const technicalChecker: CapabilityDef<TechnicalCheckerInput, TechnicalCheckerOutput> = {
   id: "technical_checker",
-  promptVersion: 1,
+  promptVersion: 2,
   input: technicalCheckerInput,
   output: technicalCheckerOutput,
-  needs: { vision: false, maxImages: 0 },
+  needs: { vision: true, maxImages: MAX_CHECK_PICTURES },
   reasoning: "low",
   maxOutputTokens: 4_000,
   temperature: 0.2,
 
   build(input, ctx) {
+    const pictures = pictureParts(ctx, input.picture_item_ids, MAX_CHECK_PICTURES);
     const material = {
       ...projectPayload(ctx),
       subject: CHECK_SUBJECTS[input.subject],
@@ -127,6 +135,7 @@ export const technicalChecker: CapabilityDef<TechnicalCheckerInput, TechnicalChe
       rules: input.rules,
       data: input.data,
       notes: input.notes,
+      pictures_attached: pictures.map((picture) => picture.itemId),
     };
     const open = openRules(input);
     const request = {
@@ -136,7 +145,7 @@ export const technicalChecker: CapabilityDef<TechnicalCheckerInput, TechnicalChe
           : "Every rule passed. Add only what the rules missed, if anything.",
       to_explain: open.map((rule) => rule.id),
     };
-    return { instructions: instructionsFor(RULES), parts: blocks(material, request, { withheld: input.withheld_names }) };
+    return { instructions: instructionsFor(RULES), parts: withPictures(blocks(material, request, { withheld: input.withheld_names }), pictures) };
   },
 
   check(output, input) {

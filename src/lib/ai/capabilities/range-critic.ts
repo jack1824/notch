@@ -3,7 +3,7 @@ import type { RangeCriticInput, RangeCriticObservation } from "@/lib/range/criti
 import { GARMENT_LENGTHS, GARMENT_SLOTS, RANGE_AREAS } from "@/lib/range/types";
 import { normalizeText } from "../sources/quotes";
 import type { CapabilityDef } from "../types";
-import { blocks, instructionsFor, line, plural, projectPayload, uniqueBy } from "./shared";
+import { blocks, instructionsFor, line, pictureParts, plural, projectPayload, uniqueBy, withPictures } from "./shared";
 import { redact, withheldNamesSchema } from "./withhold";
 
 // range_critic (docs/BRANCH_AI_PLAN.md §7.2, N4; the Range Critic panel in
@@ -11,8 +11,10 @@ import { redact, withheldNamesSchema } from "./withhold";
 // area, what it noticed, the looks involved and a suggestion phrased as a question. It
 // describes and never redraws. Its input is rangeCriticInput's (src/lib/range/critic.ts:
 // the looks, the counted summary and what the rules already found) and its observations are
-// RangeCriticObservation, which the panel renders. Text mode for now: sketches are counted,
-// not read, until a vision route is configured.
+// RangeCriticObservation, which the panel renders. With pictures in the context (the route
+// reads the plan's sketches from the student's own files when a vision model is configured)
+// it reads the sketches too, on Gemini; without them it is text mode, and sketches are counted,
+// never guessed at.
 
 const color = z.object({ name: z.string().min(1).max(60), hex: z.string().regex(/^#[0-9a-fA-F]{6}$/) });
 
@@ -71,6 +73,9 @@ export type RangeCriticCapabilityInput = z.infer<typeof rangeCriticInput>;
 
 export const MAX_OBSERVATIONS = 6;
 
+/** The most sketches read in one critique. */
+export const MAX_SKETCHES_READ = 12;
+
 export const rangeCriticOutput = z.object({
   observations: z
     .array(
@@ -83,6 +88,9 @@ export const rangeCriticOutput = z.object({
     )
     .min(1)
     .max(MAX_OBSERVATIONS),
+  // Code's field: how many sketches were attached and read (finish()). Whatever the model
+  // writes here is replaced, so it can never fail the answer.
+  sketches_read: z.int().min(0).max(120).catch(0).describe("Always 0: Notch fills this in."),
 }) satisfies z.ZodType<{ observations: RangeCriticObservation[] }>;
 
 export type RangeCriticOutput = z.infer<typeof rangeCriticOutput>;
@@ -94,8 +102,10 @@ Read the student's range plan (material.looks, its counted summary and the rule 
 - Build on the rule checks in material.checks: do not repeat them word for word; say what they mean for this range, or notice what they miss. A concept the range is meant to show (zero waste, a craft) belongs under cohesion.
 - When the range is balanced, say what works in one or two observations; never invent problems.
 - Respect the garments as the student names them (saree, blouse, kurta, dupatta, lungi): no assumptions that every range is western.
+- sketches_read is always 0: Notch fills it in.
 - Never rearrange, add or remove looks, never describe a redesigned look, and never redraw anything, even if the student asks you to fix the range.
 - Looks with no sketch: note that the sketch is missing; never guess what it shows.
+- When material.sketches_attached lists item ids, the pictures after the material are those sketches, in that order; each belongs to the piece whose sketch_item_id it is. Read their silhouettes, proportions and details as the student drew them, and name the look when you refer to one. Never describe a sketch that was not attached.
 `;
 
 /** The panel's opening line (RangePlanner.dc.html:65), from the plan, not the model. */
@@ -107,28 +117,30 @@ export function criticIntro(input: RangeCriticCapabilityInput, sketchesRead: boo
 
 export const rangeCritic: CapabilityDef<RangeCriticCapabilityInput, RangeCriticOutput> = {
   id: "range_critic",
-  promptVersion: 1,
+  promptVersion: 2,
   input: rangeCriticInput,
   output: rangeCriticOutput,
-  needs: { vision: false, maxImages: 0 },
+  needs: { vision: true, maxImages: MAX_SKETCHES_READ },
   reasoning: "low",
   maxOutputTokens: 3_500,
   temperature: 0.4,
 
   build(input, ctx) {
+    const pictures = pictureParts(ctx, input.sketch_item_ids, MAX_SKETCHES_READ);
     const material = {
       ...projectPayload(ctx),
       concept: input.concept,
       looks: input.looks,
       summary: input.summary,
       checks: input.checks,
+      sketches_attached: pictures.map((picture) => picture.itemId),
     };
     const request = {
       task: "Read this range and write observations, most useful first.",
       looks: input.looks.length,
       student_adds: input.request,
     };
-    return { instructions: instructionsFor(RULES), parts: blocks(material, request, { withheld: input.withheld_names }) };
+    return { instructions: instructionsFor(RULES), parts: withPictures(blocks(material, request, { withheld: input.withheld_names }), pictures) };
   },
 
   check(output, input) {
@@ -142,9 +154,10 @@ export const rangeCritic: CapabilityDef<RangeCriticCapabilityInput, RangeCriticO
     return issues;
   },
 
-  finish(output, input) {
+  finish(output, input, ctx) {
     const numbers = new Set(input.looks.map((look) => look.no));
     const finished = {
+      sketches_read: pictureParts(ctx, input.sketch_item_ids, MAX_SKETCHES_READ).length,
       observations: uniqueBy(
         output.observations.map((observation) => ({
           area: observation.area,

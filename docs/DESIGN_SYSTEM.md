@@ -120,6 +120,13 @@ logo mark, the active nav item's inset bar, the Workbench publish button. Neutra
 change. Before using a project color as `--accent`, check contrast against white
 (4.5:1); if it fails, darken it by 15 percent steps until it passes.
 
+Round 3: the Studio's own text links follow the accent too (`text-accent`,
+`hover:text-accent-hover`): the `Panel` header link on a card ("Open Workbench",
+"View portfolio"), Coming up, Calendar, the Front Row and Today insight buttons, the
+Settings and Print Studio links. A night `Panel` keeps its pale indigo link. The
+Assistant's surfaces and its output stay indigo (the `assistant` button variant, the
+"Added from the Assistant" label), so AI work never wears a project's color.
+
 ## Typography
 
 Load with `next/font/google`:

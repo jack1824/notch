@@ -79,6 +79,8 @@ export interface SavedColorwayView {
   printId: string;
   /** One target per source color, in the source colors' order (src/lib/colorway types.ts). */
   palette: PaletteColor[];
+  /** The name the student gave it ("Laterite"), or null (or left out) for the name of its leading color. */
+  name?: string | null;
   /** The exported recolor, when it was saved with one. */
   outputSrc: string | null;
   createdAt: string;
@@ -277,6 +279,7 @@ export function savedColorways(t: Tables, owner: Profile, projectId: UUID, print
       id: colorway.id,
       printId: savedPrintId(colorway, prints),
       palette: colorway.palette,
+      name: colorway.name ?? null,
       outputSrc: fileHref(output?.storage_path),
       createdAt: colorway.created_at,
     };

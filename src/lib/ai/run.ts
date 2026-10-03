@@ -13,6 +13,8 @@ import {
   type AiResponse,
   type CapabilityDef,
   type CapabilityId,
+  type LoggedCapability,
+  loggedCapability,
   type ModelRoute,
   type Part,
   type ProviderAdapter,
@@ -91,7 +93,8 @@ export type RunFailure = AiErrorKind | "invalid_input" | "allowance_used" | "too
 export interface CacheLookup {
   inputHash: string;
   ownerId: string;
-  capability: CapabilityId;
+  /** As ai_actions records it: "chore" for a chore (the input hash still names the chore). */
+  capability: LoggedCapability;
   notBefore: string;
 }
 
@@ -112,7 +115,8 @@ export type QuotaDecision =
 export interface AiActionLog {
   owner_id: string;
   project_id: string | null;
-  capability: CapabilityId;
+  /** The capability, or "chore" for a chore such as palette suggestions (loggedCapability). */
+  capability: LoggedCapability;
   stage: string | null;
   summary: string;
   input_hash: string;
@@ -342,7 +346,7 @@ export async function runCapability<I, O>(
   const lookup: CacheLookup = {
     inputHash,
     ownerId: ctx.studentId,
-    capability: def.id,
+    capability: loggedCapability(def.id),
     notBefore: new Date(started - config.limits.cacheDays * DAY_MS).toISOString(),
   };
   if (config.limits.cacheDays > 0 && !options.fresh) {
@@ -517,7 +521,7 @@ function row<I, O>(
   return {
     owner_id: ctx.studentId,
     project_id: ctx.project?.id ?? null,
-    capability: def.id,
+    capability: loggedCapability(def.id),
     stage: ctx.project?.stage ?? null,
     summary,
     input_hash: result.inputHash ?? "",

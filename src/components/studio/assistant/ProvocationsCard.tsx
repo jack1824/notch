@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import type { ProvocationsOutput, ProvocationType } from "@/lib/ai/capabilities/provocations";
 import { ConfirmFooter, LoggedNote, RevealResult } from "./ResultParts";
+import { noteLabel, useStageNotes } from "./useStageNotes";
 
 // Provocations' result (docs/BRANCH_AI_PLAN.md §7.2): 5 to 8 prompts to think and sketch with,
 // each a question, constraint, combination or reversal from the student's own references. She
-// ticks the ones worth keeping and copies them, one per line. Nothing is added to her project:
-// a stage's notes have no editor in the Workbench yet (see WritingCard).
+// ticks the ones worth keeping and adds them to the stage's notes, one per line, recorded as
+// the Assistant's (useStageNotes), or copies them. The Brief stage keeps the faculty's brief,
+// so there they are copied only.
 
 const TYPE_LABEL: Record<ProvocationType, string> = {
   question: "Question",
@@ -22,20 +24,27 @@ export interface ProvocationsCardProps {
   output: ProvocationsOutput;
   actionId: string | null;
   cached: boolean;
+  projectId: string;
+  /** The stage the drawer is in: "Add to stage notes" adds there. */
+  stage: { key: string; label: string };
   onDismiss: () => void;
 }
 
-export function ProvocationsCard({ output, actionId, cached, onDismiss }: ProvocationsCardProps) {
+export function ProvocationsCard({ output, actionId, cached, projectId, stage, onDismiss }: ProvocationsCardProps) {
   const { toast } = useToast();
   const headingId = useId();
   const [kept, setKept] = useState<Set<number>>(() => new Set());
+  const notes = useStageNotes({ projectId, actionId, stage: stage.key });
+  const canAdd = notes.canAdd && stage.key !== "brief";
+  const text = output.provocations
+    .filter((_, index) => kept.has(index))
+    .map((provocation) => `- ${provocation.text}`)
+    .join("\n");
+  const noteState = notes.stateOf("ticked", text);
+  const count = kept.size === 1 ? "1 provocation" : `${kept.size} provocations`;
 
   async function copy() {
     if (kept.size === 0) return;
-    const text = output.provocations
-      .filter((_, index) => kept.has(index))
-      .map((provocation) => `- ${provocation.text}`)
-      .join("\n");
     try {
       await navigator.clipboard.writeText(text);
       toast({ title: kept.size === 1 ? "Provocation copied" : `${kept.size} provocations copied` });
@@ -76,15 +85,44 @@ export function ProvocationsCard({ output, actionId, cached, onDismiss }: Provoc
 
       <LoggedNote cached={cached} />
 
-      <ConfirmFooter
-        onDismiss={onDismiss}
-        note="Nothing is added to your project. Copy the ones you ticked to keep them."
-        accept={
-          <Button variant="primary" size="md" onClick={copy} aria-disabled={kept.size === 0} className="w-full">
-            {kept.size === 0 ? "Copy the ones you tick" : kept.size === 1 ? "Copy 1 provocation" : `Copy ${kept.size} provocations`}
-          </Button>
-        }
-      />
+      {canAdd ? (
+        <ConfirmFooter
+          onDismiss={onDismiss}
+          note={noteState === "added" ? `In your ${stage.label} notes, marked as the Assistant's.` : "Nothing is added until you confirm"}
+          accept={
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => void notes.add("ticked", text)}
+              aria-disabled={kept.size === 0 || noteState !== "idle" || undefined}
+              className="w-full"
+            >
+              {kept.size === 0 ? "Tick the ones to add" : noteState === "idle" ? `Add ${count} to stage notes` : noteLabel(noteState)}
+            </Button>
+          }
+          extra={
+            kept.size > 0 ? (
+              <button
+                type="button"
+                onClick={copy}
+                className="touch-target h-9 cursor-pointer text-13 font-semibold text-ink-2 transition-colors hover:text-ink"
+              >
+                Copy {count}
+              </button>
+            ) : null
+          }
+        />
+      ) : (
+        <ConfirmFooter
+          onDismiss={onDismiss}
+          note="Nothing is added to your project. Copy the ones you ticked to keep them."
+          accept={
+            <Button variant="primary" size="md" onClick={copy} aria-disabled={kept.size === 0} className="w-full">
+              {kept.size === 0 ? "Copy the ones you tick" : `Copy ${count}`}
+            </Button>
+          }
+        />
+      )}
     </RevealResult>
   );
 }

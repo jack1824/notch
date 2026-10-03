@@ -20,8 +20,8 @@ const LEGEND = [
 ] as const;
 
 export function PortfolioViews({ totals, series, className }: PortfolioViewsProps) {
-  const views = totals.views.toLocaleString("en-IN");
-  const visits = totals.visits.toLocaleString("en-IN");
+  const views = `${totals.views.toLocaleString("en-IN")} ${totals.views === 1 ? "view" : "views"}`;
+  const visits = `${totals.visits.toLocaleString("en-IN")} ${totals.visits === 1 ? "visit" : "visits"}`;
   const brand = totals.brandViews > 0 ? totals.brandViews.toLocaleString("en-IN") : null;
   const hasBrandLine = series.brand.some((value) => value > 0);
   const legend = hasBrandLine ? LEGEND : LEGEND.slice(0, 1);
@@ -36,8 +36,8 @@ export function PortfolioViews({ totals, series, className }: PortfolioViewsProp
       headerClassName="flex-wrap gap-y-1"
       action={
         <span className="font-mono text-12 whitespace-nowrap text-ink-2">
-          <span aria-hidden="true">{`${views} views | ${visits} visits${brand ? ` | ${brand} by recruiters` : ""}`}</span>
-          <span className="sr-only">{`${views} views, ${visits} visits${brand ? `, ${brand} by recruiters and brands` : ""}`}</span>
+          <span aria-hidden="true">{`${views} | ${visits}${brand ? ` | ${brand} by recruiters` : ""}`}</span>
+          <span className="sr-only">{`${views}, ${visits}${brand ? `, ${brand} by recruiters and brands` : ""}`}</span>
         </span>
       }
       className={className}

@@ -3,12 +3,15 @@ import { BottomTabBar } from "@/components/studio/BottomTabBar";
 import { CaptureButton } from "@/components/studio/CaptureButton";
 import { CaptureSheet } from "@/components/studio/CaptureSheet";
 import { CommandMenu } from "@/components/studio/CommandMenu";
+import { SignInNotice } from "@/components/studio/nav/SignInNotice";
 import { MobileTopBar } from "@/components/studio/MobileTopBar";
 import { Sidebar } from "@/components/studio/Sidebar";
 import { StudioAccentProvider } from "@/components/studio/StudioAccent";
 import { StudioDnd } from "@/components/studio/StudioDnd";
 import { StudioUIProvider } from "@/components/studio/StudioUI";
+import { RememberOwner } from "@/components/studio/today/RememberOwner";
 import { ToastProvider } from "@/components/ui/Toast";
+import { signedInUsername } from "@/lib/data/persona";
 import { getStudioShell } from "@/lib/data/studio";
 import { MANIFEST_HREF } from "@/lib/pwa";
 
@@ -23,7 +26,9 @@ import { MANIFEST_HREF } from "@/lib/pwa";
 // Pages render only their own content (no <main>, one h1 each) with their own padding.
 // Below lg, <main> is padded at the bottom so the tab bar and the capture button above it
 // never cover the end of a page. Login protection arrives in M4 through src/proxy.ts; until
-// then the Studio runs open, as the development persona chosen on /dev, on the local store.
+// then the Studio runs open, as the development persona chosen on /dev, on the local store. A
+// browser nobody has signed in on sees the default student read only (src/lib/data/persona.ts),
+// and SignInNotice says so: in the sidebar from lg up, at the top of the page below lg.
 //
 // The Studio links the web app manifest (src/lib/pwa.ts), so Chrome offers to install Notch
 // where students work, and the installed app shows in Android's share sheet. Public pages
@@ -38,12 +43,14 @@ export const metadata: Metadata = {
 };
 
 export default async function StudioLayout({ children }: LayoutProps<"/studio">) {
-  const shell = await getStudioShell();
+  const [shell, signedIn] = await Promise.all([getStudioShell(), signedInUsername()]);
 
   return (
     <StudioUIProvider>
       <ToastProvider>
         <StudioAccentProvider projects={shell.projects} className="min-h-dvh bg-paper">
+          {/* On every Studio page, so the student's own portfolio visits are never counted (VisitBeacon). */}
+          <RememberOwner username={shell.user.username} />
           <StudioDnd>
             <div className="relative lg:flex">
               {/* Visually hidden until focused, then an ink pill in the top left corner. */}
@@ -53,13 +60,14 @@ export default async function StudioLayout({ children }: LayoutProps<"/studio">)
               >
                 Skip to content
               </a>
-              <Sidebar user={shell.user} projects={shell.projects} />
+              <Sidebar user={shell.user} projects={shell.projects} readOnly={!signedIn} />
               <MobileTopBar user={shell.user} />
               <main
                 id="main"
                 tabIndex={-1}
                 className="min-w-0 flex-1 pb-[calc(152px+env(safe-area-inset-bottom))] -outline-offset-2 lg:pb-0"
               >
+                {signedIn ? null : <SignInNotice user={shell.user} placement="strip" className="lg:hidden" />}
                 {children}
               </main>
               <BottomTabBar user={shell.user} />

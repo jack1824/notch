@@ -30,6 +30,8 @@ export interface MotifPaneProps {
   /** The open repeat's id, or null for a new one. */
   repeatId: string | null;
   onOpenRepeat: (id: string | null) => void;
+  /** Before another project opens (the switcher's onBeforeOpen): false stays on this one. */
+  onBeforeOpenProject?: () => boolean;
   motif: MotifState;
   /** Where the motif came from: its title or caption. */
   motifLabel: string | null;
@@ -57,6 +59,7 @@ export function MotifPane({
   repeats,
   repeatId,
   onOpenRepeat,
+  onBeforeOpenProject,
   motif,
   motifLabel,
   onReplace,
@@ -97,6 +100,7 @@ export function MotifPane({
           projects={projects}
           value={project}
           basePath={REPEAT_MAKER_HREF}
+          onBeforeOpen={onBeforeOpenProject}
           className="sm:max-w-[320px] sm:flex-1 xl:max-w-none"
         />
         {repeats.length > 0 ? (

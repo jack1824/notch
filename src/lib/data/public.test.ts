@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ID, SHOWCASE_ID } from "../mock";
 import { editItemDetails } from "../store/edits";
+import { DABU_WRITTEN } from "../crafts/fixtures";
 import { buildSeed } from "../store/seed";
 import { chaptersOf, creditOf, portfolioPictureItems, portfolioView, previewProjectPageView, projectPageView, showcaseView } from "./public";
 import { studentOf } from "./studio";
@@ -182,5 +183,68 @@ describe("round 3: files, preview and craft chapters", () => {
     // The seed's study still has placeholders to fill: not shown until it passes its checks.
     expect(projectPageView(tables, "aditirao", slug)?.craftStudies).toEqual([]);
     expect(projectPageView(tables, "aditirao", slug)?.project.template).toBe(project.template);
+  });
+
+  it("draws a finished craft study as a chapter after research, with its own photos copied for the page", () => {
+    const tables = buildSeed();
+    const aditi = studentOf(tables, "aditirao");
+    const monsoon = tables.projects.find((project) => project.id === ID.project.monsoon)!;
+    // A photo of the visit that is on no stage of the project.
+    const photo = { ...tables.items.find((item) => item.id === ID.item.lateriteWall)!, id: "00000000-0000-4000-8000-0000000009f1" };
+    photo.storage_path = `${aditi.id}/${photo.id}.jpg`;
+    tables.items.push(photo);
+    const doc = tables.craft_docs[0];
+    Object.assign(doc, {
+      ...DABU_WRITTEN,
+      id: doc.id,
+      project_id: monsoon.id,
+      owner_id: aditi.id,
+      added_to_portfolio: true,
+      steps: DABU_WRITTEN.steps.map((step, index) => ({ ...step, photo_item_ids: index === 0 ? [photo.id] : [] })),
+    });
+    const page = projectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")!;
+    expect(page.craftStudies).toHaveLength(1);
+    const [chapter] = page.craftChapters;
+    expect(chapter).toMatchObject({
+      anchor: "craft-study",
+      number: "02.1",
+      label: "Craft study",
+      title: "Dabu mud-resist printing, Bagru",
+      after: 2,
+      artisans: "With Artisan A, master printer, Bagru, master printer; Artisan B, dyer",
+    });
+    expect(chapter.meta).toBe("Rajasthan  |  Visited Jun 20, 2026");
+    expect(chapter.steps).toHaveLength(5);
+    expect(chapter.steps[0].pictures.map((picture) => picture.src)).toEqual([`/api/portfolio/${aditi.id}/${monsoon.id}/${photo.id}.jpg`]);
+    expect(JSON.stringify(chapter)).not.toContain("Artisan name");
+    expect(portfolioPictureItems(tables, monsoon).map((item) => item.id)).toContain(photo.id);
+    // The preview loads the Studio's own file; taking the study off the page removes the chapter and the copy.
+    expect(previewProjectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")?.craftChapters[0].steps[0].pictures[0].src).toBe(
+      `/api/files/${aditi.id}/${photo.id}.jpg`,
+    );
+    doc.added_to_portfolio = false;
+    expect(projectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")?.craftChapters).toEqual([]);
+    expect(portfolioPictureItems(tables, monsoon).map((item) => item.id)).not.toContain(photo.id);
+  });
+
+  it("places a craft study after the brief when the research stage is skipped", () => {
+    const tables = buildSeed();
+    const doc = tables.craft_docs[0];
+    Object.assign(doc, { ...DABU_WRITTEN, id: doc.id, project_id: doc.project_id, owner_id: doc.owner_id, added_to_portfolio: true });
+    const research = tables.project_stages.find((stage) => stage.project_id === doc.project_id && stage.stage === "research")!;
+    research.skipped_at = "2026-10-03T00:00:00.000Z";
+    const page = projectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")!;
+    expect(page.craftChapters[0]).toMatchObject({ number: "01.1", after: 1 });
+  });
+
+  it("previews an unpublished project's craft study as it will show", () => {
+    const tables = buildSeed();
+    const doc = tables.craft_docs[0];
+    const kolam = tables.projects.find((project) => project.id === ID.project.kolam)!;
+    Object.assign(doc, { ...DABU_WRITTEN, id: doc.id, project_id: kolam.id, owner_id: kolam.owner_id, added_to_portfolio: true });
+    expect(projectPageView(tables, "aditirao", kolam.slug)).toBeNull();
+    expect(previewProjectPageView(tables, "aditirao", kolam.slug)?.craftChapters.map((chapter) => chapter.title)).toEqual([
+      "Dabu mud-resist printing, Bagru",
+    ]);
   });
 });

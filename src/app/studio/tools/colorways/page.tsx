@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { ComingSoon } from "@/components/studio/ComingSoon";
 import { ActivateProject } from "@/components/studio/StudioAccent";
 import { ColorwayStudio } from "@/components/studio/toolkit/colorway/ColorwayStudio";
-import { getColorwayStudio } from "@/lib/data/colorway";
+import { getColorwayStudio, repeatPrintId } from "@/lib/data/colorway";
 
 // Colorway Studio (docs/SCREENS.md §16, docs/mockups/Colorways.dc.html). ?project= picks the
 // project (else the first whose stages offer the studio), which also becomes the Studio's
-// active project; ?print= picks the print ("repeat:<id>" or "item:<id>"); ?empty=1 shows the
-// state with nothing to recolor. A student with no project in progress is sent to start one.
+// active project; ?print= picks the print ("repeat:<id>" or "item:<id>"), and ?repeat=<id>
+// (the Repeat Maker's "Make colorways") opens on that repeat; ?empty=1 shows the state with
+// nothing to recolor. A student with no project in progress is sent to start one.
 
 export const metadata: Metadata = { title: "Colorway Studio" };
 
@@ -23,9 +24,10 @@ interface ColorwaysPageProps {
 
 export default async function ColorwaysPage({ searchParams }: ColorwaysPageProps) {
   const params = await searchParams;
+  const repeat = first(params.repeat);
   const view = await getColorwayStudio({
     projectId: first(params.project),
-    printId: first(params.print),
+    printId: first(params.print) ?? (repeat ? repeatPrintId(repeat) : undefined),
   });
   if (!view) {
     return (

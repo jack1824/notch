@@ -28,8 +28,8 @@ Updated 2026-10-03.
 - **M5: built** (2026-10-03; acceptance on a real Android phone still to do): named palettes,
   link capture (Pinterest, Instagram where public, any page) with SSRF-safe fetching, alt text
   and the Swatchbook details editor, the installable app and share target (no service worker).
-- **M7: PDF export and the motion ad built** (2026-10-03); background removal and "template
-  used by the public page" are still open.
+- **M7: built** (PDF export and the motion ad 2026-10-03; round 3: the template on the public
+  page and its PDF, background removal from the Swatchbook and the generator's files pane).
 - **Built on the local store (2026-10-03):** the toolkit (Repeat Maker, Print Studio,
   Colorway Studio, Sample Log, Weave Draft Studio, Craft studies, Range Planner, Fit Log,
   Fabric and trims) on tested engines in src/lib/{repeat,preflight,print,weave,colorway,
@@ -40,15 +40,24 @@ Updated 2026-10-03.
   npx next dev -p 3000` and `NOTCH_INSTANCE=fashion NOTCH_DEFAULT_PERSONA=kabirmenon
   NOTCH_DIST_DIR=.next-fashion npx next dev -p 3001`; one store, a cross-process lock.
   Turbopack's disk caches are off (the disk is nearly full).
-- **Next: round 3** (plan and specs in docs/plans/round3/: DECISIONS.md first, then m6, m7, m8, n1 and the
-  journeys checklist): Front Row the same for both branches (analytics plus copy link, seeded sample
-  events), more shared tools (Tech pack, Fabric and trims, Sample Log, Craft studies for
-  both), no hardcoding (create a test student, any student works), M6 Workbench editing, M7
-  template on public pages and background removal, M8 real events, N1 Settings and stage
-  editing, range_critic and technical_checker; then the completeness audit as a fresh student.
-  The user's rules: finished features only, nothing hardcoded to the prototype data
-  (Aditi, Kabir, Monsoon, Indigo workwear are demo data), the Studio accent follows the active
-  project. Test data left in the store by agents: the user chose to leave it for now.
+- **Round 3: built** (2026-10-03; plan and specs in docs/plans/round3/, DECISIONS.md first):
+  Workbench editing (project details, finish, delete, stage editing, the Swatchbook picker and
+  tray), the owner-only preview, the template on public pages, the public "Download PDF", the
+  craft study as a portfolio chapter, Swatchbook delete with its confirm, Someday
+  (/studio/someday), background removal (Swatchbook details and the generator's files pane),
+  real events (VisitBeacon, /api/events, the owner mark), Front Row and Today on them, the QR
+  card, Calendar (/studio/calendar), Settings, onboarding that makes a new student,
+  range_critic, technical_checker and palette_suggestions; shared tools for both branches;
+  no hardcoding (any student works, /dev creates a test student). The user's rules: finished
+  features only, nothing hardcoded to the prototype data (Aditi, Kabir, Monsoon, Indigo
+  workwear are demo data), the Studio accent follows the active project. Test data left in
+  the store by agents: the user chose to leave it for now.
+- **Still open after round 3:** dragging Swatchbook cards onto a sidebar project (M6), the
+  performance and deploy lines of M8, Opportunities, Material library, Collaborators and the
+  reel generator (coming-soon pages), a Development chapter from the Fit Log, and
+  acceptance on a real Android phone. A visitor without a persona cookie sees the server's
+  default student in the Studio (the prototype's choice until M4): browser checks that save
+  in the Studio must sign in first with /dev/persona?as=<test student> in the same run.
 - **Pattern that worked:** read the mockups, put shared data and helpers in place first, build
   in parallel with each builder owning its files (exact mockup references in every prompt),
   check in the browser, run a review with a skeptical verifier per finding, fix by area,
@@ -59,8 +68,7 @@ Updated 2026-10-03.
 - **Supabase:** the hosted project's keys are in `.env.local` (never print or commit them).
   Used from M4. `.mcp.json` (the user's Supabase MCP config) is deliberately untracked.
   Docker and local Supabase are not needed. Cloudinary is not needed until M8.
-- **Open decisions:** where the Today "6 looks" count comes from (no column for it yet).
-  M2 left out links with nowhere to go: "See all work" (no graduate show index), "See
+- **Open decisions:** M2 left out links with nowhere to go: "See all work" (no graduate show index), "See
   pricing" (no pricing page), footer "Privacy" (no privacy page). "Start hiring" in the brand
   band is left out too until a brand path exists (/login is the student Studio).
 - **Known for later:** `@imgly/background-removal` is AGPL:
@@ -346,6 +354,6 @@ Knitwear, Leather, Fashion Interiors: the structure must allow them, but no temp
 tools yet), in-app print ordering and payments, the brand side (search, shortlists, job
 posts, billing), freelance briefs, the browser extension, Pinterest import, visual
 similarity search, the reel generator, print-on-mockup, the swatch digitizer, the virtual
-exhibition, QR cards, the 3D garment viewer and AR, and full Someday / Calendar /
-Opportunities / Material library / Collaborators pages (sidebar links point to a "coming
-soon" state).
+exhibition, the 3D garment viewer and AR, and full Opportunities / Material library /
+Collaborators pages (sidebar links point to a "coming soon" state). The QR card, Someday and
+Calendar were built in round 3.

@@ -45,9 +45,10 @@ import type { Tables } from "./tables";
 export async function editAsStudent<T>(
   change: (t: Tables, owner: Profile, ctx: edits.EditContext) => T | Promise<T>,
 ): Promise<ActionResult<T>> {
-  const username = await currentStudentUsername();
   const ctx = edits.editContext();
   try {
+    // Throws SignedOutError (an EditError) for a browser nobody is signed in on.
+    const username = await currentStudentUsername();
     const value = await writeTables((t) => change(t, studentOf(t, username), ctx));
     // The Studio and the public pages both read the store; one change can show on any of them.
     revalidatePath("/", "layout");
@@ -160,6 +161,7 @@ export async function storeImageItem(input: StoreImageInput): Promise<ActionResu
   try {
     storagePath = await saveUpload(await studentId(), itemId, checked.extension, input.bytes);
   } catch (error) {
+    if (error instanceof edits.EditError) return { ok: false, error: error.message };
     console.error(error);
     return { ok: false, error: SAVE_FAILED };
   }

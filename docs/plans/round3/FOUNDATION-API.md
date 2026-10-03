@@ -160,7 +160,7 @@ Picture moves/removals re-sync a published page's copies.
 **src/lib/data/pdf.ts**: Studio files, cut-outs in the cover (`fromStudio` uses `cutoutSrc`), garmentFor.
 **src/lib/data/toolkit-common.ts**: `ToolItemOption.label` = itemLabel.
 **src/lib/data/session.ts** (new): `studentOf`, `studioSession()`.
-**src/lib/data/persona.ts**: `PERSONA_COOKIE`, `PERSONA_COOKIE_MAX_AGE`, `instancePersona() → string|null`, `isPersonaUsername(v)`, `currentStudentUsername()`.
+**src/lib/data/persona.ts**: `PERSONA_COOKIE`, `PERSONA_COOKIE_MAX_AGE`, `instancePersona() → string|null`, `isPersonaUsername(v)`, `currentStudentUsername()`. Added in the N1 review: `SIGNED_OUT` (the cookie after /dev "Sign out"), `personaCookie()`, `signedInUsername() → string|null` (cookie only, never the default), `SignedOutError` (an EditError). Without a cookie the Studio shows the default student read only: inside a server action `currentStudentUsername()` throws SignedOutError unless the cookie names a student in the store, and `studioSession()` sends a cookie that names nobody to /onboarding.
 
 **Pure helpers**: src/lib/analytics/{sources (SOURCE_LABELS with "Other sites"/"QR cards", SOURCE_ORDER, SHARE_REFS, sourceFromRef, sourceFromReferrer, landingSource, taggedLink), bots (isBot), periods (windowOf, bucketIndex, bucketLabels, studioDay, addDays), insights, guard (EventGuard, fromOwnPage, addressOf), payload}; src/lib/captions.ts `uploadLabel`, `itemLabel`; src/lib/garment.ts `garmentFor`; src/lib/palette.ts `palettePulledFrom` (moved; re-exported from studio.ts); src/lib/dates.ts `cleanDate`; src/lib/files.ts `portfolioHref`, `MAX_TOOL_OUTPUT_BYTES`; src/lib/asset-label.ts `assetLabel`.
 

@@ -45,7 +45,7 @@ export function signature(targets: readonly Pick<PaletteColor, "hex">[]): string
   return targets.map((target) => target.hex.toUpperCase()).join(",");
 }
 
-/** The project's saved colorways for this print and color count, back on the grid, locked. */
+/** The project's saved colorways for this print and color count, back on the grid, locked, under their own names. */
 export function savedVariants(
   saved: readonly SavedColorwayView[],
   printId: string,
@@ -66,7 +66,8 @@ export function savedVariants(
       created_at: row.createdAt,
     };
     const variant = variantFromRecord(record, sources, ground);
-    return variant ? [{ ...setAllLocks(variant, true), key: savedKey(row.id) }] : [];
+    // The name the student gave it, else its leading color's.
+    return variant ? [{ ...setAllLocks(variant, true), key: savedKey(row.id), name: row.name?.trim() || variant.name }] : [];
   });
 }
 

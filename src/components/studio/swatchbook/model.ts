@@ -1,4 +1,5 @@
 import type { SwatchItemView } from "@/lib/data/studio";
+import type { ItemUsage } from "@/lib/store/edits-delete";
 import { STUDIO_TIME_ZONE } from "@/lib/dates";
 import { deltaE, SOMEDAY_TAG, tableCardSize, type ColorCluster } from "@/lib/swatchbook";
 import type { Hex } from "@/lib/types";
@@ -15,8 +16,12 @@ export type SwatchView = "grid" | "table";
  * onto the page, shown from an object URL (imageSrc) until the saved item arrives with the
  * page's refreshed data. Such a picture has no tile color until then.
  */
-export interface BookItem extends Omit<SwatchItemView, "color"> {
+export interface BookItem extends Omit<SwatchItemView, "color" | "label" | "cutoutSrc"> {
   color: Hex | null;
+  /** Its name (SwatchItemView.label); a card made elsewhere without one is named by itemLabel. */
+  label?: string;
+  /** The background-removed copy, or none. */
+  cutoutSrc?: string | null;
   /** A dropped picture whose upload has not answered yet: it has no saved id to act on. */
   saving?: boolean;
 }
@@ -25,15 +30,43 @@ export function toBookItem(item: SwatchItemView): BookItem {
   return { ...item, ...roomForCaption(item) };
 }
 
-/** The card's name: its title, or the provenance caption when it has none. */
-export function itemLabel(item: Pick<BookItem, "kind" | "title" | "caption" | "note">): string {
+type Named = Pick<BookItem, "kind" | "title" | "caption" | "label" | "source">;
+
+/**
+ * The card's name: its title, else its label (an upload's file name, or "Picture, Oct 3"),
+ * else the provenance caption. Never a bare "Upload". A note is named by its text.
+ */
+export function itemLabel(item: Named & Pick<BookItem, "note">): string {
   if (item.kind === "note") return item.note ?? "Note";
-  return item.title ?? item.caption;
+  return nameOf(item);
 }
 
-/** The detail panel and sheet title: the item title or caption; a note is "Note". */
-export function detailTitle(item: Pick<BookItem, "kind" | "title" | "caption">): string {
-  return item.kind === "note" ? "Note" : (item.title ?? item.caption);
+function nameOf(item: Named): string {
+  const title = item.title?.trim();
+  if (title) return title;
+  if (item.label?.trim()) return item.label;
+  return item.source === "upload" && item.caption === UPLOAD_CAPTION ? "Picture" : item.caption;
+}
+
+/** The detail panel and sheet title: the item's name; a note is "Note". */
+export function detailTitle(item: Named): string {
+  return item.kind === "note" ? "Note" : nameOf(item);
+}
+
+/** sourceCaption's word for an upload without a file name: a source, not a name. */
+const UPLOAD_CAPTION = "Upload";
+
+/**
+ * The mono line under a card: where it came from. An upload without a file name says
+ * "Uploaded" (its name, "Picture, Oct 3", is the card's label), never a bare "Upload".
+ */
+export function cardCaption(item: Pick<BookItem, "source" | "caption" | "savedFrom">): string {
+  return item.source === "upload" && item.caption === UPLOAD_CAPTION ? item.savedFrom : item.caption;
+}
+
+/** Whether the item waits in Someday. */
+export function isSomeday(item: Pick<BookItem, "tags">): boolean {
+  return item.tags.includes(SOMEDAY_TAG);
 }
 
 /** The line under the title: where it came from; for a note, the day it was written. */
@@ -277,4 +310,65 @@ export function tableSize(width: number | undefined, height: number | undefined)
 } {
   const known = width && height ? { width, height } : UNKNOWN_SIZE;
   return roomForCaption(tableCardSize(known.width, known.height));
+}
+
+// ---------------------------------------------------------------------------------------
+// Deleting
+// ---------------------------------------------------------------------------------------
+
+/** "a, b and c". */
+function joined(words: readonly string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/**
+ * The delete confirm's sentences (DeleteItemConfirm), only those that apply, always ending
+ * with "This cannot be undone."
+ */
+export function deletionLines(usage: ItemUsage): string[] {
+  const lines: string[] = [];
+  const shown = usage.projects.slice(0, 4);
+  for (const project of shown) {
+    lines.push(`It is in ${project.title}: ${joined(project.places)}.`);
+  }
+  if (usage.projects.length > shown.length) {
+    lines.push(`And ${plural(usage.projects.length - shown.length, "more project", "more projects")}.`);
+  }
+  for (const project of usage.projects) {
+    if (!project.cover) continue;
+    lines.push(
+      project.nextCoverLabel
+        ? `It is the cover of ${project.title}'s portfolio page. ${capitalized(project.nextCoverLabel)} takes its place.`
+        : `${project.title}'s portfolio page will have no cover picture until you add a final look.`,
+    );
+  }
+  for (const flat of usage.techPackFlats) {
+    lines.push(`${flat.projectTitle}'s tech pack shows the drawn flat instead of it.`);
+  }
+  const deleted = [
+    usage.deletes.repeats > 0 ? `${plural(usage.deletes.repeats, "repeat", "repeats")} made from it in the Repeat Maker` : null,
+    usage.deletes.colorways > 0 ? `${plural(usage.deletes.colorways, "colorway", "colorways")} in Colorway Studio` : null,
+  ].filter((part): part is string => part !== null);
+  if (deleted.length > 0) lines.push(`Also deleted: ${joined(deleted)}.`);
+  const { samples, fittings, craftDocs, rangeCells, materials } = usage.photoIn;
+  const outOf = [
+    samples > 0 ? plural(samples, "sample", "samples") : null,
+    fittings > 0 ? plural(fittings, "fitting", "fittings") : null,
+    craftDocs > 0 ? plural(craftDocs, "craft study", "craft studies") : null,
+    rangeCells > 0 ? "the range plan" : null,
+    materials > 0 ? plural(materials, "material", "materials") : null,
+  ].filter((part): part is string => part !== null);
+  if (outOf.length > 0) lines.push(`It comes out of ${joined(outOf)}.`);
+  if (usage.printExports > 0) lines.push("Print exports made from it keep their files.");
+  lines.push("This cannot be undone.");
+  return lines;
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

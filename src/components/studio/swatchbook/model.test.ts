@@ -4,11 +4,16 @@ import { addItem, editContext } from "@/lib/store/edits";
 import { buildSeed } from "@/lib/store/seed";
 import { paletteFromHexes } from "@/lib/palette";
 import { tableCardSize, type ColorCluster } from "@/lib/swatchbook";
+import { itemUsage } from "@/lib/store/edits-delete";
 import {
   autoTags,
+  cardCaption,
   clusterForHex,
+  deletionLines,
   detailSource,
   detailTitle,
+  isSomeday,
+  itemLabel,
   keepChosenColors,
   matchesQuery,
   SOMEDAY_TAG,
@@ -164,5 +169,78 @@ describe("tableSize", () => {
     for (const item of seed.items.filter((candidate) => candidate.kind !== "note")) {
       expect(toBookItem(item)).toMatchObject({ tableWidth: item.tableWidth, tableHeight: item.tableHeight });
     }
+  });
+});
+
+describe("names and captions (never a bare Upload)", () => {
+  const unnamed = addItem(t, aditi, { kind: "image", source: "upload", palette: [], tags: [] }, ctx);
+  const named = addItem(t, aditi, { kind: "image", source: "upload", source_label: "khadi swatch 02", palette: [], tags: [] }, ctx);
+  const fresh = swatchbookView(t, aditi).items.map(toBookItem);
+  const find = (id: string) => fresh.find((item) => item.id === id) as BookItem;
+
+  it("names an unnamed upload by its day and captions it Uploaded", () => {
+    const item = find(unnamed.id);
+    expect(itemLabel(item)).toMatch(/^Picture, [A-Z][a-z]{2} \d{1,2}$/);
+    expect(detailTitle(item)).toBe(itemLabel(item));
+    expect(cardCaption(item)).toBe("Uploaded");
+  });
+
+  it("names an upload by its file name", () => {
+    expect(itemLabel(find(named.id))).toBe("khadi swatch 02");
+    expect(cardCaption(find(named.id))).toBe("khadi swatch 02");
+  });
+
+  it("keeps a title first and other captions as they are", () => {
+    expect(itemLabel(byId(picture.id))).toBe("Test laterite wall");
+    expect(cardCaption(byId(link.id))).toBe("Pinterest, a pinner");
+  });
+
+  it("tells Someday by the tag", () => {
+    expect(isSomeday(byId(picture.id))).toBe(true);
+    expect(isSomeday(byId(link.id))).toBe(false);
+  });
+});
+
+describe("deletionLines", () => {
+  it("says only what applies and always ends with the warning", () => {
+    expect(deletionLines(itemUsage(t, aditi, note.id))).toEqual(["This cannot be undone."]);
+  });
+
+  it("names the projects and stages, what is deleted with it, and what it comes out of", () => {
+    const lines = deletionLines({
+      kind: "image",
+      projects: [
+        { projectId: "p1", title: "Rain", places: ["Mood", "Final looks", "references"], published: true, cover: true, nextCoverLabel: "look 2" },
+        { projectId: "p2", title: "Kolam", places: ["references"], published: false, cover: true, nextCoverLabel: null },
+      ],
+      techPackFlats: [{ projectTitle: "Rain", side: "front" }],
+      deletes: { repeats: 2, colorways: 1 },
+      photoIn: { samples: 1, fittings: 0, craftDocs: 2, rangeCells: 3, materials: 0 },
+      printExports: 1,
+    });
+    expect(lines).toEqual([
+      "It is in Rain: Mood, Final looks and references.",
+      "It is in Kolam: references.",
+      "It is the cover of Rain's portfolio page. Look 2 takes its place.",
+      "Kolam's portfolio page will have no cover picture until you add a final look.",
+      "Rain's tech pack shows the drawn flat instead of it.",
+      "Also deleted: 2 repeats made from it in the Repeat Maker and 1 colorway in Colorway Studio.",
+      "It comes out of 1 sample, 2 craft studies and the range plan.",
+      "Print exports made from it keep their files.",
+      "This cannot be undone.",
+    ]);
+  });
+
+  it("lists four projects, then counts the rest", () => {
+    const project = (n: number) => ({ projectId: `p${n}`, title: `P${n}`, places: ["references"], published: false, cover: false, nextCoverLabel: null });
+    const lines = deletionLines({
+      kind: "image",
+      projects: [1, 2, 3, 4, 5, 6].map(project),
+      techPackFlats: [],
+      deletes: { repeats: 0, colorways: 0 },
+      photoIn: { samples: 0, fittings: 0, craftDocs: 0, rangeCells: 0, materials: 0 },
+      printExports: 0,
+    });
+    expect(lines.slice(4)).toEqual(["And 2 more projects.", "This cannot be undone."]);
   });
 });

@@ -20,14 +20,15 @@ export interface PictureProps {
  * from opaque pixels only, so a background-removed garment would vanish into a block of its
  * own color. The seed's pictures, which have no file, are square-cornered tiles in their
  * color, with a garment flat where the mockups draw one (docs/mockups/Main.dc.html:126-151,
- * Portfolio.dc.html:35-38 and :73-78). Named for screen readers when it has alt text,
- * decorative otherwise.
+ * Portfolio.dc.html:35-38 and :73-78). A background-removed cut-out (the portfolio
+ * generator's) is shown whole, contained and inset on the same field, never cropped. Named
+ * for screen readers when it has alt text, decorative otherwise.
  */
 export function Picture({ picture, className, strokeWidth, eager = false }: PictureProps) {
   if (picture.src) {
     return (
       <div className={cx("relative overflow-hidden bg-paper-2 forced-color-adjust-none", className)}>
-        {/* Served as stored (/api/files); the box sets the size and object-cover crops. */}
+        {/* Served as stored (/api/portfolio once published); the box sets the size and object-cover crops. */}
         <Image
           src={picture.src}
           alt={picture.alt ?? ""}
@@ -35,7 +36,7 @@ export function Picture({ picture, className, strokeWidth, eager = false }: Pict
           unoptimized
           loading={eager ? "eager" : "lazy"}
           fetchPriority={eager ? "high" : undefined}
-          className="object-cover"
+          className={picture.cutout ? "object-contain p-4 md:p-8" : "object-cover"}
         />
       </div>
     );

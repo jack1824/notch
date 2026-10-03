@@ -14,6 +14,8 @@ import { cx } from "@/lib/cx";
 // height; a Studio page's ends clear of the floating capture button, which tools do not have.
 // The same panel, with its own `status` line and `action`, is a built tool's "No project in
 // progress" state (the portfolio generator and the motion ad open a project in progress).
+// A page that stays coming soon can point to what already works in its place (`meanwhile`,
+// round 3, N1): a line under a hairline, with a quiet link to it.
 
 export interface ComingSoonProps {
   /** The page name, the h1. */
@@ -30,6 +32,8 @@ export interface ComingSoonProps {
   status?: string;
   /** The way on, instead of back to the project or to Today. */
   action?: { label: string; href: string };
+  /** What works now in its place: one sentence, and a link to it. */
+  meanwhile?: { text: string; link?: { label: string; href: string } };
   className?: string;
 }
 
@@ -41,6 +45,7 @@ export function ComingSoon({
   project,
   status = "Coming soon",
   action,
+  meanwhile,
   className,
 }: ComingSoonProps) {
   return (
@@ -76,6 +81,19 @@ export function ComingSoon({
               <Link href="/studio">Back to Today</Link>
             )}
           </Button>
+          {meanwhile ? (
+            <div className="mt-4 flex flex-col items-center gap-3 border-t border-line pt-5">
+              <p className="text-14 text-ink-2">
+                <span className="font-semibold text-ink">Meanwhile: </span>
+                {meanwhile.text}
+              </p>
+              {meanwhile.link ? (
+                <Button asChild variant="quiet" size="sm">
+                  <Link href={meanwhile.link.href}>{meanwhile.link.label}</Link>
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

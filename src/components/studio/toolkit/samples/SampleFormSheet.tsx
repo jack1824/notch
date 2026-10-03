@@ -192,6 +192,15 @@ export function SampleFormSheet({
       description="Only the technique is needed. Fill in the rest now or later."
     >
       <form ref={formRef} onSubmit={submit} noValidate className="flex shrink-0 flex-col gap-5">
+        <Field label="Title (optional)">
+          <TextInput
+            value={form.title}
+            maxLength={FIELD_LIMITS.title}
+            placeholder="Madder on khadi, test 4"
+            onChange={(event) => set("title", event.target.value)}
+          />
+        </Field>
+
         <PhotoField
           ids={form.photo_item_ids}
           photos={photos}

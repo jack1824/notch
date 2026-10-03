@@ -4,7 +4,8 @@ import { ImageIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { editItemDetails, uploadImage } from "@/app/studio/actions";
-import { deleteColorway, saveColorway } from "@/app/studio/tools/colorways/actions";
+import { deleteColorway, renameColorway, saveColorway } from "@/app/studio/tools/colorways/actions";
+import { announceAllowance, callAssistant } from "@/components/studio/assistant/client";
 import { ProjectSwitcher } from "@/components/studio/ProjectSwitcher";
 import { LG, useMediaQuery } from "@/components/studio/swatchbook/useMediaQuery";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +25,7 @@ import {
   type SourceColor,
 } from "@/lib/colorway";
 import { cx } from "@/lib/cx";
+import type { PaletteSuggestionsOutput, SuggestedPalette } from "@/lib/ai/capabilities/palette-suggestions";
 import type { ColorwayStudioView, PrintOption } from "@/lib/data/colorway";
 import { DURATION, gsap, MOTION_QUERIES, useGSAP } from "@/lib/gsap";
 import { appendImageFacts, readImage } from "@/lib/image-prep";
@@ -87,6 +89,12 @@ import { SHEET_DPI, sheetLayout } from "./sheet-layout";
 // The colors are read from the print at export size, pixel for pixel (readPrint), so a flat
 // print gives exactly its own colors; the cards recolor a smaller, smoothed copy. Recolored
 // cards are cached by their colors, for the cards on the grid only.
+//
+// The palette source opens on the project's own palette (else a Swatchbook palette, else the
+// student's own picks), never another project's. "Suggest palettes from my references" is the
+// Assistant's palette chore (/api/ai/palette_suggestions): its palettes join the select as
+// Assistant palettes for this visit, the first one is applied, and the action is logged in the
+// project's AI log as a chore.
 
 export interface ColorwayStudioProps {
   view: ColorwayStudioView;
@@ -180,17 +188,28 @@ export function ColorwayStudio({ view }: ColorwayStudioProps) {
 
   const [state, setState] = useState<PrintState>({ phase: "none" });
   const [manual, setManual] = useState<PaletteColor[]>([]);
+  const [suggested, setSuggested] = useState<SuggestedPalette[]>([]);
+  const [suggesting, setSuggesting] = useState<{ status: "idle" | "working" } | { status: "problem"; message: string } | { status: "done"; cached: boolean }>({
+    status: "idle",
+  });
   const palettes = useMemo(
     () =>
       paletteSources({
         projects: view.palettes.projects,
         items: view.palettes.items,
+        suggestions: suggested.map((palette) => palette.colors),
         manual,
         projectId: project.id,
       }),
-    [view.palettes, manual, project.id],
+    [view.palettes, suggested, manual, project.id],
   );
-  const [paletteId, setPaletteId] = useState<string>(() => palettes[0]?.id ?? "manual");
+  // The project's own palette first; without one, a Swatchbook palette, else her own picks.
+  const [paletteId, setPaletteId] = useState<string>(
+    () =>
+      palettes.find((option) => option.id === `project:${project.id}`)?.id ??
+      palettes.find((option) => option.kind === "swatchbook")?.id ??
+      "manual",
+  );
   const palette = palettes.find((option) => option.id === paletteId) ?? palettes[0];
 
   const [variants, setVariants] = useState<ColorwayVariant[]>([]);
@@ -407,6 +426,57 @@ export function ColorwayStudio({ view }: ColorwayStudioProps) {
     regrid(palettes.find((option) => option.id === id));
   }
 
+  /** "Suggest palettes from my references": the Assistant's palettes join the select and the first is applied. */
+  async function suggestPalettes() {
+    if (suggesting.status === "working") return;
+    setSuggesting({ status: "working" });
+    const reply = await callAssistant<PaletteSuggestionsOutput>("palette_suggestions", {
+      projectId: project.id,
+      printColors: sources.map((source) => ({ hex: source.hex })),
+      request: null,
+    });
+    announceAllowance(reply.allowance);
+    if (!reply.ok) {
+      setSuggesting({ status: "problem", message: reply.message });
+      return;
+    }
+    const named = reply.output.named.filter((palette) => palette.colors.length > 0);
+    if (named.length === 0) {
+      setSuggesting({ status: "problem", message: "The Assistant found no palette in your references. Try again, or pick colors yourself." });
+      return;
+    }
+    setSuggested(named);
+    setSuggesting({ status: "done", cached: reply.cached });
+    // The first suggestion goes on the grid: its Assistant option, or the option that already
+    // had the same colors (the select lists a palette once).
+    const options = paletteSources({
+      projects: view.palettes.projects,
+      items: view.palettes.items,
+      suggestions: named.map((palette) => palette.colors),
+      manual,
+      projectId: project.id,
+    });
+    const signatureOf = (colors: readonly { hex: string }[]) => colors.map((color) => color.hex.toUpperCase()).sort().join(",");
+    const first = options.find((option) => signatureOf(option.colors) === signatureOf(named[0].colors));
+    if (first) {
+      setPaletteId(first.id);
+      regrid(first);
+    }
+  }
+
+  async function rename(variant: ColorwayVariant, name: string): Promise<boolean> {
+    const id = savedIdOf(variant.key);
+    if (!id) return false;
+    const result = await settle(renameColorway(id, name));
+    if (!result.ok) {
+      toast({ title: result.error });
+      return false;
+    }
+    setVariants((current) => current.map((candidate) => (candidate.key === variant.key ? { ...candidate, name } : candidate)));
+    toast({ title: `Renamed to ${name}` });
+    return true;
+  }
+
   function changeManual(next: PaletteColor[]) {
     setManual(next);
     if (palette?.kind === "manual") regrid({ ...palette, colors: next });
@@ -552,9 +622,11 @@ export function ColorwayStudio({ view }: ColorwayStudioProps) {
       setSelectedKey((current) => (current === variant.key ? key : current));
       toast({
         title: colorwayId ? `Saved the changes to ${variant.name}` : `Saved ${variant.name} to ${project.title}`,
-        description: colorwayId
-          ? `The project has the new picture, "${result.value.itemTitle}". The earlier one stays in your Swatchbook.`
-          : undefined,
+        description: !colorwayId
+          ? undefined
+          : result.value.replaced
+            ? `Its picture, "${result.value.itemTitle}", now shows the new colors wherever it is used.`
+            : `The project has the new picture, "${result.value.itemTitle}".`,
         action: { label: "Open the project", href: result.value.workbenchHref },
       });
     } catch (error) {
@@ -687,6 +759,7 @@ export function ColorwayStudio({ view }: ColorwayStudioProps) {
           onSave: saveSelected,
           onDownload: () => openExport("single"),
           onDelete: () => setDeleting(selected),
+          onRename: (name: string) => rename(selected, name),
           className: "flex-1",
         }
       : null;
@@ -764,6 +837,13 @@ export function ColorwayStudio({ view }: ColorwayStudioProps) {
               manual={manual}
               onAddManual={(color) => changeManual([...manual, color])}
               onRemoveManual={(hex) => changeManual(manual.filter((color) => color.hex !== hex))}
+              suggest={{
+                status: suggesting.status,
+                message: suggesting.status === "problem" ? suggesting.message : null,
+                cached: suggesting.status === "done" && suggesting.cached,
+                palettes: suggested,
+                onSuggest: () => void suggestPalettes(),
+              }}
             />
 
             {ready?.standIn ? (

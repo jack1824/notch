@@ -347,6 +347,8 @@ export function RangePlanner({ view }: RangePlannerProps) {
               notesStage={view.notesStage}
               summary={summary}
               flags={flags}
+              saveState={saveState}
+              onFlush={autosave.flush}
               className="border-t border-line xl:w-[340px] xl:shrink-0 xl:border-t-0 xl:border-l"
             />
           ) : null}

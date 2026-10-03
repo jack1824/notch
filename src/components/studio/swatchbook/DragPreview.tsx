@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { NoteCard, SwatchCard, type SwatchPlacement } from "@/components/ui/SwatchCard";
 import type { PaletteColor } from "@/lib/types";
-import { PALETTE_CARD, type BookItem } from "./model";
+import { cardCaption, PALETTE_CARD, type BookItem } from "./model";
 import { PaletteStripes } from "./PaletteCard";
 import { CardContent } from "./SwatchItemCard";
 
@@ -49,7 +49,7 @@ export function DragPreview({ item, palette, placement, scale, selected }: DragP
         x={0}
         y={0}
         selected={selected}
-        caption={item.caption}
+        caption={cardCaption(item)}
         color={item.color ?? undefined}
         image={item.imageSrc ? { src: item.imageSrc, alt: "" } : undefined}
         imageWidth={item.tableWidth}

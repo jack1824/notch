@@ -10,6 +10,8 @@ import { criticScopeLine } from "@/lib/range/critic";
 import type { RangeSummary } from "@/lib/range/summary";
 import { AREA_LABELS } from "@/lib/range/types";
 import { settle } from "@/lib/saving";
+import type { SaveState } from "@/components/studio/tech-pack/autosave";
+import { AskRangeCritic } from "./AskRangeCritic";
 import { useDismissed } from "./useDismissed";
 
 // The Range Critic panel (RangePlanner.dc.html:62-73). What it holds today is the engine's
@@ -21,11 +23,10 @@ import { useDismissed } from "./useDismissed";
 // mark and are not logged in the AI log.
 //
 // The header's toggle says "Show Range Critic" rather than the mockup's "Ask the Range
-// Critic": showing the counted notes asks nothing of anyone. "Ask" comes with the Assistant.
-//
-// The mockup's Assistant critique (the range_critic capability, docs/BRANCH_AI_PLAN.md §7.2)
-// is not live yet: the panel keeps its place at the end, marked with the notch mark and
-// "Coming with the Assistant", and never pretends to have read the sketches.
+// Critic": showing the counted notes asks nothing of anyone. The asking is the Assistant's
+// section at the end (AskRangeCritic, the range_critic capability, docs/BRANCH_AI_PLAN.md
+// §7.2), marked with the notch mark, an "Ask the Range Critic" AI action and its logged
+// observations.
 
 export interface RangeCriticProps {
   id: string;
@@ -34,6 +35,10 @@ export interface RangeCriticProps {
   notesStage: { label: string } | null;
   summary: RangeSummary;
   flags: RangeFlag[];
+  /** The plan's autosave state: the Assistant reads the plan as saved. */
+  saveState: SaveState;
+  /** Sends a change still waiting to save. */
+  onFlush: () => void;
   className?: string;
 }
 
@@ -54,7 +59,7 @@ function noteText(flag: RangeFlag): string {
   return `Range Critic, ${AREA_LABELS[flag.area].toLowerCase()}: ${flag.message}.${detail ? ` ${detail}` : ""}`;
 }
 
-export function RangeCritic({ id, projectId, notesStage, summary, flags, className }: RangeCriticProps) {
+export function RangeCritic({ id, projectId, notesStage, summary, flags, saveState, onFlush, className }: RangeCriticProps) {
   const { ids, dismiss, restoreAll } = useDismissed(projectId);
   const { toast } = useToast();
   // Notes added (or on their way) this visit, by flag id and the text added.
@@ -157,17 +162,8 @@ export function RangeCritic({ id, projectId, notesStage, summary, flags, classNa
         </p>
       ) : null}
 
-      <div className="mt-auto flex flex-col gap-2 border border-dashed border-line p-4">
-        <div className="flex items-center gap-2">
-          <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true" className="shrink-0 text-indigo">
-            <path d="M1 2 L17 2 L9 16 Z" fill="currentColor" />
-          </svg>
-          <h3 className="text-14 font-semibold">Questions from the Assistant</h3>
-        </div>
-        <p className="text-13 leading-normal text-ink-2">
-          Coming with the Assistant: it will read your looks and sketches and ask about cohesion, proportion and
-          silhouette, as questions for you. Nothing in the plan changes until you say so.
-        </p>
+      <div className="mt-auto pt-2">
+        <AskRangeCritic projectId={projectId} lookCount={summary.looks} saveState={saveState} onFlush={onFlush} />
       </div>
     </aside>
   );

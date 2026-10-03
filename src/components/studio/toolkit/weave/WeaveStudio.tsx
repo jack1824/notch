@@ -1,6 +1,7 @@
 "use client";
 
 import { Redo2, SlidersHorizontal, Undo2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { removeWeaveDraft, saveWeaveDraft } from "@/app/studio/tools/weave-studio/actions";
@@ -744,6 +745,16 @@ export function WeaveStudio({ view }: WeaveStudioProps) {
                 </button>
               ) : null}
             </div>
+            {doc.savedId ? (
+              // "Save to Sample Log" (WeaveStudio.dc.html:95): the Sample Log opens its form with
+              // a woven sample from this draft, as last saved.
+              <Link
+                href={`/studio/samples?from=weave&draft=${encodeURIComponent(doc.savedId)}`}
+                className="touch-target self-start text-13 font-semibold text-indigo underline-offset-2 hover:underline"
+              >
+                Log a woven sample of this draft
+              </Link>
+            ) : null}
           </section>
 
           {savedDrafts("border-t border-line pt-5 xl:hidden")}

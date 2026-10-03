@@ -15,6 +15,9 @@ const DESCRIPTIONS: Record<string, string> = {
 /** Shown under the choices when Continue is pressed with nothing chosen. */
 export const CHOICE_MISSING = "Choose your branch to continue.";
 
+/** Shown under the name field when Continue is pressed without a name. */
+export const NAME_MISSING = "Write your name to continue.";
+
 export interface BranchChoice {
   /** The stored key, e.g. "textile_design". */
   key: string;

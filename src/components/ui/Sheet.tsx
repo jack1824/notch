@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { useRef, type ReactElement, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 // A modal panel that is a bottom sheet on phones and a centered panel from md up. The sheet
@@ -15,6 +15,10 @@ import { cx } from "@/lib/cx";
 // returns to the trigger, and the page behind is inert. A sheet opened without a trigger (from
 // a selection, a menu command, a query parameter) returns focus to whatever had it when it
 // opened. The title and description are real Dialog.Title and Dialog.Description.
+//
+// Sheets stack: one opened over another (a confirm over a form, a picker over an editor) sits
+// a layer higher, so its overlay dims the sheet below as well as the page. Each open sheet
+// takes the next layer when its content mounts and gives it back when it closes.
 
 export interface SheetProps {
   /** Controlled open state. Leave out with `trigger` for an uncontrolled sheet. */
@@ -44,6 +48,28 @@ export interface SheetProps {
 
 const WIDTH = { sm: "md:max-w-[440px]", md: "md:max-w-[560px]" } as const;
 
+/** The layers taken by open sheets, bottom first. */
+const layers: symbol[] = [];
+
+/** The overlay and content z-index of a layer: 40 and 50 at the bottom (z-40, z-50), 10 more per sheet above. */
+function layerStyle(layer: number, part: "overlay" | "content") {
+  return layer === 0 ? undefined : { zIndex: (part === "overlay" ? 40 : 50) + layer * 10 };
+}
+
+/** Takes a layer while mounted (inside Dialog.Content, so while the sheet is open) and reports it. */
+function SheetLayer({ onLayer }: { onLayer: (layer: number) => void }) {
+  useLayoutEffect(() => {
+    const token = Symbol("sheet");
+    layers.push(token);
+    onLayer(layers.length - 1);
+    return () => {
+      const at = layers.indexOf(token);
+      if (at >= 0) layers.splice(at, 1);
+    };
+  }, [onLayer]);
+  return null;
+}
+
 export function Sheet({
   open,
   onOpenChange,
@@ -59,15 +85,20 @@ export function Sheet({
 }: SheetProps) {
   // What had focus when the sheet opened, for sheets without a trigger to return to.
   const returnTo = useRef<HTMLElement | null>(null);
+  const [layer, setLayer] = useState(0);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-night/60 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
+        <Dialog.Overlay
+          style={layerStyle(layer, "overlay")}
+          className="fixed inset-0 z-40 bg-night/60 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out"
+        />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
           onEscapeKeyDown={onEscapeKeyDown}
+          style={layerStyle(layer, "content")}
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
@@ -90,6 +121,7 @@ export function Sheet({
             className,
           )}
         >
+          <SheetLayer onLayer={setLayer} />
           <span aria-hidden="true" className="h-1 w-10 shrink-0 self-center rounded-full bg-line md:hidden" />
           <div className={cx("flex items-start gap-3", hideTitle && "justify-end")}>
             <div className={cx("flex min-w-0 flex-1 flex-col gap-1.5", hideTitle && "sr-only")}>

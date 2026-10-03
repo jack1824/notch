@@ -45,12 +45,31 @@ function samples(): { name: string; def: Def; input: unknown; ctx: StudentContex
       },
       ctx: aditiContext(),
     },
+    {
+      name: "palette_suggestions",
+      def: as(CAPABILITIES.palette_suggestions),
+      input: {
+        references: [
+          { id: "ref-1", title: "Laterite wall", colors: [{ name: "Laterite", hex: "#9A4A26" }, { name: "Indigo", hex: "#2E3A87" }] },
+        ],
+      },
+      ctx: aditiContext(),
+    },
   ];
 }
 
 describe("the capability registry", () => {
   it("has a definition for every capability id, under its own id", () => {
-    const ids: CapabilityId[] = ["brief_decoder", "research_partner", "provocations", "range_critic", "technical_checker", "writing", "mock_jury"];
+    const ids: CapabilityId[] = [
+      "brief_decoder",
+      "research_partner",
+      "provocations",
+      "range_critic",
+      "technical_checker",
+      "writing",
+      "mock_jury",
+      "palette_suggestions",
+    ];
     for (const id of ids) {
       expect(CAPABILITIES[id].id).toBe(id);
       expect(capability(id)).toBe(CAPABILITIES[id]);
@@ -61,9 +80,16 @@ describe("the capability registry", () => {
     expect(N3_CAPABILITIES).toEqual(["writing", "brief_decoder", "mock_jury", "research_partner"]);
   });
 
-  it("asks for text modes only for now, with sane limits", () => {
+  it("reads pictures only in the range critic and the technical checker, with sane limits", () => {
+    const vision = new Set(["range_critic", "technical_checker"]);
     for (const { name, def } of samples()) {
-      expect(def.needs, name).toEqual({ vision: false, maxImages: 0 });
+      if (vision.has(name)) {
+        expect(def.needs.vision, name).toBe(true);
+        expect(def.needs.maxImages, name).toBeGreaterThan(0);
+        expect(def.needs.maxImages, name).toBeLessThanOrEqual(12);
+      } else {
+        expect(def.needs, name).toEqual({ vision: false, maxImages: 0 });
+      }
       expect(def.promptVersion, name).toBeGreaterThanOrEqual(1);
       expect(def.maxOutputTokens, name).toBeGreaterThanOrEqual(1_000);
       expect(def.temperature, name).toBeGreaterThanOrEqual(0);
