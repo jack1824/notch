@@ -44,7 +44,10 @@ export function ReelsAndAds({ assets, className }: ReelsAndAdsProps) {
       ) : (
         <p className="border-t border-line pt-2 text-14 text-ink-2">
           Reels and 3D ads you make show here.{" "}
-          <Link href="/studio/tools/motion-ad" className="font-semibold text-accent hover:text-accent-hover">
+          <Link
+            href="/studio/tools/motion-ad"
+            className="touch-target font-semibold whitespace-nowrap text-accent hover:text-accent-hover"
+          >
             Make a 3D motion ad
           </Link>
         </p>

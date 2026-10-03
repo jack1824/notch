@@ -18,8 +18,10 @@ import { useDismissed } from "./useDismissed";
 // rule-based reading of the plan (rangeChecks in src/lib/range/checks.ts): warnings, which the
 // strip shows too, and notes, which only show here. Each says what it found and what the
 // student could do. "Add to stage notes" puts it, as worded here, at the end of the notes of the
-// stage the Range Planner belongs to (addCriticNoteAction); "Dismiss" hides it in this browser
-// until the finding changes. These are counted, not written by AI, so they carry no Assistant
+// stage the Range Planner belongs to (addCriticNoteAction), and says, here and in its toast with
+// a link to the stage, that stage notes are the chapter's text once the project is published,
+// so the student edits the note into her own words (or removes it) first; "Dismiss" hides it in
+// this browser until the finding changes. These are counted, not written by AI, so they carry no Assistant
 // mark and are not logged in the AI log.
 //
 // The header's toggle says "Show Range Critic" rather than the mockup's "Ask the Range
@@ -82,7 +84,14 @@ export function RangeCritic({ id, projectId, notesStage, summary, flags, saveSta
       return;
     }
     setAdded((current) => ({ ...current, [flag.id]: text }));
-    toast({ title: `Added to the ${result.value.stageLabel} notes` });
+    toast({
+      title: `Added to the ${result.value.stageLabel} notes`,
+      description: "Stage notes show on your portfolio page once the project is published. Edit them there first.",
+      action: {
+        label: "Edit the notes",
+        href: `/studio/workbench/${encodeURIComponent(projectId)}?stage=${encodeURIComponent(result.value.stageKey)}`,
+      },
+    });
   }
 
   return (
@@ -147,6 +156,12 @@ export function RangeCritic({ id, projectId, notesStage, summary, flags, saveSta
             );
           })}
         </ul>
+      ) : null}
+
+      {notesStage && shown.length > 0 ? (
+        <p className="border-t border-line pt-3 text-13 leading-normal text-ink-2">
+          {`A note you add goes into the ${notesStage.label} notes, which show on your portfolio page once the project is published. Edit it there into your own words first.`}
+        </p>
       ) : null}
 
       {hidden > 0 ? (

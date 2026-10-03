@@ -48,6 +48,18 @@ describe("buildHandoffMessage", () => {
     expect(message("custom")).toContain("Tile 28 x 28 cm, repeat file attached");
   });
 
+  it("names the tile and layout a straight-repeat block holds", () => {
+    const blockOf = { tileWidthCm: 28, tileHeightCm: 28, layout: "half_drop" as const, offsetYPct: 50 };
+    const message = buildHandoffMessage({ ...MOCKUP_FABRIC, tileWidthCm: 56, layout: "straight", blockOf });
+    expect(message).toContain(
+      "Tile 56 x 28 cm (28 x 28 cm tiles in a half-drop, set out to repeat straight), repeat file attached (PNG, 300 DPI, RGB).",
+    );
+    // A straight repeat is its own block: nothing to add.
+    expect(buildHandoffMessage({ ...MOCKUP_FABRIC, blockOf: { ...blockOf, layout: "straight" } })).toContain(
+      "Tile 28 x 28 cm, repeat file attached",
+    );
+  });
+
   it("carries the real specs: length, width, method, file and color mode", () => {
     expect(
       buildHandoffMessage({
@@ -170,12 +182,25 @@ describe("prepareHandoff and partners", () => {
     expect(partnersFor([partner, inactive, paper, elsewhere], "textile", "chennai").map((p) => p.name)).toEqual(["Test Print Works"]);
   });
 
+  it("never offers a placeholder row as a partner, nor ties the placeholders to a city", () => {
+    const stored = PLACEHOLDER_PARTNERS.map((placeholder) => ({ ...placeholder, city: "Chennai" }));
+    // A student in Pune, or with no city: the placeholders, with no city on them.
+    for (const city of ["Pune", undefined]) {
+      const offered = partnersFor(stored, "textile", city);
+      expect(offered.map((p) => p.name)).toEqual(["[Digital textile printer]", "[Second textile printer]"]);
+      expect(offered.every((p) => p.city === "")).toBe(true);
+    }
+    // A real partner in the student's city comes first, alone.
+    expect(partnersFor([...stored, partner], "textile", "Chennai").map((p) => p.name)).toEqual(["Test Print Works"]);
+  });
+
   it("keeps placeholder partners as placeholders, in a plain area with no NIFT", () => {
     for (const placeholder of PLACEHOLDER_PARTNERS) {
       expect(isPlaceholderPartner(placeholder)).toBe(true);
       expect(JSON.stringify(placeholder)).not.toMatch(/NIFT/i);
     }
     expect(isPlaceholderPartner(partner)).toBe(false);
-    expect(partnerMetaParts(PLACEHOLDER_PARTNERS[0])).toEqual(["Chennai", "from 1 m"]);
+    expect(partnerMetaParts(PLACEHOLDER_PARTNERS[0])).toEqual(["from 1 m"]);
+    expect(partnerMetaParts(partner)[0]).toBe(partner.city);
   });
 });

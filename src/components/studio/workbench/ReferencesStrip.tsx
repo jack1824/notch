@@ -84,7 +84,9 @@ export function ReferencesStrip({
                     style={reference.src ? undefined : { backgroundColor: reference.color }}
                   >
                     {reference.src ? (
-                      <Image src={reference.src} alt="" fill unoptimized sizes="56px" className="object-cover" />
+                      // Under the title, so loaded with the page: on a stage with no pictures
+                      // yet, one of these can be the largest thing on screen.
+                      <Image src={reference.src} alt="" fill unoptimized sizes="56px" loading="eager" className="object-cover" />
                     ) : reference.kind !== "image" ? (
                       <span className="line-clamp-3 px-1 text-left text-11 leading-[1.2] text-ink">{reference.label}</span>
                     ) : null}

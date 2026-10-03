@@ -7,6 +7,7 @@ import { applyStageEdit, neighbourPosition, renumberStages } from "./stage-edits
 import { applyLiveChange, initialLiveStages } from "./stage-state";
 import { noteSegments, paragraphsOf } from "./stage-text";
 import { cleanHex, colorChoices } from "./project-colors";
+import { MAX_PROJECT_TITLE, normalizeProjectTitle, projectTitleProblem } from "./project-title";
 import { filterPicker } from "./picker-filter";
 
 function stage(key: string, extra: Partial<WorkbenchStageView> = {}): WorkbenchStageView {
@@ -163,6 +164,15 @@ describe("project colors", () => {
     expect(choices[0]).toEqual({ name: "Current color", hex: "#123456" });
     expect(choices[1]).toEqual({ name: "Rust", hex: "#8E3328" });
     expect(choices.filter((c) => c.hex === "#8E3328")).toHaveLength(1);
+  });
+});
+
+describe("project title", () => {
+  it("collapses spaces and refuses an empty or over-long name with a sentence", () => {
+    expect(normalizeProjectTitle("  Kolam   knitted ")).toBe("Kolam knitted");
+    expect(projectTitleProblem("")).toBe("Give the project a name.");
+    expect(projectTitleProblem("A".repeat(MAX_PROJECT_TITLE))).toBeNull();
+    expect(projectTitleProblem("A".repeat(MAX_PROJECT_TITLE + 1))).toBe("Shorten the name to 120 characters or fewer.");
   });
 });
 

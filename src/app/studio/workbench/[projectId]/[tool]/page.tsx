@@ -7,8 +7,8 @@ import { getWorkbenchProject } from "@/lib/data/studio";
 import { projectToolComingSoon } from "@/lib/studio-nav";
 
 // A project's tools that are not built yet (docs/SCREENS.md §21, §23, §27; projectToolComingSoon):
-// /studio/workbench/<projectId>/boards (Research boards), /lineup (Line-up) and /mock-jury
-// (Mock jury practice). The Range Planner, Fit Log and Fabric and trims are built at /range,
+// /studio/workbench/<projectId>/boards (Research boards) and /lineup (Line-up); /mock-jury
+// points to mock jury practice in the Assistant. The Range Planner, Fit Log and Fabric and trims are built at /range,
 // /fit and /materials (static route folders, which win over this one). Each names its
 // project over the title, says what the tool will do and when it arrives, and leads back to
 // the project, which becomes the active one (the accent, and the sidebar's project tools).
@@ -39,6 +39,8 @@ export default async function ProjectToolComingSoonPage({ params }: ProjectToolP
   const view = await loadView(projectId);
   if (!view) notFound();
   const { project } = view;
+  // Mock jury opens the project on the stage that offers it (the final stage is always on).
+  const stage = page.stage ? view.stages.find((candidate) => candidate.key === page.stage) : undefined;
 
   return (
     <>
@@ -47,8 +49,10 @@ export default async function ProjectToolComingSoonPage({ params }: ProjectToolP
         title={page.title}
         description={page.description}
         arrives={page.arrives}
+        status={page.status}
         tool
         project={{ title: project.title, href: project.href }}
+        action={stage ? { label: `Open ${stage.label}`, href: `${project.href}?stage=${stage.key}` } : undefined}
       />
     </>
   );

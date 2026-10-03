@@ -78,7 +78,7 @@ describe("printStudioView", () => {
     expect(his.files).toEqual([]);
   });
 
-  it("offers the bracketed placeholder partners in Chennai, never invented ones", () => {
+  it("offers the bracketed placeholder partners, never invented ones nor a city that is not the student's", () => {
     const t = withFiles();
     const view = printStudioView(t, studentOf(t, "aditirao"));
     expect(view.partners.textile.map((partner) => partner.name)).toEqual([
@@ -86,8 +86,21 @@ describe("printStudioView", () => {
       "[Second textile printer]",
     ]);
     expect(view.partners.paper.map((partner) => partner.name)).toEqual(["[Paper print shop]", "[Second print shop]"]);
-    expect(view.partnerCity).toBe("Chennai");
+    expect(view.partnerCity).toBeNull();
+    expect(view.partners.textile.every((partner) => partner.city === "")).toBe(true);
+    const aditi = studentOf(t, "aditirao");
+    expect(view.partnerNote).toEqual(
+      aditi.city
+        ? { text: `Notch has no print partners listed in ${aditi.city} yet. Name a printer you know in the message.`, askCity: false }
+        : expect.objectContaining({ askCity: true }),
+    );
     expect(view.studentName).toBe("Aditi Rao");
+    // A student elsewhere, or with no city, is never told about another city.
+    const pune = printStudioView(t, { ...aditi, city: "Pune" });
+    expect(pune.partnerCity).toBeNull();
+    expect(pune.partnerNote?.text).toContain("in Pune yet");
+    const nowhere = printStudioView(t, { ...aditi, city: "" });
+    expect(nowhere.partnerNote).toMatchObject({ askCity: true });
   });
 
   it("puts the project's name and palette on a board, under its mood stage's label", () => {

@@ -1,3 +1,4 @@
+import { templateFor } from "../disciplines";
 import { techPackForLook } from "../fit/compare";
 import {
   bomForLook,
@@ -110,6 +111,8 @@ export interface MaterialsView {
   };
   /** The range plan's number of looks, or null without a plan. */
   planLooks: number | null;
+  /** The project's branch has the Range Planner (Fashion design); else its looks are set in Project details. */
+  rangePlanner: boolean;
   /** The project's tech pack, and the look its name gives (null when the name has no look number). */
   techPack: { lookName: string; lookNo: number | null; bomLines: number } | null;
   /**
@@ -210,6 +213,7 @@ export function materialsView(t: Tables, owner: Profile, projectId: string): Mat
       unpriced: total.unpriced,
     },
     planLooks,
+    rangePlanner: templateFor(project.discipline).some((stage) => stage.tools.includes("range_planner")),
     techPack: pack
       ? {
           lookName: pack.look_name,

@@ -174,6 +174,9 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
   const inFlight = useRef(new Set<Promise<unknown>>());
   // List edits and ticks go to the server one after another, so indexes stay true.
   const listQueue = useRef<Promise<unknown>>(Promise.resolve());
+  // Uploads go to the server one after another, in the order the files were chosen: the store
+  // adds each picture at the end of its stage, so the first file chosen stays first (the cover).
+  const uploadQueue = useRef<Promise<unknown>>(Promise.resolve());
   const [selected, setSelected] = useState<StageKey>(initialStage);
   // Each stage's text as the student last typed it here, so the publish check and a return to
   // the stage see it before its save lands. A failed save keeps it.
@@ -379,6 +382,8 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
    * "Upload images": each file shows at once from its object URL and saves on its own, with
    * its pixel size and named palette read in the browser first (readImage; a picture whose
    * colors cannot be read in time saves without them, and the Swatchbook fills them in).
+   * Files are read side by side but saved one after another in the order chosen (uploadQueue),
+   * so the stage keeps that order after a reload and the first file chosen can be the cover.
    * A file the store would refuse (its type, its size) never shows a tile: a toast says why
    * and names it. A save that fails takes its tile away with a toast naming the file, which
    * may land on another page if the student has moved on.
@@ -396,12 +401,15 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
         itemId: null,
       };
       const id = pendingUploads.add(upload);
+      const facts = readImage(file);
+      const turn = uploadQueue.current;
       const sent = (async () => {
         const form = new FormData();
         form.set("file", file);
         form.set("projectId", projectId);
         form.set("stage", key);
-        appendImageFacts(form, await readImage(file));
+        appendImageFacts(form, await facts);
+        await turn;
         const result = await attempt(() => uploadImage(form));
         if (result.ok) {
           // The tile stays until the refreshed props show the saved picture in its place.
@@ -411,6 +419,8 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
           toast({ title: result.error, description: file.name });
         }
       })();
+      // The next file waits for this one, whether it saved or not.
+      uploadQueue.current = sent.catch(() => undefined);
       inFlight.current.add(sent);
       void sent.finally(() => inFlight.current.delete(sent));
     }

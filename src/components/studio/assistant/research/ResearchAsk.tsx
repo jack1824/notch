@@ -28,10 +28,14 @@ export interface ResearchAskProps {
   recent: readonly RecentQuestion[];
   /** Opens a question asked before: its stored run, or the question in the field. */
   onOpenRecent: (entry: RecentQuestion) => void;
+  /** Two questions to start from (researchSuggestions); one fills the field, asking is still a tap. */
+  suggestions?: readonly string[];
 }
 
-export function ResearchAsk({ question, onQuestionChange, scope, onScopeChange, onAsk, recent, onOpenRecent }: ResearchAskProps) {
+export function ResearchAsk({ question, onQuestionChange, scope, onScopeChange, onAsk, recent, onOpenRecent, suggestions = [] }: ResearchAskProps) {
   const scopeLabel = useId();
+  const fieldId = useId();
+  const suggestionsLabel = useId();
   const ready = question.trim().length >= 3;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -44,6 +48,7 @@ export function ResearchAsk({ question, onQuestionChange, scope, onScopeChange, 
       </p>
       <Field label="Ask about a craft, technique, designer or period">
         <TextInput
+          id={fieldId}
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           maxLength={500}
@@ -53,6 +58,26 @@ export function ResearchAsk({ question, onQuestionChange, scope, onScopeChange, 
           className="text-14"
         />
       </Field>
+      {suggestions.length > 0 ? (
+        <div role="group" aria-labelledby={suggestionsLabel} className="-mt-1 flex flex-col gap-1">
+          <span id={suggestionsLabel} className="text-13 text-ink-2">
+            Start from
+          </span>
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => {
+                onQuestionChange(suggestion);
+                document.getElementById(fieldId)?.focus();
+              }}
+              className="cursor-pointer self-start border-l-2 border-line py-0.5 pl-3 text-left text-13 leading-[1.4] text-ink transition-colors hover:border-indigo hover:text-indigo pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-1.5">
         <span id={scopeLabel} className="text-13 text-ink-2">
           Look in

@@ -46,8 +46,9 @@ function hasFile(asset: MadeFromView): boolean {
 /** The toast title when a removal did not reach the store (SAVE_FAILED speaks of saving). */
 const REMOVE_FAILED = "Not removed. Try again.";
 
+/** A link inside a sentence: kept on one line, so its 44px touch area (touch-target) is one box. */
 const INLINE_LINK =
-  "font-semibold text-indigo underline underline-offset-2 transition-colors hover:text-indigo-hover";
+  "touch-target font-semibold whitespace-nowrap text-indigo underline underline-offset-2 transition-colors hover:text-indigo-hover";
 
 // Workbench.dc.html:84-86: 8px above and below, a line on top, 14px at 1.3, 10px apart from
 // lg (45px from row to row). Below lg each row is a 44px target on its own. The line sits on

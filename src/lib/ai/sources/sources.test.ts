@@ -160,6 +160,18 @@ describe("claims and the not-found rule", () => {
     expect(claimProblem(invented, dabu)).toBe("has a quote that is too short to check: copy at least 5 words from S1");
   });
 
+  it("accepts a maker or date the record's own title names (a museum record's heading), with the quote from its text", () => {
+    const record = toContextPassages([
+      passage({
+        title: "Ajrakh process samples by Ismail Mohammad Khatri, 2006",
+        passage: "The dyer block-prints resist paste on the areas to remain white, and mordant pastes to fix the colour.",
+      }),
+    ]);
+    const quote = "block-prints resist paste on the areas to remain white";
+    expect(claimProblem({ source_id: "S1", quote, text: "Ismail Mohammad Khatri made these process samples in 2006." }, record)).toBeNull();
+    expect(claimProblem({ source_id: "S1", quote, text: "They were made in 1950 by Abdul Khatri." }, record)).toContain('"1950"');
+  });
+
   it("refuses a claim that states a number or a name its passage does not, even with a real quote", () => {
     const dabu = toContextPassages([
       passage({ passage: "Dabu is a mud resist printing technique. The mud is made of clay, lime and gum, and it is applied with a block. It dries for two days." }),

@@ -377,6 +377,20 @@ describe("Assistant routes: the tool capabilities", () => {
     expect((await rows())[0]).toMatchObject({ capability: "technical_checker", counted: true });
   });
 
+  it("checks the repeat, never the tech pack, when asked from the stage that makes repeats", async () => {
+    const t = await db.readTables();
+    const repeatStage = t.project_stages.find((stage) => stage.project_id === ID.project.monsoon && stage.stage === "develop")!;
+    expect(t.tech_packs.some((pack) => pack.project_id === ID.project.monsoon)).toBe(true);
+    // The seed's repeat was saved before the print check ran with every save.
+    await db.writeTables((tables) => {
+      for (const repeat of tables.repeats) if (repeat.project_id === ID.project.monsoon) repeat.preflight = null;
+    });
+    const reply = await json(await checker.POST(post("/api/ai/technical_checker", { projectId: ID.project.monsoon, stage: repeatStage.stage })));
+    expect(reply).toMatchObject({ ok: false, failure: "needs_input" });
+    expect(reply.message).toMatch(/Repeat Maker/);
+    expect(calls).toHaveLength(0);
+  });
+
   it("suggests palettes from her references and logs the chore as a chore", async () => {
     const t = await db.readTables();
     const refs = t.items.filter((item) => item.palette.length > 0 && t.project_items.some((link) => link.item_id === item.id && link.project_id === ID.project.monsoon));

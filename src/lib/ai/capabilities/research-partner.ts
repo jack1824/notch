@@ -469,6 +469,14 @@ export const researchPartner: CapabilityDef<ResearchPartnerInput, ResearchPartne
     return redact(finished, input.withheld_names);
   },
 
+  /**
+   * An answer counts when it has at least one claim that checked out against its source; one
+   * that found no reliable source for any of it does not use up an action (themes always count).
+   */
+  counts(output, input) {
+    return input.mode === "themes" || output.claims.length > 0;
+  },
+
   /** As the mockup's AI log writes them (Assistant.dc.html:131-132). */
   summary(output, input) {
     if (input.mode === "themes") {

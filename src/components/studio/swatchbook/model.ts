@@ -12,6 +12,24 @@ import type { Hex } from "@/lib/types";
 export type SwatchView = "grid" | "table";
 
 /**
+ * The cookie that keeps the student's Grid / Cutting table choice on this browser, so a
+ * reload or a later visit opens the view they chose. A cookie rather than localStorage: the
+ * server reads it, so the first paint is already the chosen view (no switch after hydration).
+ */
+export const VIEW_COOKIE = "notch-swatchbook-view";
+const VIEW_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/** A view named in the address or the cookie, or undefined for anything else. */
+export function parseView(value: string | null | undefined): SwatchView | undefined {
+  return value === "grid" || value === "table" ? value : undefined;
+}
+
+/** The document.cookie assignment that remembers a chosen view for a year. */
+export function viewCookie(view: SwatchView): string {
+  return `${VIEW_COOKIE}=${view}; Path=/studio; Max-Age=${VIEW_COOKIE_MAX_AGE}; SameSite=Lax`;
+}
+
+/**
  * An item as the screen holds it: the data view, or a picture the student has just dropped
  * onto the page, shown from an object URL (imageSrc) until the saved item arrives with the
  * page's refreshed data. Such a picture has no tile color until then.

@@ -1,4 +1,5 @@
 import type { AiActionLog, CacheLookup, QuotaDecision, QuotaRequest } from "../ai/run";
+import { allowanceUsedMessage } from "../ai-server/reply";
 import { STUDIO_TIME_ZONE } from "../dates";
 import type { AiAction, AiActionCapability, DateString, Profile, Project, Timestamp, UUID } from "../types";
 import { EditError, ownProject, short, touch, type EditContext } from "./edits";
@@ -187,7 +188,7 @@ export function checkAiQuota(t: Tables, request: QuotaRequest): QuotaDecision {
       return {
         ok: false,
         failure: "allowance_used",
-        message: `You have used this month's ${allowance.limit} Assistant actions. They reset on ${resetDayLabel(allowance.resetsOn)}.`,
+        message: allowanceUsedMessage({ limit: allowance.limit, resetLabel: resetDayLabel(allowance.resetsOn) }),
       };
     }
   }

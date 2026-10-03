@@ -89,3 +89,13 @@ export function failureCopy(failure: ReplyFailure): string {
 export function allowanceLine(allowance: Pick<AllowanceView, "left" | "limit">): string {
   return `${allowance.left} of ${allowance.limit} left this month`;
 }
+
+/**
+ * The sentence for an allowance that is used up, with the day it comes back: "You have used
+ * this month's 100 Assistant actions. They reset on 1 November." With no actions this month at
+ * all (a limit of 0), the number is left out.
+ */
+export function allowanceUsedMessage(allowance: Pick<AllowanceView, "limit" | "resetLabel">): string {
+  const actions = allowance.limit > 0 ? `${allowance.limit} Assistant actions` : "Assistant actions";
+  return `You have used this month's ${actions}. They reset on ${allowance.resetLabel}.`;
+}

@@ -21,7 +21,11 @@ import type { PartnerType, PrintPartner } from "./types";
 // "[Your name]") for them to fill in before sending; findPlaceholders lists what is left. A
 // share link replaces "attached" with "linked below" and goes on its own last line, so the
 // chat app links it cleanly. A repeat that is not straight says its layout, since the
-// printer has to set it ("Tile 28 x 28 cm in a half-drop repeat, file attached").
+// printer has to set it ("Tile 28 x 28 cm in a half-drop repeat, file attached"). A file that
+// is the straight-repeat block of such a repeat gives the block's size, which is what the
+// printer sets, and names the tile and layout it holds ("Tile 56 x 28 cm (28 x 28 cm tiles in
+// a half-drop, set out to repeat straight), repeat file attached"), so the message matches
+// both the file and the student's preview.
 
 export const NAME_PLACEHOLDER = "[Your name]";
 export const FABRIC_PLACEHOLDER = "[fabric]";
@@ -51,6 +55,8 @@ export interface FabricHandoff {
   tileHeightCm: number;
   /** Default straight. Pass straight when the file is the straight-repeat block. */
   layout?: RepeatLayout;
+  /** When the file is the straight-repeat block of a repeat that drops or steps: that repeat's tile and layout. */
+  blockOf?: { tileWidthCm: number; tileHeightCm: number; layout: RepeatLayout; offsetXPct?: number; offsetYPct?: number } | null;
   offsetXPct?: number;
   offsetYPct?: number;
   /** Default "png". */
@@ -100,10 +106,11 @@ function fabricMessage(spec: FabricHandoff): string {
   const repeat = repeatPhrase(spec.layout ?? "straight", spec.offsetXPct, spec.offsetYPct);
   const file = repeat ? "file" : "repeat file";
   const where = spec.shareUrl ? "linked below" : "attached";
-  const tile =
+  const size =
     positive(spec.tileWidthCm) && positive(spec.tileHeightCm)
       ? formatTileSize(spec.tileWidthCm, spec.tileHeightCm)
       : "[tile size]";
+  const tile = blockNote(spec.blockOf) ? `${size} (${blockNote(spec.blockOf)})` : size;
   const mode = colorModeName(spec.colorMode ?? "rgb");
   const lines = [
     `Hi, I would like ${quantity} ${method} on ${fabric}, ${width} width. ` +
@@ -160,6 +167,14 @@ function repeatPhrase(layout: RepeatLayout, offsetXPct?: number, offsetYPct?: nu
     if (step > 0) return ` with a ${trimNumber(Math.round(step * 1000) / 10)}% step`;
   }
   return "";
+}
+
+/** "28 x 28 cm tiles in a half-drop, set out to repeat straight", or null when there is no block. */
+function blockNote(blockOf: FabricHandoff["blockOf"]): string | null {
+  if (!blockOf || !positive(blockOf.tileWidthCm) || !positive(blockOf.tileHeightCm)) return null;
+  const phrase = repeatPhrase(blockOf.layout, blockOf.offsetXPct, blockOf.offsetYPct).replace(/ repeat$/, "");
+  if (!phrase) return null;
+  return `${formatTileSize(blockOf.tileWidthCm, blockOf.tileHeightCm)} tiles${phrase}, set out to repeat straight`;
 }
 
 function colorModeName(mode: ColorMode): string {

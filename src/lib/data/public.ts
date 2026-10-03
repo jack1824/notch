@@ -1,10 +1,12 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
+import { studentOwnText } from "../ai/assistant-notes";
 import { sourceCaption } from "../captions";
 import { craftTitle, visitDate, type PublicCraftDoc } from "../crafts/view";
 import { disciplineLabel, templateStageOf } from "../disciplines";
 import { fileHref, portfolioHref } from "../files";
 import { garmentFor } from "../garment";
 import { countedStages } from "../progress";
+import { titleWithoutSource } from "../research/save";
 import { readTables } from "../store/db";
 import type { Tables } from "../store/tables";
 import type { Hex, Item, PaletteColor, Profile, Project, StageKey, TemplateId, UUID } from "../types";
@@ -73,7 +75,7 @@ export interface TechPackExcerptView {
 
 export interface ChapterView {
   stage: StageKey;
-  /** "01" to "07" */
+  /** "01" to "N": consecutive among the chapters the page shows. */
   number: string;
   label: string;
   /** Anchor id on the page: the stage key, e.g. "mood". */
@@ -98,7 +100,7 @@ export interface CraftChapterView {
   id: UUID;
   /** "craft-study", "craft-study-2": its anchor on the page. */
   anchor: string;
-  /** The research chapter's number and its place under it: "02.1". */
+  /** The number of the chapter it follows and its place under it: "02.1". */
   number: string;
   /** "Craft study": the chapter nav's label. */
   label: string;
@@ -112,7 +114,7 @@ export interface CraftChapterView {
   tools: string;
   motifs: { name: string; meaning: string; picture: PictureView | null }[];
   interventions: string;
-  /** Where it sits among the chapters: after the chapter numbered this (its stage's position). */
+  /** Where it sits among the chapters: after the chapter numbered this (0: before them all). */
   after: number;
 }
 
@@ -176,9 +178,14 @@ export function creditOf(item: Pick<Item, "source" | "source_label" | "url">): P
   return { label: sourceCaption(item), href };
 }
 
-/** A picture's name for screen readers: the student's description, then its title; null when decorative. */
-export function publicAltOf(item: Pick<Item, "alt_text" | "title">): string | null {
-  return item.alt_text?.trim() || item.title?.trim() || null;
+/**
+ * A picture's name for screen readers: the student's description, then its title; null when
+ * decorative. A title saved from research loses the source named at its end ("(V&A)"): sources
+ * stay private.
+ */
+export function publicAltOf(item: Pick<Item, "alt_text" | "title"> & Partial<Pick<Item, "source" | "source_label">>): string | null {
+  const title = item.title?.trim() && item.source === "research" ? titleWithoutSource(item.title.trim(), item.source_label) : item.title?.trim();
+  return item.alt_text?.trim() || title || null;
 }
 
 /** Where a picture of `project` loads from, in a file mode. */
@@ -258,14 +265,14 @@ function techPackExcerptOf(t: Tables, project: Project): TechPackExcerptView | n
   };
 }
 
-/**
- * The project's chapters: its own stages (its discipline's template, renamed or custom ones
- * included), skipped ones left out, numbered 01 to N in order, and only those with content
- * (SCREENS.md, 2). The palette shows on the template's mood board stage and the tech pack
- * excerpt on the stage whose tools include the tech pack builder, whatever their keys.
- */
-export function chaptersOf(t: Tables, project: Project, options: { files?: FileMode } = {}): ChapterView[] {
-  const files = options.files ?? defaultFiles(project);
+/** A chapter before it is numbered, with its stage's 1-based position among the counted stages. */
+interface StageChapter {
+  position: number;
+  chapter: Omit<ChapterView, "number">;
+}
+
+/** The counted stages that have content, as chapters, with their positions (chaptersOf numbers them). */
+function stageChapters(t: Tables, project: Project, files: FileMode): StageChapter[] {
   const stages = countedStages(
     t.project_stages
       .filter((stage) => stage.project_id === project.id)
@@ -285,23 +292,44 @@ export function chaptersOf(t: Tables, project: Project, options: { files?: FileM
       .map((item) => pictureOf(item, project, publicAltOf(item), files));
     const techPack = template?.tools.includes("tech_pack") ? techPackExcerptOf(t, project) : null;
     const palette = template?.showsPalette && pictures.length > 0 ? project.palette : null;
-    const hasContent = Boolean(stage.title || stage.body || pictures.length || techPack);
+    // Her own words only: what the Assistant added to the notes stays in the Studio.
+    const body = studentOwnText(stage.body, stage.assistant_notes);
+    const hasContent = Boolean(stage.title || body || pictures.length || techPack);
     if (!hasContent) return [];
 
     return [
       {
-        stage: key,
-        number: String(index + 1).padStart(2, "0"),
-        label: stage.label,
-        anchor: key,
-        title: stage.title,
-        body: stage.body,
-        pictures,
-        palette,
-        techPack,
+        position: index + 1,
+        chapter: {
+          stage: key,
+          label: stage.label,
+          anchor: key,
+          title: stage.title,
+          body,
+          pictures,
+          palette,
+          techPack,
+        },
       },
     ];
   });
+}
+
+/** "01" to "99": a chapter's number on the page. */
+function chapterNumber(index: number): string {
+  return String(index + 1).padStart(2, "0");
+}
+
+/**
+ * The project's chapters: its own stages (its discipline's template, renamed or custom ones
+ * included), skipped ones left out, only those with content (SCREENS.md, 2), numbered 01 to
+ * N in order once the empty ones are dropped, so the numbers never skip. The palette shows on
+ * the template's mood board stage and the tech pack excerpt on the stage whose tools include
+ * the tech pack builder, whatever their keys.
+ */
+export function chaptersOf(t: Tables, project: Project, options: { files?: FileMode } = {}): ChapterView[] {
+  const files = options.files ?? defaultFiles(project);
+  return stageChapters(t, project, files).map(({ chapter }, index) => ({ ...chapter, number: chapterNumber(index) }));
 }
 
 /** A student's public portfolio, or null when there is no such student. */
@@ -354,14 +382,32 @@ function addedCraftStudies(t: Tables, project: Pick<Project, "id" | "published_a
 }
 
 /**
- * The stage a craft study's chapter follows: the template's research stage when the project
- * still counts it, else the brief (always on). Its 1-based position among the counted stages,
- * which is the number its chapter carries (chaptersOf numbers by position).
+ * The chapter a craft study follows, as its number on the page (1-based, what chaptersOf
+ * numbers it): the chapter of the template's research stage when the project still counts
+ * it, else the brief's (always on). When that stage has no content, the last chapter before
+ * it; when none comes before it, the first chapter. 0 only when the page has no chapters.
  */
-function craftAnchorPosition(t: Tables, project: Project): number {
-  const stages = countedStages(t.project_stages.filter((stage) => stage.project_id === project.id));
+function craftAnchorNumber(t: Tables, project: Project): number {
+  const stages = countedStages(
+    t.project_stages
+      .filter((stage) => stage.project_id === project.id)
+      .sort((a, b) => a.position - b.position),
+  );
   const index = stages.findIndex((stage) => stage.stage === "research" && !stage.is_custom);
-  return (index >= 0 ? index : Math.max(0, stages.findIndex((stage) => stage.stage === "brief"))) + 1;
+  const position = (index >= 0 ? index : Math.max(0, stages.findIndex((stage) => stage.stage === "brief"))) + 1;
+  const shown = stageChapters(t, project, "studio");
+  const before = shown.filter((entry) => entry.position <= position).length;
+  return Math.max(before, Math.min(1, shown.length));
+}
+
+/**
+ * The craft study chapters a project's page shows: the studies the student added to it that
+ * pass the publish checks. For an unpublished project (the owner's PDF), as they will show
+ * once it is published, like the preview.
+ */
+export function pageCraftChapters(t: Tables, project: Project, files: FileMode): CraftChapterView[] {
+  const docs = addedCraftStudies(t, project.published_at === null ? { id: project.id, published_at: "preview" } : project);
+  return craftChaptersOf(t, project, docs, files);
 }
 
 /** The student's own stored photos among these ids, as the page's pictures (alt from the item). */
@@ -375,8 +421,8 @@ function craftPictures(t: Tables, project: Project, ids: readonly (UUID | null)[
 
 /** The page's craft study chapters (CraftChapterView), from the studies the page may show. */
 export function craftChaptersOf(t: Tables, project: Project, docs: readonly PublicCraftDoc[], files: FileMode): CraftChapterView[] {
-  const after = craftAnchorPosition(t, project);
-  const base = String(after).padStart(2, "0");
+  const after = craftAnchorNumber(t, project);
+  const base = String(Math.max(after, 1)).padStart(2, "0");
   return docs.map((doc, index) => {
     const meta = [doc.region, doc.visited_on ? `Visited ${visitDate(doc.visited_on)}` : ""].filter(Boolean).join("  |  ");
     const artisans = doc.artisans

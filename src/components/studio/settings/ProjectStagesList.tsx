@@ -54,8 +54,12 @@ function Group({ title, projects }: { title: string; projects: SettingsProjectVi
               style={{ backgroundColor: project.color }}
             />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <Link href={project.href} className="truncate text-15 font-semibold transition-colors hover:text-accent">
-                {project.title}
+              {/* The title truncates inside the link, so the 44px touch area is not clipped. */}
+              <Link
+                href={project.href}
+                className="touch-target min-w-0 self-start text-15 font-semibold transition-colors hover:text-accent max-w-full"
+              >
+                <span className="block truncate">{project.title}</span>
               </Link>
               <MetaLine parts={project.meta} />
             </div>

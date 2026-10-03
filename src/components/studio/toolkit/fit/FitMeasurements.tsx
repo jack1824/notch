@@ -174,7 +174,7 @@ export function FitMeasurements({
         {heading}
         <p className="max-w-[62ch] text-14 leading-normal text-ink-2">
           {reason}{" "}
-          <Link href={techPackHref} className="font-semibold text-indigo hover:underline">
+          <Link href={techPackHref} className="touch-target font-semibold whitespace-nowrap text-indigo hover:underline">
             {techPack ? "Open the tech pack" : "Start the tech pack"}
           </Link>
         </p>

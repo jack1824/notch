@@ -4,7 +4,7 @@ import { garmentFor } from "../garment";
 import { readTables } from "../store/db";
 import type { Tables } from "../store/tables";
 import type { Hex, PaletteColor, Profile, Project, TechPack, TemplateId, UUID } from "../types";
-import { chaptersOf, type ChapterView, type PictureView } from "./public";
+import { chaptersOf, pageCraftChapters, type ChapterView, type CraftChapterView, type PictureView } from "./public";
 import { studioSession } from "./session";
 import { generatorView, type StudioPictureView } from "./studio";
 
@@ -16,6 +16,7 @@ import { generatorView, type StudioPictureView } from "./studio";
 // A visitor's "Download PDF" on a published project page reads publicProjectPdfView instead:
 // published projects only, the portfolio's own copies of the pictures, and no picture
 // credits (they carry the private page a picture was saved from; public pages show none).
+// Both carry the craft studies the page shows, as chapters in the page's order.
 
 export interface ProjectPdfView {
   project: {
@@ -40,7 +41,10 @@ export interface ProjectPdfView {
   };
   /** The cover, as the portfolio generator previews it (coverOf). */
   cover: CoverView;
-  /** The chapters exactly as the public project page builds them. */
+  /**
+   * The chapters exactly as the public project page shows them, in its order: the stages,
+   * with each craft study the student added after the chapter it follows (craftPdfChapter).
+   */
   chapters: ChapterView[];
 }
 
@@ -152,11 +156,57 @@ export function coverFromChapters(owner: Profile, project: Project, chapters: Ch
   };
 }
 
+/**
+ * A craft study chapter (the public page's CraftChapter) as a PDF chapter: its title for the
+ * heading, "Craft study" in the running head, then where and when, the artisans who agreed to
+ * be credited, the steps, the tools and materials, the motifs and the design interventions as
+ * text, and the study's photos (each once) as the chapter's pictures. Pure.
+ */
+export function craftPdfChapter(craft: CraftChapterView): ChapterView {
+  const motifs = craft.motifs.map((motif) => [motif.name, motif.meaning].filter(Boolean).join(": ")).filter(Boolean);
+  const paragraphs = [
+    craft.meta,
+    craft.artisans ?? "",
+    ...craft.steps.map((step) => [`${step.number} ${step.title}`.trim(), step.notes].filter(Boolean).join("\n")),
+    craft.tools ? `Tools and materials\n${craft.tools}` : "",
+    motifs.length > 0 ? `Motifs\n${motifs.join("\n")}` : "",
+    craft.interventions ? `Design interventions\n${craft.interventions}` : "",
+  ].filter((paragraph) => paragraph.trim());
+  const pictures = new Map<string, PictureView>();
+  for (const picture of [...craft.steps.flatMap((step) => step.pictures), ...craft.motifs.flatMap((motif) => (motif.picture ? [motif.picture] : []))]) {
+    if (!pictures.has(picture.id)) pictures.set(picture.id, picture);
+  }
+  return {
+    stage: craft.anchor,
+    number: craft.number,
+    label: craft.label,
+    anchor: craft.anchor,
+    title: craft.title,
+    body: paragraphs.length > 0 ? paragraphs.join("\n\n") : null,
+    pictures: [...pictures.values()],
+    palette: null,
+    techPack: null,
+  };
+}
+
+/**
+ * The stage chapters with the craft study chapters in page order (the public page's
+ * pageEntries): each study right after the chapter it follows, in the student's order.
+ */
+export function withCraftChapters(chapters: readonly ChapterView[], crafts: readonly CraftChapterView[]): ChapterView[] {
+  return [
+    ...chapters.map((chapter, index) => ({ chapter, order: Number(chapter.number) || index + 1 })),
+    ...crafts.map((craft) => ({ chapter: craftPdfChapter(craft), order: craft.after + 0.5 })),
+  ]
+    .sort((a, b) => a.order - b.order)
+    .map((entry) => entry.chapter);
+}
+
 export function projectPdfView(t: Tables, owner: Profile, projectId: UUID): ProjectPdfView | null {
   const project = ownProject(t, owner, projectId);
   if (!project) return null;
   // The Studio's own files: the PDF is drawn in the owner's browser, published or not.
-  const chapters = chaptersOf(t, project, { files: "studio" });
+  const stageChapters = chaptersOf(t, project, { files: "studio" });
   return {
     project: {
       id: project.id,
@@ -168,8 +218,8 @@ export function projectPdfView(t: Tables, owner: Profile, projectId: UUID): Proj
       template: project.template,
     },
     owner: ownerOf(owner),
-    cover: coverOf(t, owner, project, chapters),
-    chapters,
+    cover: coverOf(t, owner, project, stageChapters),
+    chapters: withCraftChapters(stageChapters, pageCraftChapters(t, project, "studio")),
   };
 }
 
@@ -193,11 +243,12 @@ export function publicProjectPdfView(t: Tables, username: string, slug: string):
     (candidate) => candidate.owner_id === owner.id && candidate.slug === slug && candidate.published_at !== null,
   );
   if (!project) return null;
-  const chapters = chaptersOf(t, project, { files: "portfolio" }).map((chapter) => ({
+  const stageChapters = chaptersOf(t, project, { files: "portfolio" });
+  const chapters = withCraftChapters(stageChapters, pageCraftChapters(t, project, "portfolio")).map((chapter) => ({
     ...chapter,
     pictures: chapter.pictures.map(withoutCredit),
   }));
-  const cover = coverFromChapters(owner, project, chapters);
+  const cover = coverFromChapters(owner, project, stageChapters);
   return {
     project: {
       id: project.id,

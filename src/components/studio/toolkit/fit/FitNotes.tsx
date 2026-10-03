@@ -3,8 +3,10 @@ import type { FittingView } from "@/lib/data/fit";
 
 // The notes pane (FitLog.dc.html:71-83): the earlier fitting's issues, numbered on indigo pins
 // (the mockup's yellow pins are ink or indigo: tape yellow is for measurement only), the later
-// fitting's changes on an indigo rule, and its next steps. Each section can open its fitting's
-// form. With one fitting, its own issues, changes and next steps.
+// fitting's changes on an indigo rule, its own issues when it has some (the mockup has no
+// place for them, but the issues just logged at the latest fitting must show somewhere), and
+// its next steps. Each section can open its fitting's form. With one fitting, its own issues,
+// changes and next steps.
 
 export interface FitNotesProps {
   before: FittingView;
@@ -23,6 +25,24 @@ function EditLink({ fitting, onEdit }: { fitting: FittingView; onEdit: (id: stri
     >
       {`Edit ${fitting.name.toLowerCase()}`}
     </button>
+  );
+}
+
+function Issues({ issues }: { issues: string[] }) {
+  return (
+    <ol className="flex flex-col gap-2.5">
+      {issues.map((issue, index) => (
+        <li key={index} className="flex gap-2.5 text-14 leading-[1.45]">
+          <span
+            aria-hidden="true"
+            className="grid size-6 shrink-0 place-items-center rounded-full bg-indigo font-mono text-12 font-medium text-on-indigo"
+          >
+            {index + 1}
+          </span>
+          <span className="pt-0.5">{issue}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -49,19 +69,7 @@ export function FitNotes({ before, after, onEdit, className }: FitNotesProps) {
         <EditLink fitting={before} onEdit={onEdit} />
       </div>
       {before.issues.length > 0 ? (
-        <ol className="flex flex-col gap-2.5">
-          {before.issues.map((issue, index) => (
-            <li key={index} className="flex gap-2.5 text-14 leading-[1.45]">
-              <span
-                aria-hidden="true"
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-indigo font-mono text-12 font-medium text-on-indigo"
-              >
-                {index + 1}
-              </span>
-              <span className="pt-0.5">{issue}</span>
-            </li>
-          ))}
-        </ol>
+        <Issues issues={before.issues} />
       ) : (
         <p className="text-14 text-ink-2">{`No issues noted at ${before.name.toLowerCase()}.`}</p>
       )}
@@ -71,6 +79,13 @@ export function FitNotes({ before, after, onEdit, className }: FitNotesProps) {
         {after ? <EditLink fitting={after} onEdit={onEdit} /> : null}
       </div>
       <Changes fitting={later} />
+
+      {after && after.issues.length > 0 ? (
+        <>
+          <h2 className="mt-2.5 border-t border-line pt-3.5 text-16 font-semibold">{`${after.name} issues`}</h2>
+          <Issues issues={after.issues} />
+        </>
+      ) : null}
 
       {later.nextSteps ? (
         <>

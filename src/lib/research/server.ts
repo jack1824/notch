@@ -141,13 +141,23 @@ export function runContextFor(
 
 const inFlight = new Map<string, { runId: string; controller: AbortController }>();
 
-/** Starts tracking a run, stopping the student's previous one (a new question replaces it). */
+/** Starts tracking a run, stopping the student's previous one (the route lets only its own tab replace it). */
 export function trackRun(ownerId: string, runId: string, controller: AbortController): () => void {
   inFlight.get(ownerId)?.controller.abort();
   inFlight.set(ownerId, { runId, controller });
   return () => {
     if (inFlight.get(ownerId)?.runId === runId) inFlight.delete(ownerId);
   };
+}
+
+/**
+ * The student's run in flight here, or null: one already stopping (its tab moved on, Stop) does
+ * not count. A second question meanwhile is refused (BUSY), unless it comes from the tab that
+ * started this run and replaces it (the route's `replaces`).
+ */
+export function runningRun(ownerId: string): string | null {
+  const running = inFlight.get(ownerId);
+  return running && !running.controller.signal.aborted ? running.runId : null;
 }
 
 /** Stops the student's run with this id, if it is running here. */
@@ -203,7 +213,7 @@ function aiDeps(ownerId: string, signal: AbortSignal, onLogged: (row: { id: stri
   };
 }
 
-/** The planner's dependencies: its own 7-day cache (per student), no log, no allowance. */
+/** The planner's dependencies: its own 7-day cache (per student), no log; it runs only while the allowance lasts (pipelineDeps.plan). */
 function planDeps(signal: AbortSignal): RunDeps {
   return {
     env,
@@ -231,6 +241,9 @@ export function pipelineDeps(ownerId: string, runId: string, hooks: { onAnswerSt
     now: Date.now,
     readPage,
     async plan(input, signal) {
+      // With the month's actions used up nothing goes to a model, the planner included: the
+      // run plans from the question's own words, as it does with no keys.
+      if (allowanceLeft(await readTables(), ownerId, Date.now(), env) <= 0) return null;
       const ctx: StudentContext = { studentId: ownerId, discipline: input.discipline, today: studioDay(Date.now()), project: null, items: [], passages: [] };
       const result = await runCapability(researchPlanner, input, ctx, planDeps(signal), { slot: "fast", counts: false });
       return result.ok ? (result.value as PlanOutput) : null;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { NewProjectSheet } from "@/components/studio/workbench/NewProjectSheet";
+import { pickProjectColor } from "@/components/studio/workbench/project-colors";
 import { ProjectListRow } from "@/components/studio/workbench/ProjectListRow";
 import { Panel } from "@/components/ui/Panel";
 import { getWorkbenchList } from "@/lib/data/studio";
@@ -14,6 +15,7 @@ export default async function WorkbenchPage({ searchParams }: PageProps<"/studio
   // Reading the query renders the page per request, so the sheet can read ?new=1 as it loads.
   await searchParams;
   const list = await getWorkbenchList();
+  const usedColors = [...list.active, ...list.finished].map((project) => project.color);
 
   return (
     // The capture button floats over the bottom right from lg; the page ends 96px up.
@@ -21,7 +23,8 @@ export default async function WorkbenchPage({ searchParams }: PageProps<"/studio
       {/* Wraps where the title and the button do not fit side by side (320px, or 400% zoom). */}
       <header className="flex flex-wrap items-center gap-4">
         <h1 className="flex-1 font-serif text-34 leading-none md:text-44">Workbench</h1>
-        <NewProjectSheet usedColors={[...list.active, ...list.finished].map((project) => project.color)} />
+        {/* The color ?new=1 opens on, picked here at random so the server and the browser agree. */}
+        <NewProjectSheet usedColors={usedColors} initialColor={pickProjectColor(usedColors)} />
       </header>
 
       <section aria-labelledby="workbench-in-progress" className="flex flex-col gap-3">

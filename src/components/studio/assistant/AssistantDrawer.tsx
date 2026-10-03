@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog } from "radix-ui";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { XL, useMediaQuery } from "@/components/studio/swatchbook/useMediaQuery";
 import type { MockJuryFeedbackOutput, MockJuryOutput } from "@/lib/ai/capabilities/mock-jury";
@@ -53,7 +54,11 @@ function retryable(reply: Extract<AssistantReply<unknown>, { ok: false }>): bool
 export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, stage, stages, className }: AssistantDrawerProps) {
   const inline = useMediaQuery(XL, false);
   const capabilities = useMemo(() => stageCapabilities(stage.key), [stage.key]);
-  const [chosen, setChosen] = useState<Record<string, CapabilityId>>({});
+  // ?assistant=<capability> (from /studio/workbench/<id>/mock-jury, or a link to a capability):
+  // the drawer opens on it once, with the page, when the stage offers it.
+  const asked = useSearchParams().get("assistant");
+  const askedCapability = capabilities.find((candidate) => candidate === asked) ?? null;
+  const [chosen, setChosen] = useState<Record<string, CapabilityId>>(() => (askedCapability ? { [stage.key]: askedCapability } : {}));
   const selected = chosen[stage.key] && capabilities.includes(chosen[stage.key]) ? chosen[stage.key] : capabilities[0];
   const [runs, setRuns] = useState<Record<string, RunState>>({});
   const [allowance, setAllowance] = useState<AllowanceView | null>(null);
@@ -61,6 +66,17 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
   const [focus, setFocus] = useState("");
   const [practice, setPractice] = useState<PracticeSessionState | null>(null);
   const [practiceOpen, setPracticeOpen] = useState(false);
+
+  // The address drops ?assistant= once read, so a reload opens the page as usual.
+  const openAsked = useRef(askedCapability !== null);
+  useEffect(() => {
+    if (!openAsked.current) return;
+    openAsked.current = false;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("assistant");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    onOpenChange(true);
+  }, [onOpenChange]);
 
   const asideRef = useRef<HTMLElement>(null);
   // Focus: opening moves it into the drawer (to the selected tab in the page; Radix moves it
@@ -90,8 +106,43 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
     }
   }, [open, inline, rememberOpener, restoreFocus]);
 
+  /** Focus a control in the drawer (the selected tab when it is not there), after the next paint. */
+  const focusInDrawer = useCallback((selector: string) => {
+    window.requestAnimationFrame(() => {
+      const root = document.querySelector<HTMLElement>("[data-assistant-drawer]");
+      (root?.querySelector<HTMLElement>(selector) ?? root?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'))?.focus({ preventScroll: true });
+    });
+  }, []);
+
   const key = useCallback((capability: CapabilityId) => `${stage.key}:${capability}`, [stage.key]);
   const runOf = (capability: CapabilityId) => runs[key(capability)] ?? IDLE;
+
+  // The pressed action button gives way to "Working on it", then to the result or the reason
+  // there is none: focus would fall to the page, out of the drawer (and out of reach of its
+  // Escape). It moves to the panel that now holds the answer instead, only when it was lost.
+  const status = runOf(selected).status;
+  useEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected) return;
+      document.querySelector<HTMLElement>("[data-assistant-drawer] [role='tabpanel']")?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [status, open]);
+
+  // In the page, Escape closes the drawer from inside it (the aside's onKeyDown); and when focus
+  // has fallen to the page anyway (a click on empty space), from there too.
+  useEffect(() => {
+    if (!open || !inline || practiceOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.activeElement && document.activeElement !== document.body) return;
+      onOpenChange(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, inline, practiceOpen, onOpenChange]);
   const setRun = useCallback((runKey: string, state: RunState) => setRuns((current) => ({ ...current, [runKey]: state })), []);
 
   // The allowance, each time the drawer opens; every reply carries it fresh too.
@@ -147,7 +198,7 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
     const reply = await callAssistant<unknown>(path, bodyFor(capability, fresh));
     if (reply.allowance) setAllowance(reply.allowance);
     if (!reply.ok) {
-      setRun(runKey, { status: "problem", message: reply.message, retry: retryable(reply) });
+      setRun(runKey, { status: "problem", message: reply.message, retry: retryable(reply), again: reply.failure === "needs_input" });
       return;
     }
     if (capability === "mock_jury") {
@@ -217,6 +268,7 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
     <MockJuryPractice
       open={practiceOpen}
       onOpenChange={setPracticeOpen}
+      onClosed={() => focusInDrawer("[data-practice-opener]")}
       projectTitle={projectTitle}
       session={practice}
       onChange={setPractice}
@@ -235,6 +287,7 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
           <aside
             ref={asideRef}
             aria-label="Assistant"
+            data-assistant-drawer
             onKeyDown={(event) => {
               if (event.key === "Escape" && !event.defaultPrevented) onOpenChange(false);
             }}
@@ -257,6 +310,7 @@ export function AssistantDrawer({ open, onOpenChange, projectId, projectTitle, s
           <Dialog.Overlay className="fixed inset-0 z-40 bg-night/40 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
           <Dialog.Content
             aria-describedby={undefined}
+            data-assistant-drawer
             onOpenAutoFocus={rememberOpener}
             onCloseAutoFocus={(event) => {
               event.preventDefault();

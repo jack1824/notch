@@ -40,7 +40,8 @@ export function PickerTile({ item, pressed, here, hereId, onToggle, dragProject,
 
   return (
     <li className="flex min-w-0 flex-col gap-1">
-      {/* Pointer listeners only: on a keyboard the tile is a toggle and the footer adds it. */}
+      {/* Pointer listeners only: on a keyboard the tile is a toggle and the footer adds it. The
+          caption is inside the toggle, so a click on it chooses the card too. */}
       <button
         ref={setNodeRef}
         type="button"
@@ -50,21 +51,27 @@ export function PickerTile({ item, pressed, here, hereId, onToggle, dragProject,
         onClick={onToggle}
         {...(dragProject ? listeners : undefined)}
         className={cx(
-          "relative block aspect-square w-full cursor-pointer overflow-hidden text-left forced-color-adjust-none",
+          "flex w-full min-w-0 cursor-pointer flex-col gap-1 text-left",
           dragProject && "touch-none active:cursor-grabbing",
-          pressed ? "outline-2 outline-offset-2 outline-ink" : "",
           isDragging && "opacity-40",
-          !item.src && item.kind === "image" && needsEdge(item.color) && "border border-line",
         )}
       >
-        <PickerFace item={item} size={size} />
-        {pressed ? (
-          <span aria-hidden="true" className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-ink text-on-ink">
-            <Check size={14} strokeWidth={2} />
-          </span>
-        ) : null}
+        <span
+          className={cx(
+            "relative block aspect-square w-full overflow-hidden forced-color-adjust-none",
+            pressed ? "outline-2 outline-offset-2 outline-ink" : "",
+            !item.src && item.kind === "image" && needsEdge(item.color) && "border border-line",
+          )}
+        >
+          <PickerFace item={item} size={size} />
+          {pressed ? (
+            <span aria-hidden="true" className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-ink text-on-ink">
+              <Check size={14} strokeWidth={2} />
+            </span>
+          ) : null}
+        </span>
+        <span className="line-clamp-1 w-full text-12 text-ink-2">{item.label}</span>
       </button>
-      <span className="line-clamp-1 text-12 text-ink-2">{item.label}</span>
       {here ? (
         <span id={hereId} className="text-12 text-chalk">
           In this stage

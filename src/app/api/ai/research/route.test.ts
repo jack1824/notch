@@ -30,13 +30,21 @@ const PLAN = {
   covers: ["how ajrakh is printed"],
 };
 
-/** The fake Groq: the plan for the fast model, else an answer citing no passage (a gap). */
+/** One claim on the first passage sent, quoting its first words (a passage the run really read). */
+function firstPassageClaim(body: { messages: { content: string }[] }) {
+  const sent = body.messages.map((message) => message.content).join("\n");
+  const match = /\\?"id\\?":\s*\\?"(S\d+)\\?"[\s\S]*?\\?"text\\?":\s*\\?"([^"\\]{40,})/.exec(sent);
+  if (!match) return [];
+  return [{ about: "how ajrakh is printed", text: "The source describes the printing.", source_id: match[1], quote: match[2].split(/\s+/).slice(0, 8).join(" ") }];
+}
+
+/** The fake Groq: the plan for the fast model, else an answer with one claim on a passage and a gap. */
 function groq(body: { model: string; messages: { content: string }[] }) {
   const answer =
     body.model === "test-fast"
       ? PLAN
       : {
-          claims: [],
+          claims: firstPassageClaim(body),
           not_found: [{ question: "how ajrakh is printed", who: "artisans" }],
           themes: [],
           outliers: [],
@@ -138,6 +146,8 @@ describe("POST /api/ai/research", () => {
     expect(snapshot).toMatchObject({ runId: run.runId, status: done.status, stageLabel: stage.label, counted: true });
     expect(snapshot.resources.length).toBeGreaterThan(0);
     expect(snapshot.outcome?.written?.notFound).toEqual([{ question: "how ajrakh is printed", who: "artisans" }]);
+    // A claim that checked out against its passage: the answer counts.
+    expect(snapshot.outcome?.written?.claims).toHaveLength(1);
     // The written answer is in the AI log, counted once; the plan is not logged.
     const after = await db.readTables();
     const logged = after.ai_actions.filter((row) => row.capability === "research_partner" && row.owner_id === owner.id);
@@ -170,6 +180,39 @@ describe("POST /api/ai/research", () => {
     expect(stored).toMatchObject({ counted: false, ai_action_id: first.ai_action_id });
     const snapshot = (await (await runRoute.GET(new Request(`${ORIGIN}/api/ai/research/${runId}`), { params: Promise.resolve({ runId }) })).json()) as ResearchSnapshot;
     expect(snapshot.outcome?.written).toMatchObject({ aiActionId: first.ai_action_id, cached: true });
+  });
+
+  it("refuses a second run while one is in flight, unless its own tab replaces it", async () => {
+    const { trackRun } = await import("@/lib/research/server");
+    const { BUSY } = await import("@/lib/ai-server/reply");
+    const t = await db.readTables();
+    const owner = t.profiles.find((profile) => profile.username === "aditirao")!;
+    const held = new AbortController();
+    const untrack = trackRun(owner.id, "run-in-flight", held);
+    const second = await post({ question: "a second question while busy", scope: "objects" });
+    expect(second.status).toBe(409);
+    expect(await second.json()).toEqual({ error: BUSY });
+    expect(held.signal.aborted).toBe(false);
+    // The tab that started it asks a new question instead: the old run stops, the new one runs.
+    const replacing = await post({ question: "ajrakh for a resort print story", scope: "all", replaces: "run-in-flight" });
+    expect(replacing.headers.get("content-type")).toContain("text/event-stream");
+    expect(held.signal.aborted).toBe(true);
+    await events(replacing);
+    await Promise.all(afterWork);
+    untrack();
+  });
+
+  it("sends nothing to a model once the month's actions are used up, the planner included", async () => {
+    process.env.AI_MONTHLY_FREE_ACTIONS = "0";
+    try {
+      const list = await events(await post({ question: "bagru dabu mud resist printing", scope: "objects" }));
+      await Promise.all(afterWork);
+      expect(list.map((event) => event.type)).toContain("plan");
+      expect(fetchCalls.filter((url) => url.includes("api.groq.com"))).toHaveLength(0);
+      expect((list.at(-1) as Extract<ResearchEvent, { type: "done" }>).counted).toBe(false);
+    } finally {
+      delete process.env.AI_MONTHLY_FREE_ACTIONS;
+    }
   });
 
   it("stops a run on DELETE, and refuses another student's run", async () => {

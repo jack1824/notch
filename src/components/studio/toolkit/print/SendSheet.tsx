@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, Download, Mail, MessageCircle } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type MouseEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, TextInput } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
@@ -17,7 +17,9 @@ import type { HandoffDetails } from "./settings";
 // can be attached), then the message, opened in WhatsApp or the mail app with the specs from
 // the settings. The student fills in what Notch cannot know (the fabric, the length, the
 // copies, the paper); a bracket left in the message is pointed out before it goes. Each send
-// is recorded with the partner (a placeholder partner is recorded as none).
+// is recorded with the partner (a placeholder partner is recorded as none). Until the file is
+// made the two send links say so and open nothing: the message names an attached file, and a
+// send is recorded against the print export that file made.
 //
 // The local store's files are not reachable from a print shop's phone, so the message says
 // the file is attached rather than linking it; links come with hosted storage (M4).
@@ -57,9 +59,20 @@ export function SendSheet({
   const stepOneId = useId();
   const stepTwoId = useId();
   const waitingId = useId();
+  const fileFirstId = useId();
   const set = (patch: Partial<HandoffDetails>) => onDetails({ ...details, ...patch });
   const ready = file !== null && !blocked;
   const left = bundle.placeholders.filter((placeholder) => placeholder !== partnerName);
+  const describedBy = [ready ? null : fileFirstId, left.length > 0 ? waitingId : null].filter(Boolean).join(" ") || undefined;
+
+  /** A send link before the file exists stays put; otherwise the send is recorded as it opens. */
+  function send(event: MouseEvent<HTMLAnchorElement>, channel: "whatsapp" | "email") {
+    if (!ready) {
+      event.preventDefault();
+      return;
+    }
+    onSent(channel);
+  }
 
   async function copy() {
     try {
@@ -149,6 +162,13 @@ export function SendSheet({
         {left.length > 0 ? (
           <ProblemNote id={waitingId}>Fill in {left.join(" and ")} before you send, here or in the message.</ProblemNote>
         ) : null}
+        {!ready ? (
+          <p id={fileFirstId} className="text-13 text-ink-2">
+            {blocked
+              ? "The message opens once the print file is ready, so it can go with the file attached."
+              : "Make the file in step 1 first: the message goes with it attached."}
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <Button
             asChild
@@ -156,14 +176,21 @@ export function SendSheet({
             size="md"
             icon={MessageCircle}
             aria-disabled={!ready || undefined}
-            aria-describedby={left.length > 0 ? waitingId : undefined}
+            aria-describedby={describedBy}
           >
-            <a href={bundle.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={() => onSent("whatsapp")}>
+            <a href={bundle.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => send(event, "whatsapp")}>
               Open in WhatsApp
             </a>
           </Button>
-          <Button asChild variant="outline" size="md" icon={Mail} aria-disabled={!ready || undefined}>
-            <a href={bundle.emailUrl} onClick={() => onSent("email")}>
+          <Button
+            asChild
+            variant="outline"
+            size="md"
+            icon={Mail}
+            aria-disabled={!ready || undefined}
+            aria-describedby={describedBy}
+          >
+            <a href={bundle.emailUrl} onClick={(event) => send(event, "email")}>
               Open in email
             </a>
           </Button>

@@ -48,6 +48,11 @@ export interface CuttingTableProps {
   afterSelected?: ReactNode;
   /** The detail column is open beside the table (from xl, while a card is selected). */
   detailOpen: boolean;
+  /**
+   * The student has an active project, so the sidebar offers drop targets while a card is
+   * dragged (SidebarProjects). Without one the drag hint would point at nothing, so it hides.
+   */
+  canDropOnProjects: boolean;
   /** Shown over the table when no card matches the filters. */
   children?: ReactNode;
 }
@@ -65,6 +70,7 @@ export function CuttingTable({
   register,
   afterSelected,
   detailOpen,
+  canDropOnProjects,
   children,
 }: CuttingTableProps) {
   const scale = tableScale(zoom);
@@ -197,15 +203,18 @@ export function CuttingTable({
       {/* Swatchbook.dc.html:73. Only where the sidebar is. Without the detail column beside the
           table (below xl, or while no card is selected) the floating capture button sits over
           the table's corner, so the hint moves left of it. */}
-      {/* A canvas-colored backing keeps it legible when a card slides under it. */}
-      <p
-        className={cx(
-          "pointer-events-none absolute right-[180px] bottom-[22px] hidden bg-canvas px-2 py-0.5 text-13 text-ink-2 lg:block",
-          detailOpen && "xl:right-3",
-        )}
-      >
-        Drag any swatch onto a project in the sidebar
-      </p>
+      {/* A canvas-colored backing keeps it legible when a card slides under it. Only while
+          the sidebar has a project to drop on (a new student has none yet). */}
+      {canDropOnProjects ? (
+        <p
+          className={cx(
+            "pointer-events-none absolute right-[180px] bottom-[22px] hidden bg-canvas px-2 py-0.5 text-13 text-ink-2 lg:block",
+            detailOpen && "xl:right-3",
+          )}
+        >
+          Drag any swatch onto a project in the sidebar
+        </p>
+      ) : null}
     </div>
   );
 }

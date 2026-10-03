@@ -40,13 +40,15 @@ export interface PracticeSessionState {
 export interface MockJuryPracticeProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** After it closes: where focus goes back to (the drawer's "Continue practising"). */
+  onClosed?: () => void;
   projectTitle: string;
   session: PracticeSessionState;
   onChange: (session: PracticeSessionState) => void;
   onFeedback: (question: number) => void;
 }
 
-export function MockJuryPractice({ open, onOpenChange, projectTitle, session, onChange, onFeedback }: MockJuryPracticeProps) {
+export function MockJuryPractice({ open, onOpenChange, onClosed, projectTitle, session, onChange, onFeedback }: MockJuryPracticeProps) {
   const answerId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [hint, setHint] = useState(false);
@@ -70,6 +72,12 @@ export function MockJuryPractice({ open, onOpenChange, projectTitle, session, on
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             headingRef.current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(event) => {
+            // Opened by a run, not a trigger: Radix has nothing to return to.
+            if (!onClosed) return;
+            event.preventDefault();
+            onClosed();
           }}
           className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-paper text-ink outline-none data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out lg:left-[248px] lg:border-l lg:border-line"
         >

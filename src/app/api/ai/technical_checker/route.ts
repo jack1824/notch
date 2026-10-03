@@ -37,12 +37,11 @@ export async function POST(request: Request): Promise<Response> {
       const project = ownProject(t, owner, body.projectId);
       const stage = body.stage ?? toolStageOf(t, project, "tech_pack")?.key ?? null;
       const scope = assistantScope(t, owner, project.id, stage);
-      // Asked from the stage that makes repeats, without a subject: its repeat (or, with none
-      // yet, its tech pack when it has one; else what to save first is the repeat).
+      // Asked from the stage that makes repeats, without a subject: always its repeat, never
+      // the tech pack (the tech pack's own stage checks that). With no repeat checked yet, the
+      // drawer says what to save first.
       const repeatStage = stage !== null && toolStageOf(t, project, "repeat_maker")?.key === stage;
-      const hasRepeat = t.repeats.some((repeat) => repeat.project_id === project.id && repeat.owner_id === owner.id && (repeat.preflight?.length ?? 0) > 0);
-      const hasPack = t.tech_packs.some((pack) => pack.project_id === project.id);
-      const subject = body.subject ?? (repeatStage && (hasRepeat || !hasPack) ? "repeat" : null);
+      const subject = body.subject ?? (repeatStage ? "repeat" : null);
       const { input, pictureIds } = technicalCheckInputFor(scope, { subject, lookNo: body.lookNo, repeatId: body.repeatId });
       const ctx = await withStudentPictures(studentContext(scope, now), {
         t,

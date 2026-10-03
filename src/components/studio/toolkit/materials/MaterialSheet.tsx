@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CircleAlert } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -33,6 +34,11 @@ export interface MaterialSheetProps {
   material: { id: UUID; input: MaterialInput } | null;
   /** The looks a quantity can be entered for. */
   lookNos: number[];
+  /**
+   * Where a project with no looks yet gets them: the Range Planner when its branch has one,
+   * else Looks planned in Project details on the Workbench.
+   */
+  looksHelp: { rangeHref: string | null; workbenchHref: string };
   pictures: ToolPicture[];
   onSaved: (name: string, isNew: boolean) => void;
   onDeleted: (name: string) => void;
@@ -47,7 +53,17 @@ function numberOf(text: string): number | null {
   return trimmed === "" ? null : Number(trimmed);
 }
 
-export function MaterialSheet({ open, onOpenChange, projectId, material, lookNos, pictures, onSaved, onDeleted }: MaterialSheetProps) {
+export function MaterialSheet({
+  open,
+  onOpenChange,
+  projectId,
+  material,
+  lookNos,
+  looksHelp,
+  pictures,
+  onSaved,
+  onDeleted,
+}: MaterialSheetProps) {
   const start = material?.input;
   const [kind, setKind] = useState<MaterialKind>(start?.kind ?? "fabric");
   const [name, setName] = useState(start?.name ?? "");
@@ -213,7 +229,25 @@ export function MaterialSheet({ open, onOpenChange, projectId, material, lookNos
               ))}
             </div>
           ) : (
-            <p className="text-13 text-ink-2">The project has no looks yet. Plan them in the Range Planner, then add quantities here.</p>
+            <p className="text-13 text-ink-2">
+              {"The project has no looks yet. "}
+              {looksHelp.rangeHref ? (
+                <>
+                  <Link href={looksHelp.rangeHref} className="text-ink underline underline-offset-2 hover:text-ink-2 touch-target">
+                    Plan them in the Range Planner
+                  </Link>
+                  , then add quantities here.
+                </>
+              ) : (
+                <>
+                  {"Set Looks planned in Project details (Project options on the "}
+                  <Link href={looksHelp.workbenchHref} className="text-ink underline underline-offset-2 hover:text-ink-2 touch-target">
+                    Workbench
+                  </Link>
+                  ), then add quantities here.
+                </>
+              )}
+            </p>
           )}
           <p id={ids.qty} className="font-mono text-12 text-ink-2">
             {`Total ${formatQty(previewQty, unit)}${previewCost === null ? "" : `  |  ₹${formatAmount(previewCost)}`}`}

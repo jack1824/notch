@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ID, SHOWCASE_ID } from "../mock";
 import { createProject, editContext } from "../store/edits";
+import { DABU_WRITTEN } from "../crafts/fixtures";
 import { buildSeed } from "../store/seed";
-import { coverSupporting, projectPdfView, publicProjectPdfView, techPackPdfView } from "./pdf";
+import { coverSupporting, craftPdfChapter, projectPdfView, publicProjectPdfView, techPackPdfView } from "./pdf";
 import type { PictureView } from "./public";
 import { generatorView, studentOf } from "./studio";
 
@@ -142,5 +143,58 @@ describe("techPackPdfView", () => {
   it("is null for another student's project, and has no pack for a project without one", () => {
     expect(techPackPdfView(t, kabir, ID.project.monsoon)).toBeNull();
     expect(techPackPdfView(t, kabir, SHOWCASE_ID.project.kabirIndigo)?.techPack).toBeNull();
+  });
+});
+
+describe("craft study chapters in the PDF", () => {
+  function withCraftStudy() {
+    const tables = buildSeed();
+    const monsoon = tables.projects.find((project) => project.id === ID.project.monsoon)!;
+    const doc = tables.craft_docs[0];
+    Object.assign(doc, { ...DABU_WRITTEN, id: doc.id, project_id: monsoon.id, owner_id: monsoon.owner_id, added_to_portfolio: true });
+    return { tables, doc };
+  }
+
+  it("puts a craft study the page shows after its research chapter, in the public and the owner's PDF", () => {
+    const { tables } = withCraftStudy();
+    const owner = studentOf(tables, "aditirao");
+    for (const view of [publicProjectPdfView(tables, "aditirao", "monsoon-reworked-in-khadi")!, projectPdfView(tables, owner, ID.project.monsoon)!]) {
+      expect(view.chapters.map((chapter) => chapter.number)).toEqual(["01", "02", "02.1", "03", "04", "05", "06", "07", "08"]);
+      const craft = view.chapters[2];
+      expect(craft).toMatchObject({ label: "Craft study", title: "Dabu mud-resist printing, Bagru", palette: null, techPack: null });
+      expect(craft.body).toContain("Rajasthan  |  Visited Jun 20, 2026");
+      expect(craft.body).toContain("With Artisan A, master printer");
+      expect(craft.body).not.toContain("Artisan name");
+      // The cover still comes from the stage chapters.
+      expect(view.cover.kicker).toBe("Graduation collection");
+    }
+    expect(JSON.stringify(publicProjectPdfView(tables, "aditirao", "monsoon-reworked-in-khadi"))).not.toContain('"credit"');
+  });
+
+  it("leaves a craft study out when it is not on the page", () => {
+    const { tables, doc } = withCraftStudy();
+    doc.added_to_portfolio = false;
+    expect(publicProjectPdfView(tables, "aditirao", "monsoon-reworked-in-khadi")!.chapters.map((chapter) => chapter.label)).not.toContain("Craft study");
+  });
+
+  it("writes a craft chapter's steps, tools, motifs and interventions as text, with each photo once", () => {
+    const picture = { id: "p1", src: "/a.jpg", color: "#000000", garment: null, alt: null, width: 10, height: 10 } as PictureView;
+    const chapter = craftPdfChapter({
+      id: "c1",
+      anchor: "craft-study",
+      number: "02.1",
+      label: "Craft study",
+      title: "Arashi shibori, Bhuj",
+      meta: "Kutch",
+      artisans: null,
+      steps: [{ number: "01", title: "Wrapping the pole", notes: "Cloth wound on a pole.", pictures: [picture] }],
+      tools: "Pole, thread",
+      motifs: [{ name: "Waves", meaning: "", picture }],
+      interventions: "",
+      after: 2,
+    });
+    expect(chapter).toMatchObject({ stage: "craft-study", number: "02.1", title: "Arashi shibori, Bhuj" });
+    expect(chapter.body).toBe("Kutch\n\n01 Wrapping the pole\nCloth wound on a pole.\n\nTools and materials\nPole, thread\n\nMotifs\nWaves");
+    expect(chapter.pictures).toEqual([picture]);
   });
 });

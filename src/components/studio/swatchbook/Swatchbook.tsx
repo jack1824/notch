@@ -50,7 +50,9 @@ import {
   tableSize,
   toBookItem,
   type BookItem,
+  parseView,
   type SwatchView,
+  viewCookie,
 } from "./model";
 import { CuttingTable } from "./CuttingTable";
 import { SwatchbookEmpty } from "./SwatchbookEmpty";
@@ -98,14 +100,18 @@ import { LG, useHydrated, useMediaQuery, XL } from "./useMediaQuery";
 // Every save refreshes the page's data, which is where captures from the capture sheet
 // arrive too. Search parameters shared with other screens: ?q= text, ?color=8E3328 (the
 // cluster holding that color, or the nearest), ?item= (preselect a card), ?view=grid|table,
-// ?empty=1 (the empty state).
+// ?empty=1 (the empty state). The Grid / Cutting table choice is kept on the browser
+// (VIEW_COOKIE), so a reload or the next visit opens the view the student last chose.
 
 export interface SwatchbookInitial {
   q?: string;
   /** Hex without #. */
   color?: string;
   item?: string;
-  /** An explicit ?view. Without one: the cutting table from lg, the grid below. */
+  /**
+   * An explicit ?view. Without one: the student's last choice (savedView), else the cutting
+   * table from lg and the grid below.
+   */
   view?: SwatchView;
   empty?: boolean;
 }
@@ -113,6 +119,8 @@ export interface SwatchbookInitial {
 export interface SwatchbookProps {
   data: SwatchbookView;
   initial: SwatchbookInitial;
+  /** The view the student last chose on this browser (VIEW_COOKIE), when there is one. */
+  savedView?: SwatchView;
   /**
    * The server's guess at the default view from the request (a phone gets the grid), so the
    * first paint is already right; the browser's own width takes over once it hydrates.
@@ -137,12 +145,11 @@ function paramsKey(params: Pick<URLSearchParams, "get">): string {
 
 /** The address's parameters in the shape the page is opened with. */
 function paramsInitial(params: Pick<URLSearchParams, "get">): SwatchbookInitial {
-  const view = params.get("view");
   return {
     q: params.get("q") ?? undefined,
     color: params.get("color") ?? undefined,
     item: params.get("item") ?? undefined,
-    view: view === "grid" || view === "table" ? view : undefined,
+    view: parseView(params.get("view")),
   };
 }
 
@@ -298,7 +305,7 @@ function uploadForm({ file, item, facts }: DroppedImage): FormData {
   return form;
 }
 
-export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
+export function Swatchbook({ data, initial, savedView, deviceView }: SwatchbookProps) {
   const { toast } = useToast();
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -389,7 +396,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
   const cutouts = useCutouts(items, { nameOf: itemLabel });
 
   // --- View, zoom, filters, selection ------------------------------------------------------
-  const [chosenView, setChosenView] = useState<SwatchView | null>(initial.view ?? null);
+  const [chosenView, setChosenView] = useState<SwatchView | null>(initial.view ?? savedView ?? null);
   const view: SwatchView = chosenView ?? (isLg ? "table" : "grid");
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [query, setQuery] = useState(() => initialQuery(initial));
@@ -729,6 +736,10 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
       runningFlip.current?.kill();
     }
     setChosenView(next);
+    // The choice outlasts a reload and the next visit on this browser; an explicit ?view in
+    // the address would override it on a reload, so it goes.
+    document.cookie = viewCookie(next);
+    forgetParams("view");
   }
 
   // --- Arriving with ?item: bring the card into view; below xl, open its details ----------
@@ -1171,6 +1182,7 @@ export function Swatchbook({ data, initial, deviceView }: SwatchbookProps) {
                   register={register}
                   afterSelected={skip}
                   detailOpen={detailOpen}
+                  canDropOnProjects={data.projects.length > 0}
                 >
                   {noMatches}
                 </CuttingTable>

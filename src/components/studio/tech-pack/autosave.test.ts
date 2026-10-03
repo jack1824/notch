@@ -130,4 +130,21 @@ describe("createAutosave", () => {
     await vi.advanceTimersByTimeAsync(600);
     expect(h.sent).toEqual([4]);
   });
+
+  it("says a change is pending until the store has it, including after a failure", async () => {
+    const h = harness();
+    expect(h.autosave.pending()).toBe(false);
+    h.edit(1);
+    expect(h.autosave.pending()).toBe(true);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(h.autosave.pending()).toBe(true);
+    await h.reply({ ok: false, error: "That did not save." });
+    expect(h.autosave.pending()).toBe(true);
+    // The connection is back: a flush sends it again, and it lands.
+    h.autosave.flush();
+    expect(h.sent).toEqual([1, 1]);
+    await h.reply({ ok: true });
+    expect(h.autosave.pending()).toBe(false);
+    expect(h.last()).toBe("saved");
+  });
 });

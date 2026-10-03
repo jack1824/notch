@@ -10,11 +10,27 @@ import { CRAFT_LIMITS } from "@/lib/store/edits-toolkit";
 // so it takes the Workbench list's header and rows): each study with its check summary, and
 // "Start a craft study". With none yet, the Swatchbook's empty pattern: the dotted canvas, one
 // sentence, one action. A student with no project in progress is sent to start one first.
+// ?project= (the link from a project's research stage) makes that project the one a new study
+// joins, when it is one of the student's projects in progress.
 
 export const metadata: Metadata = { title: "Craft studies" };
 
-export default async function CraftStudiesPage() {
-  const list = await getCraftList();
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+// Spelled out rather than PageProps<"/studio/crafts">, so the page type-checks before Next
+// regenerates its route types.
+interface CraftStudiesPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function CraftStudiesPage({ searchParams }: CraftStudiesPageProps) {
+  const [params, list] = await Promise.all([searchParams, getCraftList()]);
+  const asked = first(params.project);
+  const defaultProjectId = list.projects.some((project) => project.id === asked)
+    ? (asked as string)
+    : list.defaultProjectId;
 
   if (list.projects.length === 0 && list.rows.length === 0) {
     return (
@@ -31,8 +47,9 @@ export default async function CraftStudiesPage() {
   const start = (label?: string) =>
     list.projects.length > 0 ? (
       <StartCraftStudy
+        key={defaultProjectId ?? "none"}
         projects={list.projects}
-        defaultProjectId={list.defaultProjectId}
+        defaultProjectId={defaultProjectId}
         label={label}
         maxLine={CRAFT_LIMITS.line}
       />

@@ -28,8 +28,8 @@ import { TechPackEmpty } from "./TechPackEmpty";
 // the PDF in the browser, src/components/studio/pdf), the section tabs, and the first tab's flats canvas
 // beside the measurement chart and the bill of materials. The pack is edited in place and
 // autosaves to the store (saveTechPack in src/app/studio/actions.ts) once edits pause:
-// "Saving" until the store has it, then "Saved"; "Not saved" with a toast when a save fails,
-// and the next edit tries again. "Start a tech pack" saves at once, and a save still waiting
+// "Saving" until the store has it, then "Saved"; "Not saved" with a toast and "Try again"
+// when a save fails, and it goes again on the next edit or once the browser is back online. "Start a tech pack" saves at once, and a save still waiting
 // goes at once when the page is hidden or the builder closes (./autosave).
 //
 // From 1280 (xl) it is the mockup: it fills the viewport, the canvas takes the full height
@@ -98,15 +98,24 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
   const focusHeading = useRef(false);
 
   // A save still waiting goes now when the page is hidden (another tab, the phone's home
-  // screen, a reload) or the builder closes.
+  // screen, a reload), when the connection comes back after a save failed offline, or when
+  // the builder closes. Leaving or reloading while a change has not reached the store asks
+  // first (the browser's own question): a save sent as the page unloads may never arrive.
   useEffect(() => {
     function onVisibilityChange() {
       if (document.visibilityState === "hidden") autosave.flush();
     }
+    function warn(event: BeforeUnloadEvent) {
+      if (autosave.pending()) event.preventDefault();
+    }
     window.addEventListener("pagehide", autosave.flush);
+    window.addEventListener("online", autosave.flush);
+    window.addEventListener("beforeunload", warn);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.removeEventListener("pagehide", autosave.flush);
+      window.removeEventListener("online", autosave.flush);
+      window.removeEventListener("beforeunload", warn);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       autosave.flush();
     };
@@ -177,7 +186,11 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <Link
             href={project.href}
-            className="self-start text-14 leading-[1.3] text-ink-2 transition-colors hover:text-ink hover:underline max-lg:pr-16 touch-target"
+            className={cx(
+              "self-start text-14 leading-[1.3] text-ink-2 transition-colors hover:text-ink hover:underline touch-target",
+              // Clear of the save line at the top right on phones, wider with "Try again".
+              saveState === "failed" ? "max-lg:pr-44" : "max-lg:pr-16",
+            )}
           >
             {project.title}
           </Link>
@@ -193,19 +206,31 @@ export function TechPackBuilder({ view, className }: TechPackBuilderProps) {
         </div>
         {pack ? (
           <>
-            {/* On phones it sits at the top right, level with the project link. */}
-            <p
-              role="status"
-              className={cx(
-                "flex items-center gap-1.5 text-13 whitespace-nowrap max-lg:absolute max-lg:top-5 max-sm:right-4 sm:max-lg:right-5",
-                saveState === "failed" ? "font-semibold text-ink" : "text-chalk",
-              )}
-            >
+            {/* On phones it sits at the top right, level with the project link. A failed
+                save offers "Try again" beside it (it also goes again once back online). */}
+            <div className="flex items-center gap-2 max-lg:absolute max-lg:top-5 max-sm:right-4 sm:max-lg:right-5">
+              <p
+                role="status"
+                className={cx(
+                  "flex items-center gap-1.5 text-13 whitespace-nowrap",
+                  saveState === "failed" ? "font-semibold text-ink" : "text-chalk",
+                )}
+              >
+                {saveState === "failed" ? (
+                  <CircleAlert size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />
+                ) : null}
+                {SAVE_LINE[saveState]}
+              </p>
               {saveState === "failed" ? (
-                <CircleAlert size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />
+                <button
+                  type="button"
+                  onClick={autosave.flush}
+                  className="cursor-pointer text-13 whitespace-nowrap text-ink underline underline-offset-2 hover:text-ink-2 touch-target"
+                >
+                  Try again
+                </button>
               ) : null}
-              {SAVE_LINE[saveState]}
-            </p>
+            </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button variant="outline" size="md" onClick={share}>
                 Share with a factory

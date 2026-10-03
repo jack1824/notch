@@ -12,7 +12,7 @@ import type { TechnicalCheckerOutput } from "@/lib/ai/capabilities/technical-che
 import { WRITING_TARGETS, WRITING_TONES, type WritingTarget } from "@/lib/ai/capabilities/labels";
 import type { WritingOutput } from "@/lib/ai/capabilities/writing";
 import type { CapabilityId } from "@/lib/ai/types";
-import { allowanceLine, type AllowanceView } from "@/lib/ai-server/reply";
+import { allowanceLine, allowanceUsedMessage, type AllowanceView } from "@/lib/ai-server/reply";
 import { cx } from "@/lib/cx";
 import { AssistantButton } from "./AssistantButton";
 import { AssistantMark } from "./AssistantMark";
@@ -36,7 +36,12 @@ export type RunState =
   | { status: "idle" }
   | { status: "working" }
   | { status: "done"; output: unknown; actionId: string | null; cached: boolean }
-  | { status: "problem"; message: string; retry: boolean };
+  /**
+   * retry: trying again as it is can help ("That did not work"). again: something the student
+   * had to do first (write the brief, some notes, the tech pack); once she has, the action is
+   * offered again under the sentence, so the drawer is never a dead end.
+   */
+  | { status: "problem"; message: string; retry: boolean; again?: boolean };
 
 export interface WritingOptions {
   target: WritingTarget;
@@ -147,7 +152,9 @@ export function AssistantPanel(props: AssistantPanelProps) {
         role="tabpanel"
         id={`${tabsId}-panel`}
         aria-labelledby={`${tabsId}-${selected}`}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+        // Focus lands here when the pressed action gives way to its answer (AssistantDrawer).
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain outline-none"
       >
         {selected === "research_partner" ? (
           // Research keeps its resources-only answer when the Assistant is off: R1's panel says so itself.
@@ -243,7 +250,7 @@ function CapabilityBody(props: AssistantPanelProps) {
           {props.practice.cached ? (
             <p className="text-13 text-ink-2">This is today&apos;s session again, so it did not count again.</p>
           ) : null}
-          <Button variant="primary" size="md" onClick={props.onOpenPractice} className="w-full">
+          <Button variant="primary" size="md" onClick={props.onOpenPractice} data-practice-opener className="w-full">
             Continue practising
           </Button>
         </div>
@@ -280,9 +287,16 @@ function CapabilityBody(props: AssistantPanelProps) {
       {run.status === "working" ? (
         <WorkingState />
       ) : run.status === "problem" ? (
-        <ProblemState message={run.message} onRetry={run.retry && !usedUp ? () => onRun(selected) : undefined} />
+        <>
+          <ProblemState message={run.message} onRetry={run.retry && !usedUp ? () => onRun(selected) : undefined} />
+          {run.again && !usedUp ? (
+            <AssistantButton onClick={() => onRun(selected)} className="self-start">
+              {actionLabel(selected, props.writing.target)}
+            </AssistantButton>
+          ) : null}
+        </>
       ) : usedUp ? (
-        <ProblemState message={`You have used this month's ${allowance.limit} Assistant actions. They reset on ${allowance.resetLabel}.`} />
+        <ProblemState message={allowanceUsedMessage(allowance)} />
       ) : (
         <AssistantButton onClick={() => onRun(selected)} className="self-start">
           {actionLabel(selected, props.writing.target)}

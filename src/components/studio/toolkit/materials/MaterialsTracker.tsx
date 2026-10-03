@@ -339,6 +339,7 @@ export function MaterialsTracker({ view }: MaterialsTrackerProps) {
           projectId={project.id}
           material={sheet.row ? { id: sheet.row.id, input: sheet.row.input } : null}
           lookNos={lookNos}
+          looksHelp={{ rangeHref: view.rangePlanner ? view.links.range : null, workbenchHref: view.links.workbench }}
           pictures={view.pictures}
           onSaved={(name, isNew) => toast({ title: isNew ? `Added ${name}` : `Saved ${name}` })}
           onDeleted={(name) => (sheet.row ? deleted(sheet.row.id, name) : undefined)}

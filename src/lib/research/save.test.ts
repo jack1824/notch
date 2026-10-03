@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resourceSave } from "./save";
+import { publicAltOf } from "../data/public";
+import { resourceSave, titleWithoutSource } from "./save";
 import type { Resource } from "./types";
 
 const base: Resource = {
@@ -61,5 +62,30 @@ describe("resourceSave", () => {
     expect(paper.saveVia).toBe("link_only");
     expect(paper.fields.credit).toBe("Test APA citation.");
     expect(Object.keys(paper.fields)).not.toContain("note");
+  });
+});
+
+describe("titleWithoutSource", () => {
+  it("leaves the source named at the end of a title out, by its name or its initials", () => {
+    expect(titleWithoutSource("Ajrakh process samples by Ismail Mohammad Khatri, 2006 (V&A)", "Victoria and Albert Museum")).toBe(
+      "Ajrakh process samples by Ismail Mohammad Khatri, 2006",
+    );
+    expect(titleWithoutSource("Temple cloth (Victoria and Albert Museum)", "Victoria and Albert Museum")).toBe("Temple cloth");
+  });
+
+  it("keeps a bracket that describes the object, and any title without a source", () => {
+    expect(titleWithoutSource("Spider (Ajrakh hanging)", "Victoria and Albert Museum")).toBe("Spider (Ajrakh hanging)");
+    expect(titleWithoutSource("Patola (double ikat)", "Wikipedia")).toBe("Patola (double ikat)");
+    expect(titleWithoutSource("Sari (MET)", "Victoria and Albert Museum")).toBe("Sari (MET)");
+    expect(titleWithoutSource("Sari (V&A)", null)).toBe("Sari (V&A)");
+  });
+});
+
+describe("a research picture on a public page", () => {
+  it("is named without its source; the student's own description wins", () => {
+    const item = { alt_text: null, title: "Ajrakh samples, 2006 (V&A)", source: "research" as const, source_label: "Victoria and Albert Museum" };
+    expect(publicAltOf(item)).toBe("Ajrakh samples, 2006");
+    expect(publicAltOf({ ...item, alt_text: "Block printed samples" })).toBe("Block printed samples");
+    expect(publicAltOf({ ...item, source: "upload" as const })).toBe("Ajrakh samples, 2006 (V&A)");
   });
 });

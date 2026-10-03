@@ -1,8 +1,9 @@
 // The tech pack builder's autosave: edits save once they pause, one save at a time, and
 // each save sends the latest value it was given, so a slow save never lands after a newer
 // one and never sends a stale pack. A failed save stays pending: the next edit, or flush()
-// when the page is hidden or the builder goes, sends it again. No React here; the builder
-// owns one and hands it each edit.
+// (the connection is back, the student asks again, the page is hidden or the builder goes)
+// sends it again, and pending() tells the builder to warn before the page unloads. No React
+// here; the builder owns one and hands it each edit.
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -23,8 +24,10 @@ export interface AutosaveOptions<T> {
 export interface Autosave<T> {
   /** The value changed: save it once edits pause, or at once with `now`. */
   changed(value: T, now?: boolean): void;
-  /** Sends a pending save now: the page is being hidden, or the builder is going. */
+  /** Sends a pending save now: the connection is back, the page is being hidden, or the builder is going. */
   flush(): void;
+  /** Some change has not reached the store yet: it waits, is being sent, or failed. */
+  pending(): boolean;
 }
 
 export function createAutosave<T>({ delay, save, onState, onError, fallbackError }: AutosaveOptions<T>): Autosave<T> {
@@ -83,5 +86,6 @@ export function createAutosave<T>({ delay, save, onState, onError, fallbackError
       else timer = setTimeout(send, delay);
     },
     flush: send,
+    pending: () => dirty || saving,
   };
 }

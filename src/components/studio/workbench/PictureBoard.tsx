@@ -129,8 +129,10 @@ export function PictureBoard({
           <ul className={cx("grid gap-2.5", full ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-4 md:grid-cols-6")}>
             {pictures.map((picture, index) => (
               <li key={picture.id} className="group relative flex min-w-0 flex-col gap-1.5">
-                {/* The first row is at the top of the stage on phones: loaded with the page. */}
-                <Tile picture={picture} eager={index < 2} />
+                {/* The first row is at the top of the stage: loaded with the page, as it can be
+                    the largest thing on screen (three across on the full board, six beside the
+                    notes). */}
+                <Tile picture={picture} eager={index < (full ? 3 : 6)} />
                 <Caption label={picture.label} cover={coverFirst && index === 0} compact={!full} />
                 <TileMenu
                   picture={picture}

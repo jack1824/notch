@@ -63,7 +63,8 @@ export function JustSaved({ tiles, className }: JustSavedProps) {
               <span className={cx("block", TILE)} style={{ backgroundColor: tile.color }} />
             )}
             <span className="text-12 text-ink-2 transition-colors group-hover:text-ink">
-              {tile.title ? <span className="sr-only">{tile.title}, </span> : null}
+              {/* Its name first, so links to different items never read the same ("Uploaded"). */}
+              <span className="sr-only">{tile.label}, </span>
               {tile.caption}
             </span>
           </Link>

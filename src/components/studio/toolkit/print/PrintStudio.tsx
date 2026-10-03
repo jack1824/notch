@@ -536,6 +536,7 @@ export function PrintStudio({ view, className }: PrintStudioProps) {
     <PartnerPanel
       partners={partners}
       city={view.partnerCity}
+      note={view.partnerNote}
       value={partner?.id ?? null}
       onChange={(id) => setPartnerIds((current) => ({ ...current, [partnerType]: id }))}
       message={bundle.message}

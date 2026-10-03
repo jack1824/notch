@@ -237,6 +237,37 @@ describe("round 3: files, preview and craft chapters", () => {
     expect(page.craftChapters[0]).toMatchObject({ number: "01.1", after: 1 });
   });
 
+  it("numbers the chapters it shows 01 to N, with no gaps for empty stages, and places a craft study by them", () => {
+    const tables = buildSeed();
+    const monsoon = tables.projects.find((project) => project.id === ID.project.monsoon)!;
+    // Only Brief, Research, Mood and Final keep content; the stages between them are empty.
+    const kept = ["brief", "research", "mood", "final"];
+    const emptied = tables.project_stages.filter((row) => row.project_id === monsoon.id && !kept.includes(row.stage)).map((row) => row.stage);
+    for (const stage of tables.project_stages.filter((row) => row.project_id === monsoon.id && emptied.includes(row.stage))) {
+      Object.assign(stage, { title: null, body: null });
+    }
+    tables.project_items = tables.project_items.filter((link) => !(link.project_id === monsoon.id && emptied.includes(link.stage ?? "")));
+    tables.tech_packs = tables.tech_packs.filter((pack) => pack.project_id !== monsoon.id);
+    const page = projectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")!;
+    expect(page.chapters.map((chapter) => `${chapter.number} ${chapter.label}`)).toEqual([
+      "01 Brief",
+      "02 Research and craft study",
+      "03 Mood and color",
+      "04 Final collection",
+    ]);
+
+    // A craft study follows research; with research empty, the last chapter before it.
+    const doc = tables.craft_docs[0];
+    Object.assign(doc, { ...DABU_WRITTEN, id: doc.id, project_id: monsoon.id, owner_id: monsoon.owner_id, added_to_portfolio: true });
+    expect(projectPageView(tables, "aditirao", monsoon.slug)!.craftChapters[0]).toMatchObject({ number: "02.1", after: 2 });
+    const research = tables.project_stages.find((stage) => stage.project_id === monsoon.id && stage.stage === "research")!;
+    Object.assign(research, { title: null, body: null });
+    tables.project_items = tables.project_items.filter((link) => !(link.project_id === monsoon.id && link.stage === "research"));
+    const withoutResearch = projectPageView(tables, "aditirao", monsoon.slug)!;
+    expect(withoutResearch.chapters.map((chapter) => chapter.number)).toEqual(["01", "02", "03"]);
+    expect(withoutResearch.craftChapters[0]).toMatchObject({ number: "01.1", after: 1 });
+  });
+
   it("previews an unpublished project's craft study as it will show", () => {
     const tables = buildSeed();
     const doc = tables.craft_docs[0];

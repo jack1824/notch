@@ -19,8 +19,11 @@ export interface ToastOptions {
   /** One plain sentence: what just happened. */
   title: string;
   description?: string;
-  /** A link to where the result is, e.g. { label: "View page", href: "/aditirao/monsoon" }. */
-  action?: { label: string; href: string };
+  /**
+   * A link to where the result is, e.g. { label: "View page", href: "/aditirao/monsoon" }, or
+   * a button that takes the action back, e.g. { label: "Undo", onClick }.
+   */
+  action?: { label: string; href: string } | { label: string; onClick: () => void };
 }
 
 interface ToastEntry extends ToastOptions {
@@ -82,12 +85,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {toast.action ? (
               // Read out after the title in place of the link: how to reach it, not its address.
               <RadixToast.Action altText={`${toast.action.label}, press F8 to reach it`} asChild>
-                <Link
-                  href={toast.action.href}
-                  className="touch-target shrink-0 text-14 font-semibold whitespace-nowrap text-indigo-hover hover:underline"
-                >
-                  {toast.action.label}
-                </Link>
+                {"href" in toast.action ? (
+                  <Link
+                    href={toast.action.href}
+                    className="touch-target shrink-0 text-14 font-semibold whitespace-nowrap text-indigo-hover hover:underline"
+                  >
+                    {toast.action.label}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={toast.action.onClick}
+                    className="touch-target shrink-0 cursor-pointer text-14 font-semibold whitespace-nowrap text-indigo-hover hover:underline"
+                  >
+                    {toast.action.label}
+                  </button>
+                )}
               </RadixToast.Action>
             ) : null}
             <RadixToast.Close

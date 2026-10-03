@@ -1,5 +1,6 @@
 import { templateFor } from "../disciplines";
 import { normalizeFileType } from "../preflight/fabric";
+import { isPlaceholderPartner } from "../print/partners";
 import { isPresetId, type PresetId } from "../print/presets";
 import type { PartnerType, PrintPartner } from "../print/types";
 import { DEFAULT_FABRIC_WIDTH_CM } from "../repeat/fit";
@@ -31,7 +32,8 @@ import {
 // project's newest saved repeat tile; else nothing yet (the tool asks for a file). The preset
 // is ?preset= when valid, else the fabric sample for a repeat tile or a textile student, else
 // the A3 jury board. The partners are the active ones in the student's city, else the
-// bracketed placeholders (src/lib/print/partners.ts): never invented businesses.
+// bracketed placeholders (src/lib/print/partners.ts): never invented businesses, and never
+// headed with a city that is not the student's own; a note says so when none are listed.
 
 /** A Repeat Maker tile, with what the fabric check and the handoff need from its repeat. */
 export interface PrintRepeatRef {
@@ -67,6 +69,8 @@ export interface PrintStudioView {
   partners: Record<PartnerType, PrintPartner[]>;
   /** The partners' city when they share one ("Print partners in Chennai"), else null. */
   partnerCity: string | null;
+  /** Said under the partners when none are listed for the student ("Notch has no print partners listed in Pune yet..."), else null. */
+  partnerNote: { text: string; askCity: boolean } | null;
   /** For the prefilled message: "Name: Aditi Rao." */
   studentName: string;
   /** What a board prints beside the picture. */
@@ -144,7 +148,18 @@ export function printStudioView(t: Tables, owner: Profile, query: PrintStudioQue
     textile: printPartnerOptions(t, "textile", owner.city || undefined),
     paper: printPartnerOptions(t, "paper", owner.city || undefined),
   };
-  const cities = new Set([...partners.textile, ...partners.paper].map((partner) => partner.city.trim()).filter(Boolean));
+  const real = [...partners.textile, ...partners.paper].filter((partner) => !isPlaceholderPartner(partner));
+  const cities = new Set(real.map((partner) => partner.city.trim()).filter(Boolean));
+  const city = (owner.city || "").trim();
+  const partnerNote =
+    real.length > 0
+      ? null
+      : city
+        ? { text: `Notch has no print partners listed in ${city} yet. Name a printer you know in the message.`, askCity: false }
+        : {
+            text: "Notch has no print partners listed for you yet. Name a printer you know in the message.",
+            askCity: true,
+          };
 
   const projectRow = project ? t.projects.find((row) => row.id === project.id) : undefined;
   const moodLabel = projectRow ? templateFor(projectRow.discipline).find((stage) => stage.showsPalette)?.label : undefined;
@@ -158,6 +173,7 @@ export function printStudioView(t: Tables, owner: Profile, query: PrintStudioQue
     initial: { preset, itemId },
     partners,
     partnerCity: cities.size === 1 ? [...cities][0] : null,
+    partnerNote,
     studentName: owner.full_name,
     board: {
       title,

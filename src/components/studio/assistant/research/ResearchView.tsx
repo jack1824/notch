@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { addResearchToStage } from "@/app/studio/research/actions";
+import { addResearchToStage, researchStarters } from "@/app/studio/research/actions";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { drawerPick, gridResources, linkOuts, noResultsLine, silentLine, silentSources } from "@/lib/research/labels";
@@ -99,12 +99,26 @@ export function ResearchView({ stream, projectId, stage }: ResearchViewProps) {
   const [wide, setWide] = useState(false);
   const [savingAll, setSavingAll] = useState(false);
   const [notes, setNotes] = useState<"idle" | "adding" | "added">("idle");
-  const saves = useResourceSaves(state.runId, state.projectId ?? projectId, state.stage ?? stage, state.stageLabel);
+  const [starters, setStarters] = useState<string[]>([]);
+  const saves = useResourceSaves(state.runId, state.projectId ?? projectId, state.stage ?? stage, state.stageLabel, state.resources);
 
   useEffect(() => {
     // The browser's own list, read after the first paint (it is not there on the server).
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
     setRecent(readRecent(projectId));
+  }, [projectId]);
+
+  // Two questions to start from, built from the project (or Notch's craft list) on the server.
+  useEffect(() => {
+    let live = true;
+    void researchStarters(projectId)
+      .then((result) => {
+        if (live && result.ok) setStarters(result.value);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
   }, [projectId]);
 
   // Once the server names the run, "Asked here before" opens it.
@@ -148,7 +162,7 @@ export function ResearchView({ stream, projectId, stage }: ResearchViewProps) {
   if (state.phase === "idle" || (state.phase === "error" && !state.runId)) {
     return (
       <div className="flex flex-col">
-        <ResearchAsk question={question} onQuestionChange={setQuestion} scope={scope} onScopeChange={setScope} onAsk={() => ask(question)} recent={recent} onOpenRecent={openRecent} />
+        <ResearchAsk question={question} onQuestionChange={setQuestion} scope={scope} onScopeChange={setScope} onAsk={() => ask(question)} recent={recent} onOpenRecent={openRecent} suggestions={starters} />
         {state.phase === "error" ? (
           <ProblemState message={state.error ?? "That did not work. Try again."} onRetry={state.errorRetry ? () => ask(question) : undefined} />
         ) : null}
@@ -296,7 +310,9 @@ export function ResearchView({ stream, projectId, stage }: ResearchViewProps) {
           ) : null}
           <PlacesList places={state.places} />
           <LookFurther links={linkOuts(state.resources)} />
-          {answer ? (
+          {answer && !answer.cached && answer.claims.length === 0 && !done.counted ? (
+            <p className="pt-1 text-12 text-chalk">Logged in this project&apos;s AI log. An answer that found no reliable source is not counted.</p>
+          ) : answer ? (
             <LoggedNote cached={Boolean(answer.cached)} />
           ) : state.plan?.by === "model" && (status === "resources_only" || status === "partial") ? (
             <p className="pt-1 text-12 text-chalk">Logged in this project&apos;s AI log. A search without a written answer is not counted.</p>

@@ -31,6 +31,7 @@ import {
   type SampleTechnique,
 } from "@/lib/samples";
 import { settle } from "@/lib/saving";
+import { focusWhenShown } from "../range/focus-after";
 import { SampleCard } from "./SampleCard";
 import { SampleDetail } from "./SampleDetail";
 import { ALL_PROJECTS, NO_PROJECT, SampleFilters } from "./SampleFilters";
@@ -249,12 +250,11 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
     const id = pending.add({ kind: "delete", id: sample.id });
     // On phones the details sheet closes; from xl the pane shows the next sample.
     if (selectedId === sample.id) setSelectedId(wide ? (next?.id ?? null) : null);
-    requestAnimationFrame(() => {
-      const target = next
-        ? document.querySelector<HTMLElement>(`[data-sample="${CSS.escape(next.id)}"]`)
-        : logButton.current;
-      target?.focus();
-    });
+    // Once the confirm has closed: focusing the page while it is still aria-hidden behind the
+    // closing sheet would be blocked.
+    focusWhenShown(() =>
+      next ? document.querySelector<HTMLElement>(`[data-sample="${CSS.escape(next.id)}"]`) : logButton.current,
+    );
     const result = await settle(deleteSample(sample.id));
     if (result.ok) {
       pending.saved(id);

@@ -185,7 +185,7 @@ export function unsupportedSpecifics(claimText: string, passageText: string): st
 /**
  * Why a claim cannot be shown with its source, as one repair issue ("cites S7, which was not
  * sent"), or null when its id was sent, its quote is in that passage, and its sentence states
- * no number or name the passage does not.
+ * no number or name the passage (its title or its text) does not.
  */
 export function claimProblem(claim: CitingClaim, passages: readonly ContextPassage[]): string | null {
   const passage = passages.find((candidate) => candidate.id === claim.source_id);
@@ -198,7 +198,9 @@ export function claimProblem(claim: CitingClaim, passages: readonly ContextPassa
   const options = { minWords: CLAIM_QUOTE_MIN_WORDS };
   const result = checkQuote(claim.quote, passage.text, options);
   if (!result.ok) return `has a quote that ${quoteProblem(result, passage.id, options)}`;
-  const missing = claim.text ? unsupportedSpecifics(claim.text, passage.text) : [];
+  // The record's own title is part of what the source says ("Ajrakh process samples by Ismail
+  // Mohammad Khatri, 2006"): a maker or date named there may be said; the quote stays the text's.
+  const missing = claim.text ? unsupportedSpecifics(claim.text, `${passage.title}\n${passage.text}`) : [];
   if (missing.length > 0) {
     return `says ${missing.map((entry) => `"${entry}"`).join(", ")}, which ${passage.id} does not: say only what the passage says`;
   }

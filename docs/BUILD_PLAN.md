@@ -284,14 +284,14 @@ preflight, Range Planner, Brief Decoder, Mock Jury and the AI log.
 - [x] Range Planner, Fabric and Trims Tracker, Fit Log
 - [ ] Line-up Generator, Croqui Library, Research boards
 - [x] provocations
-- [ ] range_critic, technical_checker (FD)
+- [x] range_critic, technical_checker (FD)
 
 ### N5: Textile toolkit v2 (2–3 weeks)
 
 - [x] Weave Draft Studio with WIF export (and import)
 - [x] Craft Cluster Documenter with consent handling
 - [ ] Motif Tracer (a vectorizing library is a dependency: ask first)
-- [ ] technical_checker (TD)
+- [x] technical_checker (TD)
 
 ### N6: Print Studio (2 weeks)
 

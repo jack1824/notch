@@ -125,6 +125,27 @@ describe("saveResearchResource", () => {
   });
 });
 
+describe("savedResearchResources", () => {
+  it("names the run's resources already in the Swatchbook, so the cards say so after a reload", async () => {
+    const saved = await actions.savedResearchResources(runId);
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+    const t = await db.readTables();
+    const item = t.items.find((candidate) => candidate.source === "research" && candidate.source_ref === PAPER.ref)!;
+    expect(saved.value).toEqual([{ resourceId: "R1", itemId: item.id }]);
+    expect(await actions.savedResearchResources("someone-elses")).toEqual({ ok: false, error: "That research is not in your Studio." });
+  });
+});
+
+describe("researchStarters", () => {
+  it("offers two questions to start from, for her project or none", async () => {
+    const forProject = await actions.researchStarters(projectId);
+    expect(forProject.ok && forProject.value).toHaveLength(2);
+    const none = await actions.researchStarters(null);
+    expect(none.ok && none.value).toHaveLength(2);
+  });
+});
+
 describe("researchSaveTargets", () => {
   it("lists the student's active projects for \"Save somewhere else\"", async () => {
     const result = await actions.researchSaveTargets();

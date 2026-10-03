@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/Toast";
 import { settle } from "@/lib/saving";
 import { ColorRadios } from "./ColorRadios";
 import { PROJECT_COLORS, pickProjectColor } from "./project-colors";
+import { PROJECT_TITLE_INPUT_MAX, normalizeProjectTitle, projectTitleProblem } from "./project-title";
 
 // "New project" on the Workbench list (docs/SCREENS.md §6): a name and a color. "Create
 // project" saves it (createProject in src/app/studio/actions.ts, with its stages from the
@@ -19,9 +20,21 @@ import { PROJECT_COLORS, pickProjectColor } from "./project-colors";
 // shows under the field and the sheet stays open. It opens from the header button, or from
 // anywhere with /studio/workbench?new=1 (Today's empty state, the command menu); closing it
 // clears ?new so a reload does not bring it back. The save runs outside any transition (an
-// action awaited in one holds back navigation); only the push to the new page is one.
+// action awaited in one holds back navigation); only the push to the new page is one. A name
+// over 120 characters is refused with a sentence (projectTitleProblem), never cut short.
 
-export function NewProjectSheet({ usedColors = [] }: { usedColors?: readonly string[] }) {
+export interface NewProjectSheetProps {
+  /** The colors the student's projects wear, so a new one starts on another. */
+  usedColors?: readonly string[];
+  /**
+   * The color the sheet starts on when ?new=1 opens it with the page: picked at random on the
+   * server (pickProjectColor), so both sides render the same one and every entry point (Today,
+   * a tool's empty state, the command menu) gets a random free color, as the button does.
+   */
+  initialColor?: string;
+}
+
+export function NewProjectSheet({ usedColors = [], initialColor }: NewProjectSheetProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -32,8 +45,8 @@ export function NewProjectSheet({ usedColors = [] }: { usedColors?: readonly str
   const [name, setName] = useState("");
   // A random color the student's other projects do not wear yet (pickProjectColor), picked each
   // time the button opens the sheet, so it does not change while they type. Opened by ?new=1
-  // (rendered on the server too) it starts on the first free one, the same on both sides.
-  const [color, setColor] = useState<string>(() => pickProjectColor(usedColors, () => 0));
+  // (rendered on the server too) it starts on the one the server picked (initialColor).
+  const [color, setColor] = useState<string>(() => initialColor ?? pickProjectColor(usedColors, () => 0));
   // What is wrong with the name, or why the project did not save.
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,9 +71,10 @@ export function NewProjectSheet({ usedColors = [] }: { usedColors?: readonly str
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (creating) return;
-    const title = name.trim().replace(/\s+/g, " ");
-    if (!title) {
-      setError("Give the project a name.");
+    const title = normalizeProjectTitle(name);
+    const problem = projectTitleProblem(title);
+    if (problem) {
+      setError(problem);
       inputRef.current?.focus();
       return;
     }
@@ -105,11 +119,15 @@ export function NewProjectSheet({ usedColors = [] }: { usedColors?: readonly str
               required
               autoFocus
               autoComplete="off"
-              maxLength={120}
+              maxLength={PROJECT_TITLE_INPUT_MAX}
               value={name}
               onChange={(event) => {
-                setName(event.target.value);
-                if (error && event.target.value.trim()) setError(null);
+                const next = event.target.value;
+                setName(next);
+                // Said as soon as the name runs too long (a paste, say), and gone once it fits.
+                const problem = projectTitleProblem(normalizeProjectTitle(next));
+                if (problem && next.trim()) setError(problem);
+                else if (error && next.trim()) setError(null);
               }}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}

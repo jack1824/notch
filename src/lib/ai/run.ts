@@ -502,7 +502,7 @@ export async function runCapability<I, O>(
   // 10. Finish, 11. store and log.
   const finished = def.finish(outcome.value, value, ctx);
   const summary = def.summary(finished, value);
-  meta.counted = counts;
+  meta.counted = counts && (def.counts?.(finished, value) ?? true);
   const result: RunResult<O> = { ok: true, value: finished, summary, ...meta, latencyMs: elapsed() };
   if (config.limits.cacheDays > 0) await deps.cache.set?.({ ...lookup, output: finished });
   await deps.log(row(def, ctx, result, finished, summary, started, null));

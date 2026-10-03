@@ -408,7 +408,7 @@ export function RangePlanner({ view }: RangePlannerProps) {
           onOpenChange={(open) => (open ? null : setRemoving(null))}
           lookNo={removing.lookNo}
           lookCount={looks?.length ?? 0}
-          pieces={lookPieces(removingLook, removing.lookNo).map(({ cell }) => cell.category.trim() || "An unnamed piece")}
+          pieces={lookPieces(removingLook, removing.lookNo).map(({ cell }) => cell.category.trim() || "an unnamed piece")}
           fittings={removing.fittings}
           materials={removing.materials}
           onConfirm={() => remove(removing.lookNo, removing.fittings > 0)}

@@ -516,6 +516,8 @@ export function WeaveStudio({ view }: WeaveStudioProps) {
               onChange={(n) => edit((current) => setShafts(current, n))}
               decreaseLabel="Fewer shafts"
               increaseLabel="More shafts"
+              minNote={`A draft needs at least ${WEAVE_LIMITS.minShafts} shafts.`}
+              maxNote={`The studio works with up to ${WEAVE_LIMITS.maxShafts} shafts for now.`}
             />
             <Stepper
               label="Treadles"
@@ -525,6 +527,8 @@ export function WeaveStudio({ view }: WeaveStudioProps) {
               onChange={(n) => edit((current) => setTreadles(current, n))}
               decreaseLabel="Fewer treadles"
               increaseLabel="More treadles"
+              minNote={`A draft needs at least ${WEAVE_LIMITS.minTreadles} treadles.`}
+              maxNote={`The studio works with up to ${WEAVE_LIMITS.maxTreadles} treadles for now.`}
             />
             <label className="flex items-center gap-2 text-13 text-ink-2">
               Ends

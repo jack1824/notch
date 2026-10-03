@@ -11,6 +11,7 @@ import { settle } from "@/lib/saving";
 import type { PaletteColor } from "@/lib/types";
 import { ColorRadios } from "./ColorRadios";
 import { cleanHex, colorChoices } from "./project-colors";
+import { PROJECT_TITLE_INPUT_MAX, normalizeProjectTitle, projectTitleProblem } from "./project-title";
 import { useInitialFocus } from "./useInitialFocus";
 
 // "Project details" (docs/plans/round3/m6.md, B2.1), from the project options menu and the
@@ -71,8 +72,12 @@ function DetailsForm({ projectId, details, onDone }: { projectId: string; detail
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    const name = title.replace(/\s+/g, " ").trim();
-    if (!name) return setError("Give the project a name.");
+    const name = normalizeProjectTitle(title);
+    const nameProblem = projectTitleProblem(name);
+    if (nameProblem) {
+      nameRef.current?.focus();
+      return setError(nameProblem);
+    }
     if (custom.trim() && !customHex) return setError("Enter the color as a hex, like #8E3328.");
     const lookCount = looks.trim() ? Number(looks) : null;
     if (lookCount !== null && (!Number.isInteger(lookCount) || lookCount < 1 || lookCount > 60)) {
@@ -104,7 +109,7 @@ function DetailsForm({ projectId, details, onDone }: { projectId: string; detail
   return (
     <form noValidate onSubmit={save} className="flex flex-col gap-5" aria-describedby={error ? errorId : undefined}>
       <Field label="Project name">
-        <TextInput ref={nameRef} required autoComplete="off" maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} />
+        <TextInput ref={nameRef} required autoComplete="off" maxLength={PROJECT_TITLE_INPUT_MAX} value={title} onChange={(event) => setTitle(event.target.value)} />
       </Field>
       <Field label="One line about it" hint="Shown under the title on your portfolio page." hintId={lineHintId}>
         <TextInput

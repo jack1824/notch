@@ -22,7 +22,5 @@ export function allowanceView(t: Tables, ownerId: string, env: Env, now: Date, s
   };
 }
 
-/** The sentence for an allowance that is used up, with the day it comes back. */
-export function allowanceUsedMessage(allowance: Pick<AllowanceView, "limit" | "resetLabel">): string {
-  return `You have used this month's ${allowance.limit} Assistant actions. They reset on ${allowance.resetLabel}.`;
-}
+/** The sentence for an allowance that is used up (reply.ts, shared with the drawer). */
+export { allowanceUsedMessage } from "./reply";

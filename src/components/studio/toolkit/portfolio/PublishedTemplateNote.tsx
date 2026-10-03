@@ -36,7 +36,10 @@ export function PublishedTemplateNote({ current, saved, publicHref, className }:
       {usesThis
         ? "Your published page uses this template. "
         : `Your published page uses ${templateById(saved).name}. Choose a template to change it. `}
-      <Link href={publicHref} className="font-semibold text-ink underline decoration-1 underline-offset-4">
+      <Link
+        href={publicHref}
+        className="touch-target font-semibold whitespace-nowrap text-ink underline decoration-1 underline-offset-4"
+      >
         View page
       </Link>
     </p>

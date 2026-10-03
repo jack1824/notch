@@ -79,7 +79,7 @@ describe("fabricExport and the message", () => {
       fabricHandoffSpec(settings, { ...NEW_DETAILS, fabric: "cotton khadi" }, "Aditi Rao", null),
     );
     expect(message).toBe(
-      "Hi, I would like 1 m digitally printed on cotton khadi, 44 inch width. Tile 56 x 28 cm, repeat file attached (PNG, 300 DPI, RGB). Name: Aditi Rao.",
+      "Hi, I would like 1 m digitally printed on cotton khadi, 44 inch width. Tile 56 x 28 cm (28 x 28 cm tiles in a half-drop, set out to repeat straight), repeat file attached (PNG, 300 DPI, RGB). Name: Aditi Rao.",
     );
   });
 

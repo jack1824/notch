@@ -1,6 +1,6 @@
 import { templateFor, type ToolId } from "./disciplines";
 import { sidebarTools, TOOLS } from "./tools";
-import type { UUID } from "./types";
+import type { StageKey, UUID } from "./types";
 
 // The Studio's navigation (docs/mockups/StudioNav.dc.html v2, docs/SCREENS.md §3): the sidebar
 // on desktop, the bottom tab bar and its "More" sheet on phones, and the command menu's "Go to"
@@ -36,6 +36,10 @@ export interface ComingSoon {
   description: string;
   /** When it arrives, in plain words (the branch tools; the Studio pages have no date yet). */
   arrives?: string;
+  /** The small line over the description, when it is not "Coming soon". */
+  status?: string;
+  /** A project's page that lives on one of its stages: the way on opens the project there. */
+  stage?: StageKey;
   /** A tool's page, titled at the tool title size (40) rather than a Studio page's (44). */
   tool?: boolean;
 }
@@ -298,30 +302,34 @@ export function isToolPage(pathname: string): boolean {
 // ---------------------------------------------------------------------------------------
 
 /**
- * When a tool arrives, in plain words, by the milestone docs/BRANCH_AI_PLAN.md §9 builds it
- * in. The order after the core Studio: the first textile tools (N2), the studio assistant
- * (N3), the fashion design tools (N4), the second textile tools (N5), Print Studio (N6).
+ * When a tool not built yet arrives, in plain words, by the milestone docs/BRANCH_AI_PLAN.md §9
+ * builds it in. Every set of tools has shipped (round 3) except the last of each branch's:
+ * Research boards, the Croqui library and Line-up (N4), and Motif Tracer (N5). They come in a
+ * later round, with no date yet, so no line names a set that has already shipped.
  */
 const ARRIVES: Record<string, string> = {
-  N2: "Arrives with the first set of textile tools, next after the core Studio.",
-  N3: "Arrives with the studio assistant, after the first textile tools.",
-  N4: "Arrives with the fashion design tools, after the studio assistant.",
-  N5: "Arrives with the second set of textile tools, after the fashion design tools.",
-  N6: "Arrives last, after the textile and fashion design tools.",
+  N4: "Arrives in a later round, with the last of the fashion design tools. No date is set yet.",
+  N5: "Arrives in a later round, with the last of the textile tools. No date is set yet.",
 };
+const ARRIVES_LATER = "Arrives in a later round. No date is set yet.";
 
 function toolSoon(id: ToolId): ComingSoon {
   const tool = TOOLS[id];
-  return { title: tool.label, description: tool.description, arrives: ARRIVES[tool.milestone], tool: true };
+  return { title: tool.label, description: tool.description, arrives: ARRIVES[tool.milestone] ?? ARRIVES_LATER, tool: true };
 }
 
-/** Mock jury practice (SCREENS.md §27): a project page of the studio assistant, not a registry tool. */
+/**
+ * /studio/workbench/<id>/mock-jury (SCREENS.md §27): mock jury practice is built into the
+ * Assistant (N3), on the project's last stage (every template's "final" stage offers it), so
+ * this page says where to find it rather than "Coming soon", and opens that stage.
+ */
 export const MOCK_JURY_SOON: ComingSoon = {
   title: "Mock jury",
+  status: "In the Assistant",
   description:
-    "Practice for your jury with questions drawn from your own project, easiest first. Answer each one and get short feedback on what was strong and what was missing.",
-  arrives: ARRIVES.N3,
+    "Practice for your jury with questions drawn from your own project, easiest first. Open the project's last stage, open the Assistant and choose Mock jury.",
   tool: true,
+  stage: "final",
 };
 
 /** The last segment of a tool's route: "/studio/tools/repeat-maker" is "repeat-maker". */

@@ -6,7 +6,8 @@ import { checkResearchOrigin } from "@/lib/research/origin";
 import { answerStoredRun, runResearch, type StoredPassage } from "@/lib/research/pipeline";
 import { runRefusal } from "@/lib/research/limits";
 import { snapshotOf } from "@/lib/research/runs";
-import { pipelineDeps, ResearchRequestError, runContextFor, saveRun, trackRun } from "@/lib/research/server";
+import { BUSY } from "@/lib/ai-server/reply";
+import { pipelineDeps, ResearchRequestError, runContextFor, runningRun, saveRun, trackRun } from "@/lib/research/server";
 import { encodeEvent, PING_MS, SSE_PADDING, SSE_PING } from "@/lib/research/sse";
 import { SCOPES, type ResearchEvent, type ResearchPlan } from "@/lib/research/types";
 import { readTables } from "@/lib/store/db";
@@ -23,6 +24,8 @@ import { ownResearchRun } from "@/lib/store/edits-research";
 // connection (a phone switching apps) aborts it only before the answer call: once the answer
 // is being written the run keeps going (after()), is stored, and the drawer gets it from
 // GET /api/ai/research/[runId], the snapshot it polls every 2 s until the run is done.
+// A second run while one is in flight is refused with the busy sentence (409), unless the
+// drawer that started it asks a new question in its place (replaces).
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -37,6 +40,8 @@ const RequestSchema = z.object({
     .nullable()
     .default(null),
   answerFor: z.string().trim().min(1).max(64).nullable().default(null),
+  /** The run this tab is replacing with a new question (it moved on before that one finished). */
+  replaces: z.string().trim().min(1).max(64).nullable().default(null),
 });
 
 function json(body: unknown, status: number): Response {
@@ -60,6 +65,10 @@ export async function POST(request: Request): Promise<Response> {
   const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
   const owner = studentOf(t, username);
   const now = Date.now();
+
+  // One run at a time per student: another tab, or a second request, waits for this one.
+  const running = runningRun(owner.id);
+  if (running && running !== input.replaces) return json({ error: BUSY }, 409);
 
   // "Get the answer": the stored run's own cards and passages, no new search.
   let stored: Parameters<typeof answerStoredRun>[1] | null = null;

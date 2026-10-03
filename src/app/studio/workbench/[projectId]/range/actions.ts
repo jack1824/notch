@@ -136,9 +136,13 @@ export async function lookUsageAction(projectId: string): Promise<ActionResult<L
 /**
  * "Add to stage notes": a Range Critic note, as the panel words it, at the end of the notes of
  * the stage the Range Planner belongs to (after a blank line). Refused rather than cut when the
- * notes would grow past their limit.
+ * notes would grow past their limit. Stage notes are the chapter's text once the project is
+ * published, so the panel says so and links to the stage, where the student edits it first.
  */
-export async function addCriticNoteAction(projectId: string, text: string): Promise<ActionResult<{ stageLabel: string }>> {
+export async function addCriticNoteAction(
+  projectId: string,
+  text: string,
+): Promise<ActionResult<{ stageLabel: string; stageKey: string }>> {
   const parsed = z.object({ projectId: Id, text: z.string().trim().min(1).max(MAX_TEXT.note) }).safeParse({ projectId, text });
   if (!parsed.success) return INVALID;
   const data = parsed.data;
@@ -148,6 +152,6 @@ export async function addCriticNoteAction(projectId: string, text: string): Prom
     if (!ref || ref.key === "brief") throw new EditError("This project has no stage for the range plan. Add one on the Workbench first.");
     // Counted by Notch's own rules, not written by the Assistant: plain notes, no Assistant label.
     appendStageNotes(t, owner, project.id, ref.key, data.text, null, ctx);
-    return { stageLabel: ref.label };
+    return { stageLabel: ref.label, stageKey: ref.key };
   });
 }

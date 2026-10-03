@@ -377,3 +377,10 @@ describe("research_partner: patch 04, no invented organisations or links in its 
     expect(issues).toHaveLength(1);
   });
 });
+
+describe("research_partner: what counts", () => {
+  it("counts an answer with a sourced claim, never one that found no reliable source", () => {
+    expect(researchPartner.counts?.(answer(), ask)).toBe(true);
+    expect(researchPartner.counts?.(answer({ claims: [] }), ask)).toBe(false);
+  });
+});

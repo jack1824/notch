@@ -1,7 +1,8 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
+import { studentOwnText } from "../ai/assistant-notes";
 import { assetLabel } from "../asset-label";
 import { itemLabel, savedFromCaption, savedFromLine, sourceCaption } from "../captions";
-import { firstName, shortDate } from "../dates";
+import { firstName, shortDate, STUDIO_TIME_ZONE } from "../dates";
 import { disciplineLabel, templateFor, templateStageOf, type ToolId } from "../disciplines";
 import { fileHref } from "../files";
 import { garmentFor } from "../garment";
@@ -282,9 +283,14 @@ export interface SavedTileView {
   src: string | null;
   color: Hex;
   garment: Garment | null;
-  /** "From camera", "From Instagram" (savedFromCaption). */
+  /** "From camera", "From Instagram" (savedFromCaption); a tool's picture, "From Repeat Maker". */
   caption: string;
   title: string | null;
+  /**
+   * The link's name for screen readers, before the caption: itemLabel (its title, a file
+   * name, "Picture, Oct 3"), with the time it was saved when another tile has the same label.
+   */
+  label: string;
 }
 
 /** An item tagged Someday, for Today's Someday list and the Someday page. */
@@ -301,7 +307,7 @@ export interface SomedayItemView {
 
 export interface TodayView {
   user: StudioUserView;
-  /** Up to three active projects, in portfolio order. */
+  /** Up to three active projects, the most recently worked on first (newestWorkFirst). */
   projects: ProjectRowView[];
   /**
    * The Front Row card: the lead insight from the rules over the student's real events (the
@@ -349,6 +355,54 @@ function noteExcerpt(note: string): string {
   return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : 80).trim()}...`;
 }
 
+/** Today's projects: the most recently worked on first (any edit touches updated_at), then the newest. */
+function newestWorkFirst(a: Project, b: Project): number {
+  return b.updated_at.localeCompare(a.updated_at) || b.created_at.localeCompare(a.created_at) || a.sort_order - b.sort_order;
+}
+
+/**
+ * The tool that made a picture, by item id: a repeat's tile, a colorway's recolor. They are
+ * saved as uploads, so this is what tells them from the student's own.
+ */
+function toolOutputs(t: Tables): Map<UUID, string> {
+  const made = new Map<UUID, string>();
+  for (const row of t.repeats) if (row.output_item_id) made.set(row.output_item_id, TOOLS.repeat_maker.label);
+  for (const row of t.colorways) if (row.output_item_id) made.set(row.output_item_id, TOOLS.colorway_studio.label);
+  return made;
+}
+
+/** "4:12 pm", the time a picture was saved, in India. */
+function savedTime(createdAt: string): string {
+  const time = new Date(createdAt);
+  if (Number.isNaN(time.getTime())) return "";
+  return time
+    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: STUDIO_TIME_ZONE })
+    .toLowerCase();
+}
+
+/**
+ * itemLabel for each item, so links to different items never share a name: a label two
+ * items share gets the time each was saved, and one still shared after that its place, "2".
+ */
+function distinctLabels(items: Item[]): string[] {
+  const count = (labels: string[]) =>
+    labels.reduce((seen, label) => seen.set(label, (seen.get(label) ?? 0) + 1), new Map<string, number>());
+  const base = items.map((item) => itemLabel(item));
+  const baseCount = count(base);
+  const timed = base.map((label, index) => {
+    const time = (baseCount.get(label) ?? 0) > 1 ? savedTime(items[index].created_at) : "";
+    return time ? `${label}, ${time}` : label;
+  });
+  const timedCount = count(timed);
+  const place = new Map<string, number>();
+  return timed.map((label) => {
+    if ((timedCount.get(label) ?? 0) < 2) return label;
+    const nth = (place.get(label) ?? 0) + 1;
+    place.set(label, nth);
+    return `${label}, ${nth}`;
+  });
+}
+
 export function todayView(t: Tables, owner: Profile, now: Date = new Date()): TodayView {
   const saved = t.items
     .filter((item) => item.owner_id === owner.id && item.kind === "image")
@@ -357,21 +411,29 @@ export function todayView(t: Tables, owner: Profile, now: Date = new Date()): To
   const frontRow = todayFrontRow(t, owner, now);
   const someday = somedayItemsOf(t, owner);
 
+  const madeBy = toolOutputs(t);
+  const labels = distinctLabels(saved);
+
   return {
     user: userOf(t, owner),
     projects: activeProjects(t, owner)
+      .sort(newestWorkFirst)
       .slice(0, 3)
       .map((project) => rowOf(t, project, owner)),
     frontRow,
     thisWeek: frontRow.thisWeek,
-    justSaved: saved.map((item) => ({
-      id: item.id,
-      src: fileHref(item.storage_path),
-      color: item.palette[0]?.hex ?? EMPTY_TILE,
-      garment: null,
-      caption: savedFromCaption(item),
-      title: item.title,
-    })),
+    justSaved: saved.map((item, index) => {
+      const tool = madeBy.get(item.id);
+      return {
+        id: item.id,
+        src: fileHref(item.storage_path),
+        color: item.palette[0]?.hex ?? EMPTY_TILE,
+        garment: null,
+        caption: tool ? `From ${tool}` : savedFromCaption(item),
+        title: item.title,
+        label: labels[index],
+      };
+    }),
     someday: someday.slice(0, 2).map((item) => item.label),
     somedayItems: someday,
     opportunities: [],
@@ -471,8 +533,10 @@ export function swatchbookView(t: Tables, owner: Profile): SwatchbookView {
     .filter((item) => item.owner_id === owner.id)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   let unplaced = 0;
+  const madeBy = toolOutputs(t);
 
   const views = own.map((item): SwatchItemView => {
+    const tool = madeBy.get(item.id);
     const placed =
       item.canvas_x !== null && item.canvas_y !== null
         ? { x: item.canvas_x, y: item.canvas_y, rotation: item.canvas_rotation ?? 0 }
@@ -484,9 +548,10 @@ export function swatchbookView(t: Tables, owner: Profile): SwatchbookView {
       note: item.note,
       altText: item.kind === "image" ? (item.alt_text ?? null) : null,
       source: item.source,
-      caption: sourceCaption(item),
+      // A tool's picture says which tool made it ("Repeat Maker"), never "Uploaded".
+      caption: tool ?? sourceCaption(item),
       label: itemLabel(item),
-      savedFrom: savedFromLine(item),
+      savedFrom: tool ? `Made in ${tool}` : savedFromLine(item),
       sourceHref: sourceHrefOf(item),
       site: siteOf(item),
       color: item.palette[0]?.hex ?? EMPTY_TILE,
@@ -1029,7 +1094,8 @@ export function generatorView(t: Tables, owner: Profile, projectId?: string | nu
     projects: activeProjects(t, owner).map(refOf),
     files,
     kicker: rest ? clause : disciplineLabel(owner.discipline),
-    body: moodboard?.body ?? project.description,
+    // Her own words: the Assistant's blocks in the notes never reach the portfolio.
+    body: studentOwnText(moodboard?.body, moodboard?.assistant_notes) ?? project.description,
     hero: files.find((file) => finalIds.includes(file.id)) ?? null,
     supporting: mood.slice(0, 2),
     owner: { fullName: owner.full_name, discipline: disciplineLabel(owner.discipline) },

@@ -252,6 +252,13 @@ describe("runCapability: the happy path", () => {
     expect(request.route).toEqual(TEXT_ROUTE);
   });
 
+  it("does not count an answer its capability says gives nothing to count (a research answer with no sourced claim)", async () => {
+    const h = harness({ groq: [{ text: GOOD_TEXT }] });
+    const result = await runCapability({ ...writing, counts: () => false }, INPUT, ctx, h.deps);
+    expect(result).toMatchObject({ ok: true, counted: false });
+    expect(h.logs[0]).toMatchObject({ status: "ok", counted: false });
+  });
+
   it("does not count an action that is part of one already counted, and tells the quota check", async () => {
     const h = harness({ groq: [{ text: GOOD_TEXT }] });
     const result = await runCapability(writing, INPUT, ctx, h.deps, { counts: false, slot: "fast" });

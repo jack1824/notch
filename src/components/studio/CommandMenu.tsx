@@ -121,6 +121,12 @@ interface CommandPanelProps extends CommandMenuProps {
 /** One command. `value` is what the typed text is matched against, with the keywords. */
 interface Entry {
   value: string;
+  /**
+   * Tells the command apart when its value is not unique: two projects can share a title, and
+   * cmdk selects by value, so "Open {title}" alone would highlight and open the same one.
+   * Defaults to the value.
+   */
+  id?: string;
   keywords?: string[];
   onSelect: () => void;
   /** A quiet note on the right: "Coming soon", or the project the tech pack builder opens. */
@@ -211,6 +217,7 @@ function CommandPanel({ projects, user, onNavigate, onCapture }: CommandPanelPro
         heading: "Projects",
         entries: projects.map((project) => ({
           value: `Open ${project.title}`,
+          id: `project-${project.id}`,
           keywords: ["project", "workbench"],
           onSelect: () => go(project.href),
           children: (
@@ -314,7 +321,7 @@ function CommandPanel({ projects, user, onNavigate, onCapture }: CommandPanelPro
         {sections.map((section) => (
           <Command.Group key={section.heading} heading={<Heading>{section.heading}</Heading>}>
             {section.entries.map((entry) => (
-              <Item key={entry.value} value={entry.value} onSelect={entry.onSelect} hint={entry.hint}>
+              <Item key={entry.id ?? entry.value} value={entry.id ?? entry.value} onSelect={entry.onSelect} hint={entry.hint}>
                 {entry.children}
               </Item>
             ))}
@@ -342,7 +349,7 @@ function Heading({ children }: { children: ReactNode }) {
   return <span className="block px-3 pt-3 pb-1 text-12 text-chalk">{children}</span>;
 }
 
-type ItemProps = Omit<Entry, "keywords">;
+type ItemProps = Omit<Entry, "keywords" | "id">;
 
 function Item({ value, onSelect, hint, children }: ItemProps) {
   return (

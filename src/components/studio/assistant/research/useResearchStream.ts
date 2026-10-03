@@ -407,8 +407,10 @@ export function useResearchStream(projectId: string, stage: string | null): Rese
 
   const start = useCallback(
     (question: string, scope: Scope) => {
+      // A run of this tab still going is replaced by the new question (other tabs wait for it).
+      const replaces = stateRef.current.runId;
       dispatch({ type: "start", question, scope });
-      void run({ question, scope, projectId, stage, answerFor: null });
+      void run({ question, scope, projectId, stage, answerFor: null, replaces });
     },
     [projectId, stage, run],
   );
@@ -417,7 +419,7 @@ export function useResearchStream(projectId: string, stage: string | null): Rese
     const current = stateRef.current;
     if (!current.runId) return;
     dispatch({ type: "start", question: current.question, scope: current.scope, keep: current });
-    void run({ question: current.question, scope: current.scope, projectId, stage, answerFor: current.runId });
+    void run({ question: current.question, scope: current.scope, projectId, stage, answerFor: current.runId, replaces: current.runId });
   }, [projectId, stage, run]);
 
   const stop = useCallback(() => {

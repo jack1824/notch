@@ -339,6 +339,8 @@ describe("allowance and copy", () => {
     expect(view).toEqual({ on: true, used: 1, left: 99, limit: 100, resetsOn: "2026-11-01", resetLabel: "1 November" });
     expect(allowanceLine(view)).toBe("99 of 100 left this month");
     expect(allowanceUsedMessage(view)).toBe("You have used this month's 100 Assistant actions. They reset on 1 November.");
+    // No actions this month at all (AI_MONTHLY_FREE_ACTIONS=0): no "0 Assistant actions".
+    expect(allowanceUsedMessage({ ...view, limit: 0 })).toBe("You have used this month's Assistant actions. They reset on 1 November.");
     expect(allowanceView(t, aditi.id, { AI_ENABLED: "false" }, NOW).on).toBe(false);
     expect(failureCopy("unavailable")).toBe("That did not work. Try again.");
   });

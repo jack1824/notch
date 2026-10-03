@@ -110,7 +110,10 @@ export function Sheet({
             returnTo.current.focus();
           }}
           className={cx(
-            "fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain bg-paper text-ink outline-none",
+            // The panel scrolls and the column inside it never shrinks: were the panel the flex
+            // column, its max height would squash fixed-height children (a 48px "Done" to its
+            // 24px line of text) once the content overflows.
+            "fixed z-50 overflow-y-auto overscroll-contain bg-paper text-ink outline-none",
             // Phones: a sheet from the bottom edge.
             "inset-x-0 bottom-0 max-h-[92dvh] rounded-t-sheet px-5 pt-3 pb-[max(28px,env(safe-area-inset-bottom))]",
             "max-md:data-[state=open]:animate-sheet-up max-md:data-[state=closed]:animate-sheet-down",
@@ -122,25 +125,27 @@ export function Sheet({
           )}
         >
           <SheetLayer onLayer={setLayer} />
-          <span aria-hidden="true" className="h-1 w-10 shrink-0 self-center rounded-full bg-line md:hidden" />
-          <div className={cx("flex items-start gap-3", hideTitle && "justify-end")}>
-            <div className={cx("flex min-w-0 flex-1 flex-col gap-1.5", hideTitle && "sr-only")}>
-              <Dialog.Title className="flex items-center gap-2.5 font-serif text-30 leading-none">
-                {titleLead}
-                {title}
-              </Dialog.Title>
-              {description ? (
-                <Dialog.Description className="text-14 text-ink-2">{description}</Dialog.Description>
-              ) : null}
+          <div className="flex flex-col gap-4">
+            <span aria-hidden="true" className="h-1 w-10 shrink-0 self-center rounded-full bg-line md:hidden" />
+            <div className={cx("flex items-start gap-3", hideTitle && "justify-end")}>
+              <div className={cx("flex min-w-0 flex-1 flex-col gap-1.5", hideTitle && "sr-only")}>
+                <Dialog.Title className="flex items-center gap-2.5 font-serif text-30 leading-none">
+                  {titleLead}
+                  {title}
+                </Dialog.Title>
+                {description ? (
+                  <Dialog.Description className="text-14 text-ink-2">{description}</Dialog.Description>
+                ) : null}
+              </div>
+              <Dialog.Close
+                aria-label="Close"
+                className="-mt-1 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors hover:bg-paper-2 hover:text-ink"
+              >
+                <X size={18} strokeWidth={1.75} aria-hidden />
+              </Dialog.Close>
             </div>
-            <Dialog.Close
-              aria-label="Close"
-              className="-mt-1 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors hover:bg-paper-2 hover:text-ink"
-            >
-              <X size={18} strokeWidth={1.75} aria-hidden />
-            </Dialog.Close>
+            {children}
           </div>
-          {children}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

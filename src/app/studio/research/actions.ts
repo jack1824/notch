@@ -2,15 +2,17 @@
 
 import * as z from "zod";
 import type { ActionResult } from "@/app/studio/actions";
+import { studentOwnText } from "@/lib/ai/assistant-notes";
 import { answerAsNotes } from "@/lib/research/answer";
 import { snapshotOf } from "@/lib/research/runs";
 import { resourceSave } from "@/lib/research/save";
+import { researchSuggestions } from "@/lib/research/suggestions";
 import { currentStudentUsername } from "@/lib/data/persona";
 import { shellView, studentOf } from "@/lib/data/studio";
 import { readTables } from "@/lib/store/db";
 import * as edits from "@/lib/store/edits";
 import { appendStageNotes } from "@/lib/store/edits-stages";
-import { ownResearchRun } from "@/lib/store/edits-research";
+import { ownResearchRun, savedResearchItem } from "@/lib/store/edits-research";
 import { editAsStudent, storeResearchItem, type SavedResearchItem } from "@/lib/store/student";
 
 // The research panel's saves (the research judge report §1.4). Public endpoints, like every
@@ -67,6 +69,52 @@ export async function saveResearchResource(input: z.input<typeof SaveInput>): Pr
     projectId: data.projectId ?? undefined,
     stage: data.projectId ? (data.stage ?? null) : null,
   });
+}
+
+/**
+ * The resources of the student's run that are in her Swatchbook now (an item saved from the
+ * same record), with that item: the cards say "In your Swatchbook" after a reload, and stop
+ * saying it once the item is deleted.
+ */
+export async function savedResearchResources(runId: string): Promise<ActionResult<{ resourceId: string; itemId: string }[]>> {
+  const parsed = Id.safeParse(runId);
+  if (!parsed.success) return INVALID;
+  try {
+    const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
+    const owner = studentOf(t, username);
+    const run = ownResearchRun(t, owner, parsed.data, new Date().toISOString());
+    return {
+      ok: true,
+      value: snapshotOf(run).resources.flatMap((resource) => {
+        const item = resource.kind === "search_link" ? null : savedResearchItem(t, owner, resource.ref);
+        return item ? [{ resourceId: resource.id, itemId: item.id }] : [];
+      }),
+    };
+  } catch (error) {
+    if (error instanceof edits.EditError) return { ok: false, error: error.message };
+    throw error;
+  }
+}
+
+/**
+ * The two questions under the research field to start from (researchSuggestions): the crafts
+ * the project names in its title, description and the student's own stage text, else crafts
+ * from Notch's craft list. Reads only; a project that is not hers gives the list's.
+ */
+export async function researchStarters(projectId: string | null): Promise<ActionResult<string[]>> {
+  const parsed = Id.nullable().safeParse(projectId);
+  if (!parsed.success) return INVALID;
+  const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
+  const owner = studentOf(t, username);
+  const project = parsed.data ? t.projects.find((row) => row.id === parsed.data && row.owner_id === owner.id) : undefined;
+  const texts = project
+    ? [
+        project.title,
+        project.description,
+        ...t.project_stages.filter((stage) => stage.project_id === project.id).map((stage) => studentOwnText(stage.body, stage.assistant_notes) ?? ""),
+      ]
+    : [];
+  return { ok: true, value: researchSuggestions({ texts, rows: t.craft_sources, seed: project?.id ?? owner.id }) };
 }
 
 /** "Save somewhere else": the student's active projects, as the capture sheet offers them. */

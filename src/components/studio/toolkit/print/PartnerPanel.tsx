@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId } from "react";
 import { cx } from "@/lib/cx";
 import { partnerMetaParts, type PrintPartner } from "@/lib/print";
@@ -8,20 +9,23 @@ import { partnerMetaParts, type PrintPartner } from "@/lib/print";
 // partners of the right kind as radio rows (the chosen one in an ink border; the indigo ring
 // stays the focus ring), then the message as it will be sent. Until the pilot's
 // partners are added these are the mockup's bracketed placeholders, never invented
-// businesses (src/lib/print/partners.ts); the message keeps a bracket wherever the student
-// still has something to fill in.
+// businesses (src/lib/print/partners.ts), headed "Print partners" with a note that none are
+// listed in the student's city yet (and, without a city, a link to add it in Settings); the
+// message keeps a bracket wherever the student still has something to fill in.
 
 export interface PartnerPanelProps {
   partners: PrintPartner[];
   /** "Chennai" when they share a city. */
   city: string | null;
+  /** Why only placeholders show, and whether to ask for the student's city. */
+  note?: { text: string; askCity: boolean } | null;
   value: string | null;
   onChange: (partnerId: string) => void;
   message: string;
   className?: string;
 }
 
-export function PartnerPanel({ partners, city, value, onChange, message, className }: PartnerPanelProps) {
+export function PartnerPanel({ partners, city, note, value, onChange, message, className }: PartnerPanelProps) {
   const name = useId();
   const headingId = useId();
   return (
@@ -56,6 +60,20 @@ export function PartnerPanel({ partners, city, value, onChange, message, classNa
           );
         })}
       </div>
+      {note ? (
+        <p className="text-13 text-ink-2">
+          {note.text}
+          {note.askCity ? (
+            <>
+              {" "}
+              <Link href="/studio/settings" className="text-ink underline underline-offset-2 hover:text-ink-2 touch-target">
+                Add your city in Settings
+              </Link>
+              .
+            </>
+          ) : null}
+        </p>
+      ) : null}
       <p className="text-13 text-ink-2">Message we&rsquo;ll prefill for WhatsApp or email</p>
       {/* The mockup sets the message in mono; the design system keeps mono for data alone, as it
           does for the Assistant's log line, so the sentence reads in the body face. */}

@@ -147,7 +147,10 @@ export function fabricExport(settings: FabricSettings): FabricExport {
   };
 }
 
-/** The fabric message (src/lib/print/handoff.ts): a block is sent as a straight repeat of its own size. */
+/**
+ * The fabric message (src/lib/print/handoff.ts): a block is sent as a straight repeat of its own
+ * size, naming the tile and layout it holds.
+ */
 export function fabricHandoffSpec(
   settings: FabricSettings,
   details: HandoffDetails,
@@ -166,6 +169,15 @@ export function fabricHandoffSpec(
     tileWidthCm: file.widthCm,
     tileHeightCm: file.heightCm,
     layout: file.block ? "straight" : settings.layout,
+    blockOf: file.block
+      ? {
+          tileWidthCm: settings.tileWidthCm,
+          tileHeightCm: settings.tileHeightCm,
+          layout: settings.layout,
+          offsetXPct: settings.offsetXPct,
+          offsetYPct: settings.offsetYPct,
+        }
+      : null,
     offsetXPct: settings.offsetXPct,
     offsetYPct: settings.offsetYPct,
     fileType: settings.format,

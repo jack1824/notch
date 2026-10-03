@@ -16,10 +16,13 @@ import {
   itemLabel,
   keepChosenColors,
   matchesQuery,
+  parseView,
   SOMEDAY_TAG,
   tableSize,
   toBookItem,
   type BookItem,
+  VIEW_COOKIE,
+  viewCookie,
 } from "./model";
 
 // The Swatchbook screen's pure rules, run on the seed (and on items added to it the way the
@@ -242,5 +245,26 @@ describe("deletionLines", () => {
       printExports: 0,
     });
     expect(lines.slice(4)).toEqual(["And 2 more projects.", "This cannot be undone."]);
+  });
+});
+
+describe("the remembered view", () => {
+  it("takes only the two views, from the address or the cookie", () => {
+    expect(parseView("grid")).toBe("grid");
+    expect(parseView("table")).toBe("table");
+    expect(parseView("Grid")).toBeUndefined();
+    expect(parseView("")).toBeUndefined();
+    expect(parseView(null)).toBeUndefined();
+    expect(parseView(undefined)).toBeUndefined();
+  });
+
+  it("writes a cookie the page reads back", () => {
+    const cookie = viewCookie("grid");
+    const [pair, ...attributes] = cookie.split("; ");
+    expect(pair).toBe(`${VIEW_COOKIE}=grid`);
+    expect(parseView(pair.split("=")[1])).toBe("grid");
+    expect(attributes).toContain("Path=/studio");
+    expect(attributes).toContain("SameSite=Lax");
+    expect(attributes.some((part) => /^Max-Age=\d+$/.test(part))).toBe(true);
   });
 });

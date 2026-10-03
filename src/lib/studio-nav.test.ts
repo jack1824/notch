@@ -181,6 +181,28 @@ describe("coming-soon pages", () => {
     }
   });
 
+  it("never time an unbuilt tool by a set of tools that has shipped", () => {
+    const pages = [
+      ...TOOL_SOON_SLUGS.map((slug) => toolComingSoon(slug)),
+      ...PROJECT_TOOL_SOON_SLUGS.filter((slug) => slug !== "mock-jury").map((slug) => projectToolComingSoon(slug)),
+    ];
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) {
+      expect(page?.arrives, page?.title).toMatch(/^Arrives in a later round/);
+      expect(page?.arrives, page?.title).not.toMatch(/after the|studio assistant|next after/);
+      expect(page?.status, page?.title).toBeUndefined();
+    }
+  });
+
+  it("send mock jury practice to the Assistant, where it is built", () => {
+    const jury = projectToolComingSoon("mock-jury");
+    expect(jury?.status).toBe("In the Assistant");
+    expect(jury?.arrives).toBeUndefined();
+    expect(jury?.description).toMatch(/Assistant/);
+    // The Assistant offers mock jury on the final stage, which every template has.
+    expect(jury?.stage).toBe("final");
+  });
+
   it("know the unknown", () => {
     expect(studioComingSoon("swatchbook")).toBeNull();
     expect(toolComingSoon("portfolio-generator")).toBeNull();

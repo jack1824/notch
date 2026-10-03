@@ -22,9 +22,8 @@ export interface RemoveLookSheetProps {
   onConfirm: () => void;
 }
 
-/** "Boxy shirt, carpenter pant and chore coat" */
-function pieceList(pieces: string[]): string {
-  const names = pieces.map((piece, index) => (index === 0 ? piece : piece.charAt(0).toLowerCase() + piece.slice(1)));
+/** "Boxy shirt, Carpenter pant and SB Chore coat": the student's own names, kept as written. */
+function pieceList(names: string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 

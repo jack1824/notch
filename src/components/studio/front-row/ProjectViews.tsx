@@ -22,7 +22,7 @@ export function ProjectViews({ projects, className }: ProjectViewsProps) {
                 <span className="min-w-0">{project.title}</span>
                 <span className="shrink-0 font-mono">
                   {project.views.toLocaleString("en-IN")}
-                  <span className="sr-only"> views</span>
+                  <span className="sr-only">{project.views === 1 ? " view" : " views"}</span>
                 </span>
               </span>
               {/* The student's color, kept in Windows high contrast so the bars still show. */}

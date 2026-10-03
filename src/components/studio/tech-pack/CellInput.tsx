@@ -11,7 +11,8 @@ import { cx } from "@/lib/cx";
 // copy is clipped to the cell, so a long value neither widens the table nor runs into the
 // next cell: the input scrolls its text while focused and ends it with an ellipsis when not.
 // On touch screens every cell is at least 44px tall, so rows keep their remove buttons'
-// 44px tap areas apart.
+// 44px tap areas apart, and at least 44px wide, so a one-digit size column is still a 44px
+// target (the measurement chart then scrolls sideways on a phone).
 
 export interface CellInputProps extends Omit<ComponentProps<"input">, "value" | "onChange" | "size"> {
   value: string;
@@ -38,7 +39,7 @@ export function CellInput({
   ...props
 }: CellInputProps) {
   return (
-    <span className={cx("relative block overflow-hidden pointer-coarse:min-h-11", className)}>
+    <span className={cx("relative block overflow-hidden pointer-coarse:min-h-11 pointer-coarse:min-w-11", className)}>
       {/* Sizes the cell like the text it holds; a space keeps an empty cell one line tall. */}
       <span aria-hidden="true" className={cx("invisible block whitespace-pre", padding)}>
         {value || placeholder || " "}

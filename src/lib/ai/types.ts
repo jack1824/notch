@@ -172,4 +172,10 @@ export interface CapabilityDef<I, O> {
   finish(output: O, input: I, ctx: StudentContext): O;
   /** The one-line ai_actions summary, written by code: "Brief decoded", "Mock jury, 12 questions". */
   summary(output: O, input: I): string;
+  /**
+   * Whether a finished answer uses one of the month's actions (when the run counts at all).
+   * Left out, it does. A research answer with no sourced claim does not: it says only that no
+   * reliable source was found.
+   */
+  counts?(output: O, input: I): boolean;
 }

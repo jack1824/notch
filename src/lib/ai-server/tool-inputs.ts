@@ -146,7 +146,13 @@ function repeatCheck(scope: AssistantScope, repeatId: UUID | null): ToolInput<Te
   const repeat = repeatId ? repeats.find((candidate) => candidate.id === repeatId) : repeats[0];
   if (!repeat) {
     if (repeatId) throw new EditError("That repeat is not in this project.");
-    throw new NeedsInput("Save a repeat in the Repeat Maker first. The check reads its print check and settings.");
+    // A repeat saved before the print check ran with every save: saving it again checks it.
+    const unchecked = t.repeats.some((candidate) => candidate.project_id === project.id && candidate.owner_id === owner.id);
+    throw new NeedsInput(
+      unchecked
+        ? "Open your repeat in the Repeat Maker and save it again. The check reads the print check that runs when you save."
+        : "Save a repeat in the Repeat Maker first. The check reads its print check and settings.",
+    );
   }
   const motif = t.items.find((item) => item.id === repeat.motif_item_id && item.owner_id === owner.id);
   const tile = repeat.output_item_id ?? repeat.motif_item_id;
