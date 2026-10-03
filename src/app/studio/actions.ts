@@ -4,15 +4,25 @@ import * as z from "zod";
 import { MAX_PALETTE, paletteFromHexes } from "@/lib/palette";
 import { imageProblem, MAX_TEXT } from "@/lib/saving";
 import * as edits from "@/lib/store/edits";
+import { readTables } from "@/lib/store/db";
+import { itemUsage, type ItemUsage } from "@/lib/store/edits-delete";
 import {
   deleteGeneratedAsset,
+  deleteItemWithFiles,
+  deleteProjectWithFiles,
   editAsStudent as edit,
+  publishWithFiles,
   savedItemOf,
   storeAttachedImage,
   storeImageItem,
   storeLinkItem,
   storeNoteItem,
+  storeReplacedImage,
+  unpublishWithFiles,
 } from "@/lib/store/student";
+import { currentStudentUsername } from "@/lib/data/persona";
+import { studentOf } from "@/lib/data/session";
+import { syncPortfolioProjects } from "@/lib/store/portfolio-files";
 import type { ItemKind, PaletteColor } from "@/lib/types";
 import { workbenchHref } from "@/lib/studio-nav";
 
@@ -65,21 +75,87 @@ export async function renameProject(projectId: string, title: string) {
   });
 }
 
-/** Publishes, or updates the page of a published project. Returns the public page. */
+/**
+ * Publishes, or updates the page of a published project ("Update portfolio page": the checks
+ * again, the cover, and the portfolio folder's copies brought in step). Returns the public page.
+ */
 export async function publishProject(projectId: string) {
   const id = parse(Id, projectId);
   if (!id) return INVALID;
-  return edit((t, owner, ctx) => {
-    const project = edits.publishProject(t, owner, id, ctx);
-    return { publicHref: `/${owner.username}/${project.slug}` };
-  });
+  return publishWithFiles(id);
 }
 
+/** Takes the page offline and removes its portfolio copies. */
 export async function unpublishProject(projectId: string) {
   const id = parse(Id, projectId);
   if (!id) return INVALID;
+  return unpublishWithFiles(id);
+}
+
+const ProjectDetails = z.object({
+  title: z.string().max(400).optional(),
+  description: z.string().max(400).nullable().optional(),
+  color: z.string().max(16).optional(),
+  dueDate: z.string().max(20).nullable().optional(),
+  lookCount: z.number().int().min(0).max(1000).nullable().optional(),
+});
+
+/**
+ * "Project details": name, one line, color, due date and looks planned. Only the fields sent
+ * change; null or "" clears the line, the due date and the looks.
+ */
+export async function updateProjectDetails(projectId: string, details: z.input<typeof ProjectDetails>): Promise<ActionResult> {
+  const data = parse(z.object({ projectId: Id, details: ProjectDetails }), { projectId, details });
+  if (!data) return INVALID;
+  const { title, description, color, dueDate, lookCount } = data.details;
   return edit((t, owner, ctx) => {
-    edits.unpublishProject(t, owner, id, ctx);
+    edits.updateProjectDetails(
+      t,
+      owner,
+      data.projectId,
+      { title, description, color, due_date: dueDate, look_count: lookCount === 0 ? null : lookCount },
+      ctx,
+    );
+    return null;
+  });
+}
+
+/** "Mark as finished" (true) or "Move back to in progress" (false). */
+export async function setProjectFinished(projectId: string, finished: boolean): Promise<ActionResult> {
+  const data = parse(z.object({ projectId: Id, finished: z.boolean() }), { projectId, finished });
+  if (!data) return INVALID;
+  return edit((t, owner, ctx) => {
+    edits.setProjectStatus(t, owner, data.projectId, data.finished ? "archived" : "active", ctx);
+    return null;
+  });
+}
+
+/**
+ * "Delete project", after the confirm (WorkbenchProjectView.footprint): the project and its
+ * work go, its portfolio page goes offline; Swatchbook items stay. Returns its title.
+ */
+export async function deleteProject(projectId: string): Promise<ActionResult<{ title: string }>> {
+  const id = parse(Id, projectId);
+  if (!id) return INVALID;
+  return deleteProjectWithFiles(id);
+}
+
+/** "Use as the project palette": the mood board pictures' colors become the project's palette. */
+export async function lockProjectPalette(projectId: string): Promise<ActionResult> {
+  const id = parse(Id, projectId);
+  if (!id) return INVALID;
+  return edit((t, owner, ctx) => {
+    edits.lockPaletteFromStage(t, owner, id, ctx);
+    return null;
+  });
+}
+
+/** Takes one color out of the project's palette. */
+export async function removeProjectPaletteColor(projectId: string, hex: string): Promise<ActionResult> {
+  const data = parse(z.object({ projectId: Id, hex: z.string().regex(/^#[0-9a-f]{6}$/i) }), { projectId, hex });
+  if (!data) return INVALID;
+  return edit((t, owner, ctx) => {
+    edits.removePaletteColor(t, owner, data.projectId, data.hex, ctx);
     return null;
   });
 }
@@ -129,7 +205,17 @@ export async function setStageDone(projectId: string, stage: string, done: boole
   });
 }
 
-/** A stage's text: the brief, or a stage summary. Blank text clears it. */
+/** A stage's chapter title on the portfolio page; empty clears it. */
+export async function saveStageTitle(projectId: string, stage: string, title: string): Promise<ActionResult> {
+  const data = parse(z.object({ projectId: Id, stage: StageKey, title: z.string().max(200) }), { projectId, stage, title });
+  if (!data) return INVALID;
+  return edit((t, owner, ctx) => {
+    edits.setStageTitle(t, owner, data.projectId, data.stage, data.title, ctx);
+    return null;
+  });
+}
+
+/** A stage's text: the brief, or a stage's notes. Blank text clears it. */
 export async function saveStageBody(projectId: string, stage: string, body: string) {
   const data = parse(z.object({ projectId: Id, stage: StageKey, body: z.string().max(MAX_TEXT.brief) }), {
     projectId,
@@ -255,6 +341,7 @@ export async function uploadImage(form: FormData): Promise<ActionResult<SavedIte
   return storeImageItem({
     bytes,
     source: meta.source,
+    fileName: file.name,
     note: meta.note,
     tags: meta.tags,
     palette: meta.palette,
@@ -515,4 +602,110 @@ export async function removeGeneratedAsset(assetId: string) {
   const id = parse(Id, assetId);
   if (!id) return INVALID;
   return deleteGeneratedAsset(id);
+}
+
+// ---------------------------------------------------------------------------------------
+// Pictures in a project (round 3, M6)
+// ---------------------------------------------------------------------------------------
+
+/** After an edit of a published project's pictures: its portfolio copies follow (removed pictures go). */
+async function syncIfPublished<T>(result: ActionResult<T>, projectId: string): Promise<ActionResult<T>> {
+  if (result.ok) await syncPortfolioProjects([projectId]);
+  return result;
+}
+
+const ItemIds = z.array(Id).min(1).max(edits.MAX_ITEMS_PER_ADD).refine((ids) => new Set(ids).size === ids.length);
+
+/**
+ * "Add from Swatchbook": items into a project's references (stage null) or one of its stages.
+ * A stage takes pictures only: notes and links sent to a stage are counted as refused.
+ */
+export async function addItemsToProject(itemIds: string[], projectId: string, stage: string | null): Promise<ActionResult<edits.LinkItemsResult>> {
+  const data = parse(z.object({ itemIds: ItemIds, projectId: Id, stage: StageKey.nullable() }), { itemIds, projectId, stage });
+  if (!data) return INVALID;
+  return edit((t, owner, ctx) => edits.linkItems(t, owner, data.itemIds, data.projectId, data.stage, ctx));
+}
+
+/** "Remove from this stage" (or from the references); the item stays in the Swatchbook. */
+export async function removeItemFromProject(itemId: string, projectId: string, stage: string | null): Promise<ActionResult<{ removed: boolean }>> {
+  const data = parse(z.object({ itemId: Id, projectId: Id, stage: StageKey.nullable() }), { itemId, projectId, stage });
+  if (!data) return INVALID;
+  const result = await edit((t, owner, ctx) => ({ removed: edits.unlinkItem(t, owner, data.itemId, data.projectId, data.stage, ctx) }));
+  return syncIfPublished(result, data.projectId);
+}
+
+/** Moves a picture within its stage (or the references); "Use as cover" is a move to 0 in the final stage. */
+export async function moveItemInProject(itemId: string, projectId: string, stage: string | null, toIndex: number): Promise<ActionResult> {
+  const data = parse(z.object({ itemId: Id, projectId: Id, stage: StageKey.nullable(), toIndex: z.number().int().min(0).max(500) }), {
+    itemId,
+    projectId,
+    stage,
+    toIndex,
+  });
+  if (!data) return INVALID;
+  const result = await edit((t, owner, ctx) => {
+    edits.moveLinkedItem(t, owner, data.itemId, data.projectId, data.stage, data.toIndex, ctx);
+    return null;
+  });
+  return syncIfPublished(result, data.projectId);
+}
+
+// ---------------------------------------------------------------------------------------
+// Deleting an item, Someday, replacing a picture
+// ---------------------------------------------------------------------------------------
+
+/** What deleting an item would touch, for the confirm. Reads only. */
+export async function itemDeletionPreview(itemId: string): Promise<ActionResult<ItemUsage>> {
+  const id = parse(Id, itemId);
+  if (!id) return INVALID;
+  try {
+    const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
+    return { ok: true, value: itemUsage(t, studentOf(t, username), id) };
+  } catch (error) {
+    if (error instanceof edits.EditError) return { ok: false, error: error.message };
+    console.error(error);
+    return { ok: false, error: "That did not load. Try again." };
+  }
+}
+
+/** "Delete from Swatchbook", after the confirm: the item, its files and what cannot exist without it. */
+export async function deleteItem(itemId: string): Promise<ActionResult> {
+  const id = parse(Id, itemId);
+  if (!id) return INVALID;
+  return deleteItemWithFiles(id);
+}
+
+/** "Someday": tags an item so it waits on Today's Someday list (true), or takes it off (false). */
+export async function setSomeday(itemId: string, someday: boolean): Promise<ActionResult<{ changed: boolean }>> {
+  const data = parse(z.object({ itemId: Id, someday: z.boolean() }), { itemId, someday });
+  if (!data) return INVALID;
+  return edit((t, owner) => ({
+    changed: data.someday ? edits.tagItem(t, owner, data.itemId, edits.SOMEDAY_TAG) : edits.untagItem(t, owner, data.itemId, edits.SOMEDAY_TAG),
+  }));
+}
+
+/**
+ * A picture's new file in place of its old one (a colorway saved again): the item keeps its id,
+ * title and links. Form fields: `file`, and optionally `width`, `height` and `palette`.
+ */
+export async function replaceItemImage(itemId: string, form: FormData): Promise<ActionResult<SavedItem>> {
+  const id = parse(Id, itemId);
+  if (!id) return INVALID;
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose an image to save." };
+  const problem = imageProblem(file);
+  if (problem) return { ok: false, error: problem };
+  const meta = parse(ImageMeta.pick({ width: true, height: true, palette: true }), {
+    width: formNumber(form, "width"),
+    height: formNumber(form, "height"),
+    palette: formTexts(form, "palette"),
+  });
+  if (!meta) return INVALID;
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return INVALID;
+  }
+  return storeReplacedImage(id, { bytes, ...meta });
 }

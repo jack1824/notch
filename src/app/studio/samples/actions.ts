@@ -4,7 +4,7 @@ import * as z from "zod";
 import type { ActionResult } from "@/app/studio/actions";
 import { RECIPE_UNITS, TECHNIQUES } from "@/lib/samples";
 import type { RecipeUnit, SampleDraft, SampleTechnique } from "@/lib/samples";
-import { createSample, deleteSample as deleteSampleRow, SAMPLE_LIMITS, updateSample } from "@/lib/store/edits-toolkit";
+import { createSample, deleteSample as deleteSampleRow, MAX_SAMPLE_TITLE, SAMPLE_LIMITS, updateSample } from "@/lib/store/edits-toolkit";
 import { editAsStudent } from "@/lib/store/student";
 
 // The Sample Log's saves (docs/SCREENS.md §17, SampleLog.dc.html "Log a sample"). The form
@@ -33,6 +33,8 @@ const RecipeRow = z.object({
 });
 
 const Draft = z.object({
+  /** Left out: the sample keeps its title. */
+  title: Line(MAX_SAMPLE_TITLE).optional(),
   project_id: Id.nullable(),
   stage: z
     .string()

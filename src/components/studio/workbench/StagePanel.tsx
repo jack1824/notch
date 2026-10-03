@@ -7,11 +7,14 @@ import { Checkbox } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { cx } from "@/lib/cx";
 import type { StageStatus, WorkbenchStageView } from "@/lib/data/studio";
+import type { StageToolLink } from "@/lib/stage-tools";
 import { STATUS_LABEL, type LiveStage } from "./stage-state";
+import { StageTools } from "./StageTools";
 
 // The stage panel (Workbench.dc.html:50-79), the tab panel of the stage track: the stage's
-// serif title and status, its hint sentence, the stage's content beside the "Still needed"
-// checklist, and the project's references along the bottom. Ticking an item or marking the
+// serif title and status, its hint sentence, the tools the stage offers (StageTools), the
+// stage's content beside the "Still needed" checklist, and the project's references along
+// the bottom. Ticking an item or marking the
 // stage done updates the tape and the tabs at once; WorkbenchProject saves it.
 
 export interface StagePanelProps {
@@ -20,6 +23,8 @@ export interface StagePanelProps {
   live: LiveStage;
   onToggleItem: (index: number) => void;
   onToggleDone: () => void;
+  /** The stage's tools as links (stageToolLinks); none for a finished project. */
+  toolLinks?: readonly StageToolLink[];
   /** The stage's content: the tech pack flat, the brief, or its pictures. */
   children: ReactNode;
   /** The references strip, under the content. */
@@ -39,6 +44,7 @@ export function StagePanel({
   live,
   onToggleItem,
   onToggleDone,
+  toolLinks = [],
   children,
   footer,
   id,
@@ -71,6 +77,8 @@ export function StagePanel({
         </div>
       </div>
       <p className="max-w-[620px] text-15 leading-[1.55] text-ink-2">{stage.hint}</p>
+      {/* A skipped stage is left out of the project, so it offers no tools. */}
+      {status === "skipped" ? null : <StageTools links={toolLinks} />}
 
       <div className="flex flex-1 flex-col gap-4 md:flex-row">
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>

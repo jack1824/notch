@@ -148,7 +148,7 @@ describe("removeGeneratedAsset", () => {
   });
 
   it("refuses another student's asset and an unknown one, changing nothing", () => {
-    const own = t.generated_assets.find((asset) => asset.owner_id === aditi.id)!;
+    const own = addGeneratedAsset(t, aditi, { id: "ad-7", projectId: aditiProject(), kind: "motion_ad", storagePath: `${aditi.id}/ad-7.mp4`, settings: SETTINGS }, ctx);
     const before = t.generated_assets.length;
     expect(() => removeGeneratedAsset(t, kabir, own.id, ctx)).toThrow(EditError);
     expect(() => removeGeneratedAsset(t, aditi, "nope", ctx)).toThrow(EditError);

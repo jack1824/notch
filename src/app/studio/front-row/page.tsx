@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { FrontRow } from "@/components/studio/front-row/FrontRow";
-import { getFrontRow, type FrontRowPeriod } from "@/lib/data/studio";
+import { getFrontRowViews, type FrontRowPeriod } from "@/lib/data/front-row";
 
 export const metadata: Metadata = { title: "Front Row" };
 
@@ -11,24 +11,17 @@ function isPeriod(value: unknown): value is FrontRowPeriod {
 }
 
 /**
- * Front Row: ?period=7d|30d|season picks the period (30 days by default). The empty state
- * shows while there is nothing to show yet (no views recorded for the student, as for a
- * student who has only just published), and with ?empty=1.
+ * Front Row, the same for every student and branch: ?period=7d|30d|season picks the period
+ * (30 days by default). Analytics from the student's recorded events, and the share links
+ * always; the empty state (with the share links) shows until any visit is recorded, and with
+ * ?empty=1.
  */
 export default async function FrontRowPage({ searchParams }: PageProps<"/studio/front-row">) {
   const { period, empty } = await searchParams;
-  // All three periods up front, so the period control switches without a round trip.
-  const [week, month, season] = await Promise.all([
-    getFrontRow("7d"),
-    getFrontRow("30d"),
-    getFrontRow("season"),
-  ]);
+  // All three periods up front (one store read), so the period control switches without a round trip.
+  const views = await getFrontRowViews();
 
   return (
-    <FrontRow
-      views={{ "7d": week, "30d": month, season }}
-      initialPeriod={isPeriod(period) ? period : "30d"}
-      empty={empty === "1" || !month.hasData}
-    />
+    <FrontRow views={views} initialPeriod={isPeriod(period) ? period : "30d"} empty={empty === "1" || !views["30d"].hasData} />
   );
 }

@@ -89,7 +89,7 @@ describe("upgrading the local store", () => {
     expect(tables.craft_sources.length).toBe(89);
     expect(tables.repeats.length).toBe(1);
     const onDisk = JSON.parse(await readFile(path.join(dir, "notch.json"), "utf8"));
-    expect(onDisk.version).toBe(3);
+    expect(onDisk.version).toBe(SEED_VERSION);
     expect(onDisk.tables.research_runs).toEqual([]);
   });
 
@@ -178,15 +178,32 @@ describe("upgrading the local store", () => {
     const tables = await db.readTables();
     expect(tables.items.map((item) => item.id)).toEqual(before.tables.items.map((item: { id: string }) => item.id));
     expect(tables.items.every((item) => item.alt_text !== undefined)).toBe(true);
-    // Every row the student has is kept as it was; items only gain the new, empty columns.
+    // Every row the student has is kept as it was; rows only gain the new, empty columns
+    // (steps 2 to 5), step 5 retires the two demo assets without a file and adds the
+    // prototype students' sample visits after the events there were.
+    const DEFAULTS: Partial<Record<keyof typeof tables, object>> = {
+      items: { alt_text: null, credit: null, licence: null, source_ref: null, cutout_path: null },
+      fittings: { measured: {} },
+      project_stages: { assistant_notes: [] },
+      ai_actions: { tokens_in_raw: null },
+      print_exports: { source_kind: "item" },
+      craft_docs: { added_to_portfolio: false },
+      colorways: { name: null },
+      samples: { title: null },
+      events: { stage_ms: null },
+    };
+    const PAPERS = ["karuppur-ijtk", "kovai-ijtk", "ajrakh-tsa-dua"];
     for (const name of Object.keys(before.tables) as (keyof typeof tables)[]) {
-      if (name === "items") continue;
-      expect(tables[name], name).toEqual(before.tables[name]);
+      const old = (before.tables[name] ?? []) as Record<string, unknown>[];
+      let rows = tables[name] as unknown as Record<string, unknown>[];
+      if (name === "events") rows = rows.slice(0, old.length);
+      const expected = old
+        .filter((row) => name !== "generated_assets" || row.storage_path !== null || !/-0+70[12]$/.test(String(row.id)))
+        .map((row) => ({ ...DEFAULTS[name], ...row, ...(name === "craft_sources" && PAPERS.includes(String(row.id)) ? { kind: "paper" } : {}) }));
+      // A store from before step 3 had no toolkit tables: step 3 brings the demo rows in.
+      if (!before.tables[name]) continue;
+      expect(rows, name).toEqual(expected);
     }
-    tables.items.forEach((item, index) => {
-      const old = before.tables.items[index];
-      expect(item).toEqual({ alt_text: null, credit: null, licence: null, source_ref: null, ...old });
-    });
     for (const name of STEP_3_TABLES) expect(Array.isArray(tables[name]), name).toBe(true);
     expect(JSON.parse(await readFile(path.join(dir, "notch.json"), "utf8")).version).toBe(SEED_VERSION);
     // Upgraded in place, never started again: no copy was kept.

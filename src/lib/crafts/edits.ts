@@ -22,6 +22,7 @@ export function newCraftDoc(ids: CraftDocIds): CraftDoc {
     region: "",
     cluster: "",
     visited_on: null,
+    added_to_portfolio: false,
     artisans: [],
     tools: "",
     steps: [],

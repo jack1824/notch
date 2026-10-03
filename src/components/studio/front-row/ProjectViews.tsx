@@ -1,5 +1,5 @@
 import { Panel } from "@/components/ui/Panel";
-import type { FrontRowView } from "@/lib/data/studio";
+import type { FrontRowView } from "@/lib/data/front-row";
 
 // "Projects" (FrontRow.dc.html:75-80): views per published project, most viewed first, as a
 // bar in the project's own color sized against the most viewed one.
@@ -35,7 +35,7 @@ export function ProjectViews({ projects, className }: ProjectViewsProps) {
           ))}
         </ul>
       ) : (
-        <p className="text-14 text-ink-2">Published projects show their views here.</p>
+        <p className="text-14 text-ink-2">Project pages show their views here after the first visit.</p>
       )}
     </Panel>
   );

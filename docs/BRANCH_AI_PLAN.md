@@ -84,7 +84,11 @@ Students can rename, skip, reorder or add custom stages per project (briefs vary
 Creating a project copies the discipline template into `project_stages` rows.
 
 ### UI effects
-- Sidebar "Tools" group shows the discipline's tools.
+- Sidebar: the branch's own tools ("Textile tools": Repeat Maker, Colorway Studio, Weave Draft
+  Studio; "Fashion design tools": Range Planner, Fit Log), then "Shared tools", the same for
+  every branch (round 3, the user's call of 2026-10-03): Portfolio generator, 3D motion ads,
+  Tech pack builder, Fabric and trims (per project), Sample Log, Craft studies, Print Studio.
+  Stage panels still offer the tools their template stage names.
 - Workbench stage track renders however many stages the project has (not fixed at 7).
   Tape progress = completed / total non-skipped stages.
 - Each stage panel shows its tools and an **Assistant** drawer with that stage's capabilities.

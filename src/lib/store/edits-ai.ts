@@ -74,6 +74,7 @@ export function logAiAction(t: Tables, owner: Profile, log: AiActionInput, ctx: 
     input_hash: typeof log.input_hash === "string" ? log.input_hash.slice(0, 128) : "",
     output: log.status === "ok" ? structuredClone(log.output ?? null) : null,
     tokens_in: count(log.tokens_in),
+    tokens_in_raw: typeof log.tokens_in_raw === "number" && Number.isFinite(log.tokens_in_raw) && log.tokens_in_raw >= 0 ? Math.round(log.tokens_in_raw) : null,
     tokens_out: count(log.tokens_out),
     tokens_reasoning: count(log.tokens_reasoning),
     provider: log.provider,

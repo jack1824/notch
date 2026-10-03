@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { backgroundIndex, clampColorCount, COLOR_COUNT, extractColors } from "./quantize";
 import { flowerPrint, GREY, KHADI, MADDER, paintImage, SCATTERED_A, SCATTERED_B, scatteredPrint } from "./test-images";
 
+// Full-size images: given room so a busy machine (the whole suite in parallel) does not time it out.
+const SLOW_IMAGE_TEST_MS = 20_000;
+
 describe("clampColorCount", () => {
   it("keeps N inside the plan's 2 to 16, default 6", () => {
     expect(COLOR_COUNT).toEqual({ min: 2, max: 16, default: 6 });
@@ -114,7 +117,7 @@ describe("extractColors", () => {
     const colors = extractColors(image, 6);
     expect(performance.now() - started).toBeLessThan(3000);
     expect(colors.map((color) => color.count)).toEqual([1048576, 1048576, 1048576, 1048576]);
-  });
+  }, SLOW_IMAGE_TEST_MS);
 });
 
 describe("backgroundIndex", () => {

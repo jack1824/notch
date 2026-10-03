@@ -1,5 +1,6 @@
+import { cleanDate } from "../dates";
 import { templateFor, templateStageOf } from "../disciplines";
-import { MAX_PALETTE, withPaletteTags } from "../palette";
+import { MAX_PALETTE, palettePulledFrom, withPaletteTags } from "../palette";
 import { MAX_TEXT } from "../saving";
 import type {
   BomLine,
@@ -14,6 +15,7 @@ import type {
   Profile,
   Project,
   ProjectStage,
+  ProjectStatus,
   StageKey,
   TechPack,
   TemplateId,
@@ -141,7 +143,8 @@ export function createProject(t: Tables, owner: Profile, input: NewProjectInput,
     verified_at: null,
     hero_item_id: null,
     discipline: owner.discipline,
-    show_ai_log: false,
+    // "How AI was used" shows on the public page unless the student turns it off (§7.3).
+    show_ai_log: true,
     created_at: ctx.now,
     updated_at: ctx.now,
   };
@@ -159,8 +162,70 @@ export function createProject(t: Tables, owner: Profile, input: NewProjectInput,
       body: null,
       completed_at: null,
       checklist: [],
+      assistant_notes: [],
     });
   });
+  return project;
+}
+
+/** What "Project details" changes. A field left out stays as it is. */
+export interface ProjectDetailsPatch {
+  title?: string;
+  /** One line under the title on the portfolio page; "" or null clears it. */
+  description?: string | null;
+  /** "#8E3328": the project's color, the Studio accent while it is active. */
+  color?: string;
+  /** "2026-11-20", or null for none. */
+  due_date?: string | null;
+  /** How many looks are planned, 1 to 60, or null to decide later. */
+  look_count?: number | null;
+}
+
+/** The longest one-line description a project keeps. */
+export const MAX_DESCRIPTION = 160;
+export const MAX_LOOKS = 60;
+
+/**
+ * "Project details": name, line, color, due date and planned looks. The slug never changes,
+ * published or not (a shared address keeps working).
+ */
+export function updateProjectDetails(t: Tables, owner: Profile, projectId: UUID, patch: ProjectDetailsPatch, ctx: EditContext): Project {
+  const project = ownProject(t, owner, projectId);
+  const next = { ...project };
+  if (patch.title !== undefined) next.title = cleanTitle(patch.title);
+  if (patch.description !== undefined) next.description = short(patch.description, MAX_DESCRIPTION) ?? "";
+  if (patch.color !== undefined) {
+    if (!HEX.test(patch.color)) throw new EditError("Choose a color for the project.");
+    next.color = patch.color.toUpperCase();
+  }
+  if (patch.due_date !== undefined) {
+    const date = patch.due_date === null || patch.due_date === "" ? null : cleanDate(patch.due_date);
+    if (patch.due_date && !date) throw new EditError("Enter the due date as a date, like 2026-10-14.");
+    next.due_date = date;
+  }
+  if (patch.look_count !== undefined) {
+    const looks = patch.look_count;
+    if (looks !== null && (!Number.isInteger(looks) || looks < 1 || looks > MAX_LOOKS)) {
+      throw new EditError(`Plan between 1 and ${MAX_LOOKS} looks, or leave it empty.`);
+    }
+    next.look_count = looks;
+  }
+  // Every field checked before any is written: a refused change leaves the project as it was.
+  Object.assign(project, next);
+  touch(project, ctx);
+  return project;
+}
+
+/**
+ * "Mark as finished" (status archived) or "Move back to in progress" (active). A finished
+ * project leaves Today, the sidebar and the tools' lists; it stays on the portfolio while
+ * published, and its Workbench page still opens.
+ */
+export function setProjectStatus(t: Tables, owner: Profile, projectId: UUID, status: ProjectStatus, ctx: EditContext): Project {
+  if (status !== "active" && status !== "archived") throw new EditError("A project is in progress or finished.");
+  const project = ownProject(t, owner, projectId);
+  project.status = status;
+  touch(project, ctx);
   return project;
 }
 
@@ -211,9 +276,17 @@ export function missingToPublish(t: Tables, project: Project): string[] {
 }
 
 /**
+ * The project's cover (hero_item_id) is always the first picture of its final stage, by
+ * position; null without one (docs/SCREENS.md §6, "first one becomes the hero"). Every edit of
+ * the final stage and every publish calls this.
+ */
+export function syncHero(t: Tables, project: Project): void {
+  project.hero_item_id = stageImageIds(t, project.id, "final")[0] ?? null;
+}
+
+/**
  * Publishes the project to the student's portfolio, or updates the page when it is already
- * published (it keeps its first publishing date). The first final look becomes the hero
- * when the project has none.
+ * published (it keeps its first publishing date). The cover is the first final look (syncHero).
  */
 export function publishProject(t: Tables, owner: Profile, projectId: UUID, ctx: EditContext): Project {
   const project = ownProject(t, owner, projectId);
@@ -223,7 +296,7 @@ export function publishProject(t: Tables, owner: Profile, projectId: UUID, ctx: 
     throw new EditError(`Add ${what} before you publish.`);
   }
   project.published_at ??= ctx.now;
-  project.hero_item_id ??= stageImageIds(t, project.id, "final")[0] ?? null;
+  syncHero(t, project);
   touch(project, ctx);
   return project;
 }
@@ -254,10 +327,11 @@ export function moveProjectToFront(t: Tables, owner: Profile, projectId: UUID, c
 
 /**
  * The stage's "Still needed" list: its own, or its template's while it has none of its own
- * (the Workbench shows the template's until the student changes something).
+ * (the Workbench shows the template's until the student changes something). A stage the
+ * student added has no template, whatever its key.
  */
-function checklistOf(project: Project, stage: ProjectStage): ChecklistItem[] {
-  if (stage.checklist.length > 0 || stage.completed_at) return stage.checklist;
+export function checklistOf(project: Project, stage: ProjectStage): ChecklistItem[] {
+  if (stage.checklist.length > 0 || stage.completed_at || stage.is_custom) return stage.checklist;
   return (templateStageOf(project.discipline, stage.stage)?.defaultChecklist ?? []).map((label) => ({
     label,
     done: false,
@@ -304,7 +378,20 @@ export function setStageDone(
   return stage;
 }
 
-/** A stage's text (the Brief's rich text, a stage summary). Blank text clears it. */
+/** The longest stage text (the Brief, a stage's notes). */
+export const MAX_STAGE_BODY = 20000;
+/** The longest chapter title. */
+export const MAX_STAGE_TITLE = 120;
+
+/** A stage's chapter title on the portfolio page ("Wet earth, rust and the first grey sky"); empty clears it. */
+export function setStageTitle(t: Tables, owner: Profile, projectId: UUID, key: StageKey, title: string, ctx: EditContext): ProjectStage {
+  const { project, stage } = ownStage(t, owner, projectId, key);
+  stage.title = short(title, MAX_STAGE_TITLE);
+  touch(project, ctx);
+  return stage;
+}
+
+/** A stage's text (the Brief's rich text, a stage's notes). Blank text clears it. */
 export function setStageBody(
   t: Tables,
   owner: Profile,
@@ -314,7 +401,7 @@ export function setStageBody(
   ctx: EditContext,
 ): ProjectStage {
   const { project, stage } = ownStage(t, owner, projectId, key);
-  const text = body.replace(/\r\n?/g, "\n").trim().slice(0, 20000);
+  const text = body.replace(/\r\n?/g, "\n").trim().slice(0, MAX_STAGE_BODY);
   stage.body = text || null;
   touch(project, ctx);
   return stage;
@@ -411,6 +498,7 @@ export function addItem(t: Tables, owner: Profile, input: NewItemInput, ctx: Edi
     note: paragraph(input.note, MAX_TEXT.note),
     alt_text: image ? short(input.alt_text, MAX_TEXT.alt) : null,
     storage_path: input.storage_path ?? null,
+    cutout_path: null,
     url: short(input.url, MAX_TEXT.link),
     source: input.source,
     source_label: short(input.source_label, 120),
@@ -580,8 +668,206 @@ export function linkItem(
     stage: key,
     position: links.reduce((max, link) => Math.max(max, link.position), 0) + 1,
   });
+  if (key === "final") syncHero(t, project);
   touch(project, ctx);
   return true;
+}
+
+/** How many items one "Add" takes at most. */
+export const MAX_ITEMS_PER_ADD = 50;
+
+export interface LinkItemsResult {
+  /** Added now. */
+  added: number;
+  /** In that place already. */
+  already: number;
+  /** Notes and links sent to a stage: stages hold pictures; they go to the references instead. */
+  refused: number;
+}
+
+/**
+ * "Add from Swatchbook": several items into a project's references (stage null), or into one of
+ * its stages. A stage takes pictures only; notes and links are counted as refused. Every id
+ * must be the student's own.
+ */
+export function linkItems(
+  t: Tables,
+  owner: Profile,
+  itemIds: readonly UUID[],
+  projectId: UUID,
+  key: StageKey | null,
+  ctx: EditContext,
+): LinkItemsResult {
+  if (itemIds.length === 0) throw new EditError("Choose something to add.");
+  if (itemIds.length > MAX_ITEMS_PER_ADD) throw new EditError(`Add up to ${MAX_ITEMS_PER_ADD} at a time.`);
+  const items = [...new Set(itemIds)].map((id) => ownItem(t, owner, id));
+  if (key === null) ownProject(t, owner, projectId);
+  else ownStage(t, owner, projectId, key);
+  const result: LinkItemsResult = { added: 0, already: 0, refused: 0 };
+  for (const item of items) {
+    if (key !== null && item.kind !== "image") {
+      result.refused++;
+      continue;
+    }
+    if (linkItem(t, owner, item.id, projectId, key, ctx)) result.added++;
+    else result.already++;
+  }
+  return result;
+}
+
+/** A stage's links (or the references'), by position, renumbered 1..n. */
+function renumberLinks(t: Tables, projectId: UUID, key: StageKey | null): void {
+  t.project_items
+    .filter((link) => link.project_id === projectId && link.stage === key)
+    .sort((a, b) => a.position - b.position)
+    .forEach((link, index) => {
+      link.position = index + 1;
+    });
+}
+
+/**
+ * "Remove from this stage" (or from the references): the one link goes; the item stays in the
+ * Swatchbook. Returns false, with no change, when it was not there.
+ */
+export function unlinkItem(
+  t: Tables,
+  owner: Profile,
+  itemId: UUID,
+  projectId: UUID,
+  key: StageKey | null,
+  ctx: EditContext,
+): boolean {
+  const project = key === null ? ownProject(t, owner, projectId) : ownStage(t, owner, projectId, key).project;
+  const index = t.project_items.findIndex((link) => link.project_id === project.id && link.item_id === itemId && link.stage === key);
+  if (index < 0) return false;
+  t.project_items.splice(index, 1);
+  renumberLinks(t, project.id, key);
+  if (key === "final") syncHero(t, project);
+  touch(project, ctx);
+  return true;
+}
+
+/**
+ * Moves a picture within its stage (or the references) to `toIndex` (0 first, clamped).
+ * "Use as cover" is a move to 0 in the final stage.
+ */
+export function moveLinkedItem(
+  t: Tables,
+  owner: Profile,
+  itemId: UUID,
+  projectId: UUID,
+  key: StageKey | null,
+  toIndex: number,
+  ctx: EditContext,
+): void {
+  const project = key === null ? ownProject(t, owner, projectId) : ownStage(t, owner, projectId, key).project;
+  const links = t.project_items
+    .filter((link) => link.project_id === project.id && link.stage === key)
+    .sort((a, b) => a.position - b.position);
+  const from = links.findIndex((link) => link.item_id === itemId);
+  if (from < 0) throw new EditError("That picture is not in this stage.");
+  const [moved] = links.splice(from, 1);
+  const to = Number.isFinite(toIndex) ? Math.max(0, Math.min(Math.trunc(toIndex), links.length)) : links.length;
+  links.splice(to, 0, moved);
+  links.forEach((link, index) => {
+    link.position = index + 1;
+  });
+  if (key === "final") syncHero(t, project);
+  touch(project, ctx);
+}
+
+/** The stage that shows the project's palette: its template's mood board stage. */
+export function paletteStageOf(t: Tables, project: Project): ProjectStage | null {
+  const key = templateFor(project.discipline).find((stage) => stage.showsPalette)?.key;
+  return key ? (t.project_stages.find((stage) => stage.project_id === project.id && stage.stage === key) ?? null) : null;
+}
+
+/** The colors of the pictures in the project's mood board stage (palettePulledFrom); [] without any. */
+export function moodPaletteOf(t: Tables, project: Project): PaletteColor[] {
+  const stage = paletteStageOf(t, project);
+  if (!stage) return [];
+  const items = stageImageIds(t, project.id, stage.stage).flatMap((id) => t.items.find((item) => item.id === id) ?? []);
+  return palettePulledFrom(items);
+}
+
+/** "Use as the project palette": the mood board pictures' colors become the project's named palette. */
+export function lockPaletteFromStage(t: Tables, owner: Profile, projectId: UUID, ctx: EditContext): Project {
+  const project = ownProject(t, owner, projectId);
+  const palette = cleanPalette(moodPaletteOf(t, project));
+  if (palette.length === 0) throw new EditError("Add pictures to this stage first. Their colors make the palette.");
+  project.palette = palette;
+  touch(project, ctx);
+  return project;
+}
+
+/** Takes one color out of the project's palette (by hex); nothing changes when it is not there. */
+export function removePaletteColor(t: Tables, owner: Profile, projectId: UUID, hex: string, ctx: EditContext): Project {
+  const project = ownProject(t, owner, projectId);
+  const upper = hex.toUpperCase();
+  const kept = project.palette.filter((color) => color.hex.toUpperCase() !== upper);
+  if (kept.length !== project.palette.length) {
+    project.palette = kept;
+    touch(project, ctx);
+  }
+  return project;
+}
+
+/** Takes a tag off an item ("Someday" when it is done waiting). Returns false when it did not have it. */
+export function untagItem(t: Tables, owner: Profile, itemId: UUID, tag: string): boolean {
+  const item = ownItem(t, owner, itemId);
+  const text = tag.trim();
+  if (!item.tags.includes(text)) return false;
+  item.tags = item.tags.filter((candidate) => candidate !== text);
+  return true;
+}
+
+/** The tag that puts an item on Someday (Today's list and the Someday page). */
+export const SOMEDAY_TAG = "Someday";
+
+/**
+ * A picture's new file in place of its old one (a colorway saved again, a re-export): the item
+ * keeps its id, title, links and credit; its size and palette follow the new file, its old
+ * cut-out goes. Returns the files nothing refers to any more, for the caller to remove.
+ */
+export function replaceItemImage(
+  t: Tables,
+  owner: Profile,
+  itemId: UUID,
+  image: AttachedImage,
+): { item: Item; removed: string[] } {
+  const item = ownItem(t, owner, itemId);
+  if (item.kind !== "image") throw new EditError("Only a picture's file can be replaced.");
+  const removed = [item.storage_path, item.cutout_path].filter((path): path is string => Boolean(path) && path !== image.storage_path);
+  const palette = cleanPalette(image.palette);
+  const own = ownTags(item.tags, item.palette);
+  item.storage_path = image.storage_path;
+  item.cutout_path = null;
+  item.width = pixels(image.width, item.width);
+  item.height = pixels(image.height, item.height);
+  item.palette = palette;
+  item.tags = withPaletteTags(own, palette);
+  return { item, removed };
+}
+
+/**
+ * The picture's background-removed copy (the portfolio generator's "Remove background"),
+ * saved as `storagePath`. Returns the previous cut-out's file, for the caller to remove.
+ */
+export function setItemCutout(t: Tables, owner: Profile, itemId: UUID, storagePath: string): string | null {
+  const item = ownItem(t, owner, itemId);
+  if (item.kind !== "image" || !item.storage_path) throw new EditError("Only a stored picture can have its background removed.");
+  if (!storagePath.startsWith(`${owner.id}/${item.id}-cutout-`)) throw new EditError("That file is not yours to save.");
+  const previous = item.cutout_path;
+  item.cutout_path = storagePath;
+  return previous && previous !== storagePath ? previous : null;
+}
+
+/** "Restore background": the cut-out goes, the photo shows again. Returns its file, for the caller to remove. */
+export function clearItemCutout(t: Tables, owner: Profile, itemId: UUID): string | null {
+  const item = ownItem(t, owner, itemId);
+  const previous = item.cutout_path;
+  item.cutout_path = null;
+  return previous;
 }
 
 // ---------------------------------------------------------------------------------------

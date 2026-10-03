@@ -1,16 +1,17 @@
 import { Badge } from "@/components/ui/Badge";
 import { Panel } from "@/components/ui/Panel";
-import type { FrontRowView } from "@/lib/data/studio";
+import type { FrontRowView } from "@/lib/data/front-row";
 
-// "Who looked" (FrontRow.dc.html:67-71): signed-in recruiters and brands, each a role, a
-// badge and what they did. Everyone else is counted anonymously in the chart.
+// "Who looked" (FrontRow.dc.html:66-71): one row per kind of viewer, what they did in the
+// period. Recruiters and brands cannot sign in yet, so every visitor is counted without a
+// name; brand rows (a role, a badge) arrive with brand accounts.
 
 export interface WhoLookedProps {
-  viewers: FrontRowView["whoLooked"];
+  audience: FrontRowView["audience"];
   className?: string;
 }
 
-export function WhoLooked({ viewers, className }: WhoLookedProps) {
+export function WhoLooked({ audience, className }: WhoLookedProps) {
   return (
     <Panel
       title="Who looked"
@@ -21,22 +22,24 @@ export function WhoLooked({ viewers, className }: WhoLookedProps) {
       headerClassName="pb-2"
       className={className}
     >
-      {viewers.length > 0 ? (
+      <p className="border-t border-line pt-2.5 pb-1 text-14 text-ink-2">
+        Recruiters and brands can&apos;t sign in to Notch yet, so every visitor is counted without a name. When they can,
+        you&apos;ll see who looked here.
+      </p>
+      {audience.length > 0 ? (
         <ul className="flex flex-col gap-1">
-          {viewers.map((viewer) => (
-            <li key={`${viewer.role}-${viewer.detail}`} className="flex flex-col gap-1 border-t border-line py-2.5">
+          {audience.map((row) => (
+            <li key={`${row.key}-${row.label}-${row.detail}`} className="flex flex-col gap-1 border-t border-line py-2.5">
               <span className="flex items-center justify-between gap-3">
-                <span className="text-15 font-semibold">{viewer.role}</span>
-                <Badge>{viewer.kind}</Badge>
+                <span className="text-15 font-semibold">{row.label}</span>
+                {row.badge ? <Badge>{row.badge}</Badge> : null}
               </span>
-              <span className="text-13 text-ink-2">{viewer.detail}</span>
+              <span className="text-13 text-ink-2">{row.detail}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="border-t border-line pt-2.5 text-14 text-ink-2">
-          Recruiters and brands who sign in to look at your work show up here.
-        </p>
+        <p className="border-t border-line pt-2.5 text-14 text-ink-2">No visits in this period.</p>
       )}
     </Panel>
   );

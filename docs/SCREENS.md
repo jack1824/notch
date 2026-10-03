@@ -47,13 +47,13 @@ placeholders or come from real data; never invent facts.
   - "More work" row of other projects.
 - **Mobile:** exactly as `MobilePortfolio.dc.html`: name, hero, chapter chips in a horizontal scroll, sticky bottom bar with "Save PDF" and "Get in touch".
 - **Data:** published projects only. Works signed out. Records a `view` event (see DATA_MODEL).
-- **Empty state:** a student with no published projects sees "Publish a project from your Workbench to fill this page" with a link; visitors see only the header.
+- **Empty state:** a student with no published projects sees "Publish a project from your Workbench to fill this page" with "Open Workbench"; visitors see the header and "No work published yet." There is no Download PDF until something is published, and the portfolio home records no visits until then.
 - **Dark mode:** a per-student setting `portfolio_theme` = `light | dark`.
 
 ## 3. Studio shell (shared by all Studio screens)
 
 - **Route:** `app/studio/layout.tsx` · **Mockup:** `StudioNav.dc.html` (v2, from B0; M3 was built on `StudioNav-v1.dc.html`)
-- **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio". From B0 the sidebar follows the v2 mockup (`StudioNav.dc.html`, which replaced the first one): the discipline and year under the logo ("Textile Design, final year"); Studio items Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities; a branch group ("Textile tools": Repeat Maker, Colorway Studio, Weave Draft Studio, Sample Log, Craft studies; or "Fashion Design tools": Range Planner, Fit Log, Tech pack builder); and "Shared tools" (Portfolio generator, 3D motion ads, Tech pack builder for Textile Design, Print Studio). Items are 38px with 4px gaps. Tools not built yet open their coming-soon page. Material library, Collaborators and the reel generator leave the sidebar and stay reachable from the command bar.
+- **Sidebar (248px, `paper-2`):** logo; Studio items: Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities, Material library, Collaborators; "Tools" group: Portfolio generator, 3D motion ads, Reel generator, Tech pack builder; footer with avatar, name, "View portfolio". From B0 the sidebar follows the v2 mockup (`StudioNav.dc.html`, which replaced the first one): the discipline and year under the logo ("Textile Design, final year"); Studio items Today, Swatchbook, Workbench, Someday, Front Row, Calendar, Opportunities; a branch group ("Textile tools": Repeat Maker, Colorway Studio, Weave Draft Studio; or "Fashion design tools": Range Planner, Fit Log); and "Shared tools", the same for every branch (round 3, the user's call of 2026-10-03, which overrides StudioNav.dc.html's lists): Portfolio generator, 3D motion ads, Tech pack builder, Fabric and trims (per project, opening the active project from the project switcher), Sample Log, Craft studies, Print Studio. A branch without tools of its own yet shows the shared ones as one "Tools" group. The phone "More" sheet and the command menu list the same groups. Items are 38px with 4px gaps. Tools not built yet open their coming-soon page. Material library, Collaborators and the reel generator leave the sidebar and stay reachable from the command bar.
 - **Active item:** ink fill, paper text, 600, inset 3px left bar in `--accent`.
 - **Not-yet-built items** (Someday, Calendar, Opportunities, Material library, Collaborators, Reel generator) open a simple "coming soon" panel explaining what it will do.
 - **Command bar:** `Ctrl K` / `Cmd K` opens a `cmdk` dialog. v1 commands: go to any Studio page, "New project", "Search Swatchbook", open any project by name.
@@ -141,7 +141,7 @@ placeholders or come from real data; never invent facts.
 
 ## 10. Tech pack builder
 
-- **Route:** `/studio/tools/tech-pack/[projectId]` · **Mockup:** `TechPack.dc.html`
+- **Route:** `/studio/tools/tech-pack/[projectId]` · **Mockup:** `TechPack.dc.html` · every branch ("Shared tools" in the sidebar; opens the active project)
 - Header: project name, look name (serif), "Share with a factory" (coming soon), "Export tech pack PDF".
 - Tabs: Flats and measurements (build now), Bill of materials (build now), Construction, Print placement, Colorways (coming soon).
 - **Flats:** dotted canvas with front and back flats (uploaded images or SVG), measurement letters placed on the flat; "Add a callout" places a SpecLabel with a leader line.
@@ -248,7 +248,7 @@ mark, always editable, and logged (§14).
 
 ## 17. Sample Log
 
-- **Route:** `/studio/samples` · **Mockup:** `SampleLog.dc.html` (v2) · **Milestone:** N2 · Textile Design ("Textile tools" in the sidebar)
+- **Route:** `/studio/samples` · **Mockup:** `SampleLog.dc.html` (v2) · **Milestone:** N2 · every branch ("Shared tools" in the sidebar since round 3)
 - A grid of sample cards (photo, technique, fibre, mono GSM and yarn count), filters by technique, fibre, color and project, like the Swatchbook's filter row.
 - A sample opens a form: photos, technique, fibre, yarn count, GSM, dye, a recipe table (structured rows), mordant, wash test result and notes, tags, linked project and stage. Saves to `samples`; it builds into a four-year library.
 
@@ -261,7 +261,7 @@ mark, always editable, and logged (§14).
 
 ## 19. Craft Cluster Documenter
 
-- **Routes:** `/studio/crafts` (list) and `/studio/crafts/[id]` · **Mockup:** `CraftDoc.dc.html` (v2; "Craft studies" in the sidebar) · **Milestone:** N5 · Textile Design
+- **Routes:** `/studio/crafts` (list) and `/studio/crafts/[id]` · **Mockup:** `CraftDoc.dc.html` (v2; "Craft studies" in the sidebar) · **Milestone:** N5 · every branch ("Shared tools" since round 3)
 - Placeholders stay placeholders: "[Artisan name]", "[as told by the artisan]", "[date]". The Assistant can help structure notes but never fills in motif meanings or process details.
 - A structured form: craft, region, cluster, date of visit; artisans (name, role, consent recorded yes or no, how they want to be credited); tools and materials; ordered process steps with photos and notes; motifs (image, name, meaning as told by the artisans); proposed design interventions.
 - Artisans without recorded consent never appear on public pages; the form says so next to the consent field.
@@ -293,7 +293,7 @@ mark, always editable, and logged (§14).
 
 ## 24. Fabric and Trims Tracker
 
-- **Route:** `/studio/workbench/[projectId]/materials` · **Milestone:** N4 · Fashion Design
+- **Route:** `/studio/workbench/[projectId]/materials` · **Milestone:** N4 · every branch ("Fabric and trims" in "Shared tools" since round 3; opens the active project)
 - A table: kind, name, swatch, supplier, city, price per unit, unit, quantity per look, total quantity, total cost (mono numbers), with totals per look and for the collection. Feeds the tech pack's bill of materials. Saves to `materials`.
 
 ## 25. Fit Log

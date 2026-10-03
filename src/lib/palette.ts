@@ -231,3 +231,29 @@ export function withPaletteTags(
   const stale = new Set(previous.map((color) => color.name));
   return [...new Set([...palette.map((color) => color.name), ...tags.filter((tag) => !stale.has(tag))])];
 }
+
+/**
+ * The palette pulled from pictures (their stored palettes): colors by name, the most used
+ * names first (counting where each sits in a picture's palette, most used first), each name
+ * once with the hex it has where it is most used, at most MAX_PALETTE. [] when no picture has
+ * colors yet. A project's mood board pictures give its palette this way (lockPaletteFromStage).
+ */
+export function palettePulledFrom(items: readonly { palette: readonly PaletteColor[] }[]): PaletteColor[] {
+  const names = new Map<string, { hex: Hex; weight: number; best: number; first: number }>();
+  let order = 0;
+  for (const item of items) {
+    item.palette.forEach((color, index) => {
+      const weight = MAX_PALETTE - Math.min(index, MAX_PALETTE - 1);
+      const known = names.get(color.name);
+      if (!known) names.set(color.name, { hex: color.hex, weight, best: weight, first: order++ });
+      else {
+        known.weight += weight;
+        if (weight > known.best) Object.assign(known, { hex: color.hex, best: weight });
+      }
+    });
+  }
+  return [...names.entries()]
+    .sort(([, a], [, b]) => b.weight - a.weight || a.first - b.first)
+    .slice(0, MAX_PALETTE)
+    .map(([name, { hex }]) => ({ name, hex }));
+}

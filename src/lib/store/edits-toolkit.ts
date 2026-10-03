@@ -1,16 +1,18 @@
 import { COLOR_COUNT } from "../colorway/quantize";
 import type { Colorway } from "../colorway/types";
 import { withoutInventions } from "../crafts/assistant";
+import { craftChecks } from "../crafts/checks";
 import { newCraftDoc } from "../crafts/edits";
 import type { Artisan, CraftDoc, CraftMotif, CraftStep } from "../crafts/types";
-import { isDateString, MAX_FIT_PHOTOS, nextFitNo, renumberFittings, validateFitting, type FittingInput } from "../fit/log";
+import { cleanMeasured, isDateString, MAX_FIT_PHOTOS, nextFitNo, renumberFittings, validateFitting, type FittingInput } from "../fit/log";
+import type { FitMeasured } from "../fit/types";
 import { renumberQtyPerLook, sanitizeQtyPerLook } from "../materials/totals";
 import type { Material } from "../materials/types";
 import { validateMaterial, type MaterialInput } from "../materials/validate";
 import type { CheckStatus, PreflightCheck } from "../preflight/types";
 import { isPlaceholderPartner } from "../print/partners";
 import { isPresetId, type PresetId } from "../print/presets";
-import type { PrintExport } from "../print/types";
+import type { PrintExport, PrintSourceKind } from "../print/types";
 import { sanitizeLooks } from "../range/looks";
 import type { LookRenumbering } from "../range/types";
 import { REPEAT_LAYOUTS } from "../repeat/layout";
@@ -53,6 +55,20 @@ function ownItemIds(t: Tables, owner: Profile, ids: readonly UUID[], max: number
   const unique = [...new Set(ids)];
   if (unique.length > max) throw new EditError(`Add up to ${max} photos.`);
   return unique.map((id) => ownItem(t, owner, id).id);
+}
+
+/**
+ * Photo slots that keep their places (a fitting's front, side and back): each slot is one of
+ * the student's own items or null, at most `max` slots, trailing empty slots dropped.
+ */
+function ownPhotoSlots(t: Tables, owner: Profile, ids: readonly (UUID | null)[], max: number): (UUID | null)[] {
+  if (!Array.isArray(ids)) throw new EditError("Add the photos again.");
+  if (ids.length > max) throw new EditError(`Add up to ${max} photos.`);
+  const slots = ids.map((id) => (id === null ? null : ownItem(t, owner, id).id));
+  const used = slots.filter((id): id is UUID => id !== null);
+  if (new Set(used).size !== used.length) throw new EditError("Each photo goes in one place.");
+  while (slots.length > 0 && slots[slots.length - 1] === null) slots.pop();
+  return slots;
 }
 
 /** A row of a toolkit table that belongs to the student, or an EditError naming what it is. */
@@ -245,9 +261,14 @@ export interface ColorwayInput {
   /** The target of each source color, in the source colors' order (src/lib/colorway); 1 to 16. */
   palette: PaletteColor[];
   output_item_id?: UUID | null;
+  /** The student's name for it ("Rust and indigo"), up to MAX_COLORWAY_NAME characters; empty is none. */
+  name?: string | null;
 }
 
-export type ColorwayPatch = Partial<Pick<ColorwayInput, "palette" | "output_item_id">>;
+/** The longest name a colorway keeps. */
+export const MAX_COLORWAY_NAME = 80;
+
+export type ColorwayPatch = Partial<Pick<ColorwayInput, "palette" | "output_item_id" | "name">>;
 
 /** A colorway's palette as stored. Unlike a picture's palette, a color may repeat (two parts mapped alike). */
 function cleanColorwayPalette(palette: readonly PaletteColor[]): PaletteColor[] {
@@ -270,6 +291,7 @@ export function createColorway(t: Tables, owner: Profile, input: ColorwayInput, 
     repeat_id: repeatId,
     palette: cleanColorwayPalette(input.palette),
     output_item_id: ownItemOrNull(t, owner, input.output_item_id),
+    name: short(input.name, MAX_COLORWAY_NAME),
     created_at: ctx.now,
   };
   t.colorways.push(colorway);
@@ -284,6 +306,7 @@ export function updateColorway(t: Tables, owner: Profile, colorwayId: UUID, patc
   const output = patch.output_item_id !== undefined ? ownItemOrNull(t, owner, patch.output_item_id) : colorway.output_item_id;
   colorway.palette = palette;
   colorway.output_item_id = output;
+  if (patch.name !== undefined) colorway.name = short(patch.name, MAX_COLORWAY_NAME);
   const project = projectOfRow(t, owner, colorway.project_id);
   if (project) touch(project, ctx);
   return colorway;
@@ -397,8 +420,11 @@ function checkedSample(t: Tables, owner: Profile, draft: SampleDraft): SampleDra
   }
   if (clean.tags.length > SAMPLE_LIMITS.tags) throw new EditError(`A sample keeps ${SAMPLE_LIMITS.tags} tags at most.`);
   if (clean.recipe.length > SAMPLE_LIMITS.recipe) throw new EditError(`A recipe keeps ${SAMPLE_LIMITS.recipe} steps at most.`);
+  const { title, ...rest } = clean;
   return {
-    ...clean,
+    ...rest,
+    // Left out: the sample keeps the title it has. Empty clears it.
+    ...(title !== undefined ? { title: short(title, MAX_SAMPLE_TITLE) } : {}),
     photo_item_ids: ownItemIds(t, owner, clean.photo_item_ids, SAMPLE_LIMITS.photos),
     fibre: short(clean.fibre, SAMPLE_LIMITS.short),
     yarn_count: short(clean.yarn_count, 40),
@@ -411,9 +437,12 @@ function checkedSample(t: Tables, owner: Profile, draft: SampleDraft): SampleDra
   };
 }
 
+/** The longest title a sample keeps. */
+export const MAX_SAMPLE_TITLE = 120;
+
 /** "Log a sample". */
 export function createSample(t: Tables, owner: Profile, draft: SampleDraft, ctx: EditContext): Sample {
-  const sample: Sample = { ...checkedSample(t, owner, draft), id: ctx.newId(), owner_id: owner.id, created_at: ctx.now };
+  const sample: Sample = { title: null, ...checkedSample(t, owner, draft), id: ctx.newId(), owner_id: owner.id, created_at: ctx.now };
   t.samples.push(sample);
   const project = projectOfRow(t, owner, sample.project_id);
   if (project) touch(project, ctx);
@@ -558,6 +587,23 @@ export interface CraftDocEditOptions {
    * before it is saved. A student's own edit leaves this off.
    */
   assistant?: boolean;
+}
+
+/**
+ * "Add to my portfolio page": the study shows as a chapter of its project's public page (only
+ * consenting artisans, as publicCraftDoc shows them). Adding is refused while the study has
+ * something to fix (craftChecks), with the first thing to fix; taking it off always works.
+ */
+export function setCraftDocInPortfolio(t: Tables, owner: Profile, docId: UUID, added: boolean, ctx: EditContext): CraftDoc {
+  const doc = ownRow(t.craft_docs, owner, docId, "craft study");
+  if (added) {
+    const errors = craftChecks(doc).filter((check) => check.level === "error");
+    if (errors.length > 0) throw new EditError(errors[0].message);
+  }
+  doc.added_to_portfolio = added;
+  const project = projectOfRow(t, owner, doc.project_id);
+  if (project) touch(project, ctx);
+  return doc;
 }
 
 /** Saves the fields the form changed. Consent is the student's to record; the Assistant can never change it. */
@@ -784,8 +830,8 @@ export interface NewFittingInput {
   /** Default: one after the look's last fitting (nextFitNo). */
   fit_no?: number;
   fitted_on: string;
-  /** Front, side and back, in that order. */
-  photo_item_ids?: UUID[];
+  /** Front, side and back, each in its place; a view without a photo is null. */
+  photo_item_ids?: (UUID | null)[];
   issues?: string;
   changes?: string;
   next_steps?: string;
@@ -804,7 +850,7 @@ function checkedFitting(t: Tables, owner: Profile, projectId: UUID, input: Fitti
   if (problems.length > 0) throw new EditError(problems[0].message);
   return {
     ...input,
-    photo_item_ids: ownItemIds(t, owner, input.photo_item_ids, MAX_FIT_PHOTOS),
+    photo_item_ids: ownPhotoSlots(t, owner, input.photo_item_ids, MAX_FIT_PHOTOS),
     issues: input.issues.replace(/\r\n?/g, "\n").trim(),
     changes: input.changes.replace(/\r\n?/g, "\n").trim(),
     next_steps: input.next_steps.replace(/\r\n?/g, "\n").trim(),
@@ -830,7 +876,7 @@ export function createFitting(t: Tables, owner: Profile, projectId: UUID, input:
     },
     null,
   );
-  const fitting: FittingRow = { ...fields, id: ctx.newId(), owner_id: owner.id, project_id: project.id };
+  const fitting: FittingRow = { ...fields, id: ctx.newId(), owner_id: owner.id, project_id: project.id, measured: {} };
   t.fittings.push(fitting);
   touch(project, ctx);
   return fitting;
@@ -853,6 +899,19 @@ export function updateFitting(t: Tables, owner: Profile, fittingId: UUID, patch:
   return fitting;
 }
 
+/**
+ * What was measured on the toile at a fitting, point code to cm, as the Fit Log holds it: it
+ * replaces what was saved before, so a point cleared on the screen is cleared here
+ * (cleanMeasured leaves out anything that is not a measurement).
+ */
+export function setFitMeasured(t: Tables, owner: Profile, fittingId: UUID, measured: FitMeasured, ctx: EditContext): FittingRow {
+  const fitting = ownRow(t.fittings, owner, fittingId, "fitting");
+  fitting.measured = cleanMeasured(measured);
+  const project = projectOfRow(t, owner, fitting.project_id);
+  if (project) touch(project, ctx);
+  return fitting;
+}
+
 export function deleteFitting(t: Tables, owner: Profile, fittingId: UUID, ctx: EditContext): FittingRow {
   const fitting = ownRow(t.fittings, owner, fittingId, "fitting");
   removeRow(t.fittings, fitting);
@@ -870,19 +929,27 @@ export interface PrintExportInput {
   id?: UUID;
   project_id: UUID | null;
   preset: PresetId;
-  /** The file it was made from: one of the student's items. */
-  source_item_id: UUID;
+  /** What it was made from: a picture (the default), or the project's own PDF or tech pack PDF. */
+  source_kind?: PrintSourceKind;
+  /** The picture it was made from: one of the student's items. Required for a picture; ignored for a project's PDFs. */
+  source_item_id: UUID | null;
   /** The print check when it was exported; an error blocks the export. */
   preflight: PreflightCheck[];
   /** "{owner_id}/{export_id}.{ext}", where the exported file was saved. */
   storage_path: string;
 }
 
+const PRINT_SOURCE_KINDS: readonly PrintSourceKind[] = ["item", "project_pdf", "tech_pack_pdf"];
+
 /** Records an export. Refused while the print check has an error (docs/SCREENS.md §26). */
 export function recordPrintExport(t: Tables, owner: Profile, input: PrintExportInput, ctx: EditContext): PrintExport {
   if (!isPresetId(input.preset)) throw new EditError("Choose what to print.");
   const project = input.project_id === null ? null : ownProject(t, owner, input.project_id);
-  const source = ownItem(t, owner, input.source_item_id);
+  const kind: PrintSourceKind = input.source_kind ?? "item";
+  if (!PRINT_SOURCE_KINDS.includes(kind)) throw new EditError("Choose what to print.");
+  if (kind !== "item" && !project) throw new EditError("Choose the project to print.");
+  if (kind === "item" && !input.source_item_id) throw new EditError("Choose the picture to print.");
+  const source = kind === "item" && input.source_item_id ? ownItem(t, owner, input.source_item_id) : null;
   const preflight = cleanPreflight(input.preflight);
   if (preflight.some((check) => check.status === "error")) throw new EditError("Fix the errors in the print check before you export.");
   const id = input.id ?? ctx.newId();
@@ -895,7 +962,8 @@ export function recordPrintExport(t: Tables, owner: Profile, input: PrintExportI
     owner_id: owner.id,
     project_id: project?.id ?? null,
     preset: input.preset,
-    source_item_id: source.id,
+    source_kind: kind,
+    source_item_id: source?.id ?? null,
     preflight,
     storage_path: input.storage_path,
     partner_id: null,

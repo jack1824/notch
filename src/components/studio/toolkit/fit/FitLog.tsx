@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
+import type { SaveState } from "@/components/studio/tech-pack/autosave";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
-import type { FitLogView, FitLookView } from "@/lib/data/fit";
+import type { FitLogView, FitLookView, FittingView } from "@/lib/data/fit";
 import { PHOTO_VIEWS, type PhotoView } from "@/lib/fit/types";
 import { focusAfterSheet } from "../range/focus-after";
 import { ToolEmpty } from "../range/ToolEmpty";
@@ -18,12 +19,14 @@ import { FitMeasurements } from "./FitMeasurements";
 import { FitNotes } from "./FitNotes";
 import { FitPhotoPanel } from "./FitPhotoPanel";
 import { FittingSheet, type FittingSheetMode } from "./FittingSheet";
+import { useMeasuredSaves } from "./useMeasuredSaves";
 
 // The Fit Log (docs/SCREENS.md §25, docs/BRANCH_AI_PLAN.md §5.6, FitLog.dc.html): the looks
 // pane with each look's number of fittings, the chosen look's two fittings side by side ("Compare
 // fit 1 with" fit 2 or fit 3; the first against the latest to start, defaultComparison), their
-// notes, and the points of measure against the look's tech pack. "Log fitting N" opens the form
-// for the chosen look's next fitting.
+// notes, and the points of measure against the look's tech pack, measured and saved as the
+// student types (useMeasuredSaves). "Log fitting N" opens the form for the chosen look's next
+// fitting.
 //
 // The looks are tabs (Radix Tabs, vertical): the arrow keys move between them and the panel
 // follows. From xl it is the mockup's three columns (looks 180, the comparison, notes 330); from
@@ -44,8 +47,10 @@ export function FitLog({ view }: FitLogProps) {
   // The pair compared, per look, by fit number; kept valid against the fittings as they change.
   const [pairs, setPairs] = useState<Record<number, { base: number; other: number }>>({});
   const [photoView, setPhotoView] = useState<PhotoView>("front");
-  // Measurements typed this visit, per fitting and point code (they have no column yet).
+  // Measurements as typed this visit, per fitting and point code, over the saved ones; each
+  // change saves once typing pauses.
   const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
+  const measuredSaves = useMeasuredSaves((error) => toast({ title: error }));
   const [sheet, setSheet] = useState<SheetState>(null);
   const sheetKey = useRef(0);
   // A fitting just deleted: its "Edit" button goes with it, so focus moves to "Log fitting N"
@@ -167,9 +172,11 @@ export function FitLog({ view }: FitLogProps) {
                 photoView={photoView}
                 onPhotoView={setPhotoView}
                 drafts={drafts}
-                onMeasure={(fittingId, code, value) =>
-                  setDrafts((current) => ({ ...current, [fittingId]: { ...current[fittingId], [code]: value } }))
-                }
+                onMeasure={(fitting, code, value) => {
+                  setDrafts((current) => ({ ...current, [fitting.id]: { ...current[fitting.id], [code]: value } }));
+                  measuredSaves.measure(fitting, code, value);
+                }}
+                saveState={measuredSaves.state}
                 view={view}
                 onEdit={(fittingId, startAt) => {
                   const fitting = look.fittings.find((candidate) => candidate.id === fittingId);
@@ -219,12 +226,13 @@ interface LookPanelProps {
   photoView: PhotoView;
   onPhotoView: (view: PhotoView) => void;
   drafts: Record<string, Record<string, string>>;
-  onMeasure: (fittingId: string, code: string, value: string) => void;
+  onMeasure: (fitting: FittingView, code: string, value: string) => void;
+  saveState: SaveState;
   view: FitLogView;
   onEdit: (fittingId: string, startAt?: PhotoView) => void;
 }
 
-function LookPanel({ look, pair, onPair, photoView, onPhotoView, drafts, onMeasure, view, onEdit }: LookPanelProps) {
+function LookPanel({ look, pair, onPair, photoView, onPhotoView, drafts, onMeasure, saveState, view, onEdit }: LookPanelProps) {
   const base = look.fittings.find((fitting) => fitting.fitNo === pair.base) ?? null;
   const other = pair.other === null ? null : (look.fittings.find((fitting) => fitting.fitNo === pair.other) ?? null);
   const shown = [base, other].filter((fitting) => fitting !== null).sort((a, b) => a.fitNo - b.fitNo);
@@ -300,19 +308,9 @@ function LookPanel({ look, pair, onPair, photoView, onPhotoView, drafts, onMeasu
         />
 
         <div className={cx("grid gap-4", later ? "grid-cols-2" : "grid-cols-1 sm:max-w-[420px]")}>
-          {shown.map((fitting) => {
-            // Photos are kept in order, so the first view without one is the next to add.
-            const filled = PHOTO_VIEWS.filter((candidate) => fitting.photos[candidate] !== null).length;
-            return (
-              <FitPhotoPanel
-                key={fitting.id}
-                fitting={fitting}
-                view={photoView}
-                needsFirst={PHOTO_VIEWS.indexOf(photoView) > filled ? PHOTO_VIEWS[filled] : null}
-                onAddPhoto={(view) => onEdit(fitting.id, view)}
-              />
-            );
-          })}
+          {shown.map((fitting) => (
+            <FitPhotoPanel key={fitting.id} fitting={fitting} view={photoView} onAddPhoto={(view) => onEdit(fitting.id, view)} />
+          ))}
         </div>
         {!later ? (
           <p className="text-14 text-ink-2">
@@ -328,6 +326,7 @@ function LookPanel({ look, pair, onPair, photoView, onPhotoView, drafts, onMeasu
           fittings={shown}
           drafts={drafts}
           onMeasure={onMeasure}
+          saveState={saveState}
           className="mt-3"
         />
       </div>

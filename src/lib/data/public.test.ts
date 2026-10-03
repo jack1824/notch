@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ID } from "../mock";
+import { ID, SHOWCASE_ID } from "../mock";
 import { editItemDetails } from "../store/edits";
 import { buildSeed } from "../store/seed";
-import { creditOf, portfolioView, projectPageView, showcaseView } from "./public";
+import { chaptersOf, creditOf, portfolioPictureItems, portfolioView, previewProjectPageView, projectPageView, showcaseView } from "./public";
 import { studentOf } from "./studio";
 
 // The builders run on the seed, so nothing here reads or writes the store on disk.
@@ -72,7 +72,8 @@ describe("projectPageView", () => {
       "D Sleeve length 24/25",
     ]);
     expect(page?.project.verified).toBe(true);
-    expect(page?.project.hero).toMatchObject({ color: "#8E3328", garment: "dress" });
+    // A seed picture without a file is a plain tile in its first color: no drawn garment.
+    expect(page?.project.hero).toMatchObject({ color: "#8E3328", garment: null, src: null });
     expect(page?.moreWork.map((card) => card.title)).toEqual([
       "Chettinad tiles, a print study",
       "Kora cotton, woven",
@@ -141,14 +142,45 @@ describe("projectPageView", () => {
 });
 
 describe("showcaseView", () => {
-  it("gives the homepage's four graduate-show projects with their students", () => {
-    const entries = showcaseView(t);
+  it("gives the published projects asked for, in that order, with their students", () => {
+    const entries = showcaseView(t, [ID.project.monsoon, SHOWCASE_ID.project.kabirIndigo, ID.project.kolam, SHOWCASE_ID.project.meeraKolam, SHOWCASE_ID.project.rheaMoss]);
     expect(entries.map(({ card }) => `${card.title} / ${card.owner.fullName}`)).toEqual([
       "Monsoon, reworked in khadi / Aditi Rao",
       "Indigo workwear, zero waste / Kabir Menon",
       "Kolam, knitted / Meera Iyer",
       "Moss, a tailoring study / Rhea D'Souza",
     ]);
-    expect(entries.map(({ card }) => card.hero.garment)).toEqual(["dress", "jacket", "kurta", "trouser"]);
+    // Pictures never carry a drawn garment: a seed project without a photo is a plain tile.
+    expect(entries.map(({ card }) => card.hero.garment)).toEqual([null, null, null, null]);
+  });
+});
+
+describe("round 3: files, preview and craft chapters", () => {
+  it("loads a published page's pictures from the portfolio copies, and the preview from the Studio's", () => {
+    const tables = buildSeed();
+    const aditi = studentOf(tables, "aditirao");
+    const monsoon = tables.projects.find((project) => project.id === ID.project.monsoon)!;
+    const item = tables.items.find((candidate) => candidate.id === monsoon.hero_item_id)!;
+    item.storage_path = `${aditi.id}/${item.id}.jpg`;
+    expect(projectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")?.project.hero.src).toBe(`/api/portfolio/${aditi.id}/${monsoon.id}/${item.id}.jpg`);
+    expect(previewProjectPageView(tables, "aditirao", "monsoon-reworked-in-khadi")?.project.hero.src).toBe(`/api/files/${aditi.id}/${item.id}.jpg`);
+    expect(chaptersOf(tables, monsoon, { files: "studio" }).flatMap((chapter) => chapter.pictures).find((picture) => picture.id === item.id)?.src).toBe(
+      `/api/files/${aditi.id}/${item.id}.jpg`,
+    );
+    expect(portfolioPictureItems(tables, monsoon).map((picture) => picture.id)).toEqual([item.id]);
+    expect(previewProjectPageView(tables, "aditirao", "kolam-knitted")?.project.published).toBe(false);
+    expect(previewProjectPageView(tables, "kabirmenon", "kolam-knitted")).toBeNull();
+  });
+
+  it("shows a craft study as a chapter only when added to the page and ready to publish", () => {
+    const tables = buildSeed();
+    const doc = tables.craft_docs[0];
+    const project = tables.projects.find((candidate) => candidate.id === doc.project_id)!;
+    const slug = project.slug;
+    expect(projectPageView(tables, "aditirao", slug)?.craftStudies).toEqual([]);
+    doc.added_to_portfolio = true;
+    // The seed's study still has placeholders to fill: not shown until it passes its checks.
+    expect(projectPageView(tables, "aditirao", slug)?.craftStudies).toEqual([]);
+    expect(projectPageView(tables, "aditirao", slug)?.project.template).toBe(project.template);
   });
 });

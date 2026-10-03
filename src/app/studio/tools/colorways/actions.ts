@@ -48,6 +48,8 @@ const Meta = z.object({
   colorwayId: Id.nullable(),
   /** The new picture's title: "Ajrakh board, Laterite colorway". */
   title: z.string().trim().min(1).max(200),
+  /** The colorway's own name ("Laterite"); left out keeps the one it has. */
+  name: z.string().max(200).nullable().optional(),
   /** One target per source color, in the source colors' order. */
   palette: z.array(Color).min(1).max(16),
   /** The recolor's colors by area, most first: the picture's named palette. */
@@ -131,7 +133,7 @@ export async function saveColorway(form: FormData): Promise<ActionResult<SavedCo
     // The stage that offers the studio ("Repeats, colorways and weaves"), else the project's references.
     edits.linkItem(t, owner, item.id, project.id, toolStageOf(t, project, "colorway_studio")?.key ?? null, ctx);
     const colorway = input.colorwayId
-      ? updateColorway(t, owner, input.colorwayId, { palette: input.palette, output_item_id: item.id }, ctx)
+      ? updateColorway(t, owner, input.colorwayId, { palette: input.palette, output_item_id: item.id, name: input.name }, ctx)
       : createColorway(
           t,
           owner,
@@ -141,6 +143,7 @@ export async function saveColorway(form: FormData): Promise<ActionResult<SavedCo
             repeat_id: input.repeatId,
             palette: input.palette,
             output_item_id: item.id,
+            name: input.name ?? null,
           },
           ctx,
         );
@@ -164,6 +167,16 @@ export async function deleteColorway(colorwayId: string): Promise<ActionResult> 
   if (!id.success) return INVALID;
   return editAsStudent((t, owner, ctx) => {
     deleteColorwayRow(t, owner, id.data, ctx);
+    return null;
+  });
+}
+
+/** Names a saved colorway ("Laterite"); empty clears the name. */
+export async function renameColorway(colorwayId: string, name: string): Promise<ActionResult> {
+  const parsed = z.object({ colorwayId: Id, name: z.string().max(200) }).safeParse({ colorwayId, name });
+  if (!parsed.success) return INVALID;
+  return editAsStudent((t, owner, ctx) => {
+    updateColorway(t, owner, parsed.data.colorwayId, { name: parsed.data.name }, ctx);
     return null;
   });
 }

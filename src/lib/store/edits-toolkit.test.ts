@@ -26,6 +26,7 @@ import {
   saveRangePlan,
   sendPrintExport,
   setArtisanConsent,
+  setFitMeasured,
   updateColorway,
   updateCraftDoc,
   updateFitting,
@@ -467,7 +468,18 @@ describe("materials", () => {
 describe("fittings", () => {
   it("logs the next fitting of a look", () => {
     const fitting = createFitting(t, kabir, INDIGO, { look_no: 4, fitted_on: "2026-09-29", changes: "  Final pocket position\n" }, ctx);
-    expect(fitting).toMatchObject({ look_no: 4, fit_no: 3, changes: "Final pocket position", issues: "", owner_id: kabir.id });
+    expect(fitting).toMatchObject({ look_no: 4, fit_no: 3, changes: "Final pocket position", issues: "", owner_id: kabir.id, measured: {} });
+  });
+
+  it("saves what was measured, replacing what was there, and keeps it when the form saves", () => {
+    setFitMeasured(t, kabir, T.choreCoatFit2, { A: 117.456, B: 52 }, ctx);
+    expect(t.fittings.find((fitting) => fitting.id === T.choreCoatFit2)?.measured).toEqual({ A: 117.46, B: 52 });
+    // A cleared point is gone; what is not a measurement is left out.
+    setFitMeasured(t, kabir, T.choreCoatFit2, { A: 116, C: -2 }, ctx);
+    expect(t.fittings.find((fitting) => fitting.id === T.choreCoatFit2)?.measured).toEqual({ A: 116 });
+    updateFitting(t, kabir, T.choreCoatFit2, { issues: "Hem dips at the back" }, ctx);
+    expect(t.fittings.find((fitting) => fitting.id === T.choreCoatFit2)?.measured).toEqual({ A: 116 });
+    expect(error(() => setFitMeasured(t, aditi, T.choreCoatFit2, { A: 1 }, ctx))).toBe("That fitting is not in your Studio.");
   });
 
   it("refuses with the engine's messages", () => {

@@ -1,6 +1,6 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { crc32 } from "./crc32";
+import { crc32 } from "@/lib/png";
 import { createPngWriter } from "./png";
 import { createTiffWriter, tiffSize } from "./tiff";
 

@@ -183,24 +183,31 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
 };
 
 /**
- * The sidebar's tool groups for a discipline (StudioNav.dc.html): the branch's own tools, then
- * the shared ones. Textile Design gets the tech pack builder among the shared tools; Fashion
- * Design has it in its own group. Branches without tools yet see only the shared group.
+ * The tools every branch shares (docs/plans/round3/DECISIONS.md, "More shared tools", which
+ * overrides StudioNav.dc.html's lists): the per-project ones (the tech pack builder, Fabric and
+ * trims) open the active project, as the project switcher sets it.
+ */
+const SHARED_TOOLS: readonly ToolId[] = [
+  "portfolio_generator",
+  "motion_ad",
+  "tech_pack",
+  "materials_tracker",
+  "sample_log",
+  "craft_documenter",
+  "print_studio",
+];
+
+/** Each branch's own tools, before the shared ones. */
+const BRANCH_TOOLS: Record<string, { label: string; tools: readonly ToolId[] }> = {
+  textile_design: { label: "Textile tools", tools: ["repeat_maker", "colorway_studio", "weave_studio"] },
+  fashion_design: { label: "Fashion design tools", tools: ["range_planner", "fit_log"] },
+};
+
+/**
+ * The sidebar's tool groups for a discipline: the branch's own tools, then the shared ones.
+ * Branches without tools yet see only the shared group.
  */
 export function sidebarTools(disciplineKey: string): { branch: ToolId[]; branchLabel: string | null; shared: ToolId[] } {
-  if (disciplineKey === "textile_design") {
-    return {
-      branch: ["repeat_maker", "colorway_studio", "weave_studio", "sample_log", "craft_documenter"],
-      branchLabel: "Textile tools",
-      shared: ["portfolio_generator", "motion_ad", "tech_pack", "print_studio"],
-    };
-  }
-  if (disciplineKey === "fashion_design") {
-    return {
-      branch: ["range_planner", "fit_log", "tech_pack"],
-      branchLabel: "Fashion design tools",
-      shared: ["portfolio_generator", "motion_ad", "print_studio"],
-    };
-  }
-  return { branch: [], branchLabel: null, shared: ["portfolio_generator", "motion_ad", "tech_pack", "print_studio"] };
+  const own = Object.hasOwn(BRANCH_TOOLS, disciplineKey) ? BRANCH_TOOLS[disciplineKey] : null;
+  return { branch: own ? [...own.tools] : [], branchLabel: own?.label ?? null, shared: [...SHARED_TOOLS] };
 }

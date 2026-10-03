@@ -20,6 +20,7 @@ export function photo(id: string, title: string, palette: PaletteColor[]): Item 
     note: null,
     alt_text: null,
     storage_path: null,
+    cutout_path: null,
     url: null,
     credit: null,
     licence: null,
@@ -39,6 +40,7 @@ export function photo(id: string, title: string, palette: PaletteColor[]): Item 
 
 const base = {
   owner_id: OWNER,
+  title: null,
   stage: null,
   yarn_count: null,
   gsm: null,

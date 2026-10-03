@@ -69,6 +69,7 @@ export const colorways: Colorway[] = [
     project_id: MONSOON,
     source_item_id: ID.item.ajrakh,
     repeat_id: T.bagruRepeat,
+    name: "Laterite",
     // The "Laterite" card: raw khadi ground to sand, madder petals to rust, monsoon grey leaf to wet stone.
     palette: [{ ...C.sand }, { ...C.rust }, { ...C.wetStone }],
     output_item_id: null,
@@ -104,6 +105,7 @@ export const samples: Sample[] = [
   {
     ...sampleBase,
     id: T.madderSample,
+    title: null,
     project_id: MONSOON,
     stage: "sampling",
     photo_item_ids: [],
@@ -125,6 +127,7 @@ export const samples: Sample[] = [
   {
     ...sampleBase,
     id: T.koraSample,
+    title: null,
     project_id: KORA,
     stage: "develop",
     photo_item_ids: [ID.item.koraSwatch],
@@ -145,6 +148,7 @@ export const craftDocs: CraftDoc[] = [
     region: "Rajasthan",
     cluster: "Bagru",
     visited_on: null,
+    added_to_portfolio: false,
     artisans: [
       { name: "[Artisan name]", role: "Master printer", consent: true, credit_as: "" },
       { name: "[Artisan name]", role: "Dyer", consent: true, credit_as: "" },
@@ -276,6 +280,7 @@ export const fittings: FittingRow[] = [
       "Shoulder too wide, drops 3 cm past the shoulder point\nSleeve twists forward at the elbow\nPocket placement too low to reach tools",
     changes: "",
     next_steps: "Recut the shoulder and sleeve in muslin for fit 2.",
+    measured: {},
   },
   {
     id: T.choreCoatFit2,
@@ -288,6 +293,7 @@ export const fittings: FittingRow[] = [
     issues: "",
     changes: "Shoulder reduced by 2 cm each side\nSleeve rotated 1.5 cm forward at the cap\nPocket raised 4 cm",
     next_steps: "Cut fit 3 in the denim.",
+    measured: {},
   },
 ];
 

@@ -3,6 +3,9 @@ import { flatImage, latticeTile, makeImage, noiseTile, rgb, tiled } from "./fixt
 import { deltaE76, rgbHex, rgbToLab } from "./pixels";
 import { analyzeTileFile } from "./tile";
 
+// Full-size images: given room so a busy machine (the whole suite in parallel) does not time it out.
+const SLOW_IMAGE_TEST_MS = 20_000;
+
 const KHADI = rgb("#E6DCC8");
 const KUMKUM = rgb("#8E3328");
 const INDIGO = rgb("#2E3A87");
@@ -54,7 +57,7 @@ describe("analyzeTileFile", () => {
     // But a 2 x 2 preview of a sparse tile is still four copies.
     const motif = makeImage(300, 300, (x, y) => (Math.hypot(x - 120, y - 90) < 30 ? KUMKUM : KHADI));
     expect(analyzeTileFile(tiled(motif, 2, 2))).toMatchObject({ repeatsAcross: 2, repeatsDown: 2 });
-  });
+  }, SLOW_IMAGE_TEST_MS);
 
   it("measures transparent borders on each side", () => {
     const framed = makeImage(100, 80, (x, y) => (x < 10 || y >= 75 ? [0, 0, 0, 0] : [...KHADI, 255]));

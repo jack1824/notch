@@ -33,3 +33,12 @@ export function greetingFor(now: Date, timeZone: string = STUDIO_TIME_ZONE): Gre
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? "";
 }
+
+/** "2026-10-14" when it is a real calendar day from 2000 to 2100, else null. */
+export function cleanDate(value: string | null | undefined): DateString | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return year >= 2000 && year <= 2100 ? value : null;
+}

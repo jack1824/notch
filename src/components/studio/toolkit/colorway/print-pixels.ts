@@ -4,7 +4,7 @@ import { recolor, type ImageDataLike } from "@/lib/colorway";
 import type { PrintOption } from "@/lib/data/colorway";
 import { placeTiles } from "@/lib/repeat/layout";
 import type { Hex } from "@/lib/types";
-import { pngWithDpi } from "./png-dpi";
+import { pngWithDpi } from "@/lib/png";
 import { standInMotifSvg, standInPrintSvg } from "./stand-in";
 
 // Colorway Studio's pixels, in the browser: the print drawn into a canvas (its stored

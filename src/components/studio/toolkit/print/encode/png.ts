@@ -1,4 +1,4 @@
-import { crc32 } from "./crc32";
+import { physChunk, PNG_SIGNATURE, pngChunk } from "@/lib/png";
 import type { RasterWriter, RasterWriterOptions } from "./raster";
 
 // A PNG written band by band (docs/BRANCH_AI_PLAN.md §4.1: real-size exports at the chosen DPI,
@@ -17,7 +17,6 @@ import type { RasterWriter, RasterWriterOptions } from "./raster";
 // third smaller; with `alpha` it keeps the alpha channel (color type 6), so a transparent
 // part prints as the base cloth, with no ink.
 
-const SIGNATURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 /** Compressed bytes are gathered into IDAT chunks of about this size. */
 const IDAT_SIZE = 1 << 20;
 
@@ -90,17 +89,10 @@ export function createPngWriter(width: number, height: number, options: RasterWr
       header[8] = 8; // bit depth
       header[9] = channels === 4 ? 6 : 2; // RGBA or RGB
       // compression 0, filter 0, interlace 0
-      const parts: BlobPart[] = [SIGNATURE, chunk("IHDR", header)];
-      if (options.dpi && options.dpi > 0) {
-        const phys = new Uint8Array(9);
-        const perMetre = Math.round(options.dpi / 0.0254);
-        new DataView(phys.buffer).setUint32(0, perMetre);
-        new DataView(phys.buffer).setUint32(4, perMetre);
-        phys[8] = 1; // the unit is the metre
-        parts.push(chunk("pHYs", phys));
-      }
-      for (const data of gather(compressed, IDAT_SIZE)) parts.push(chunk("IDAT", data));
-      parts.push(chunk("IEND", new Uint8Array(0)));
+      const parts: BlobPart[] = [PNG_SIGNATURE, pngChunk("IHDR", header)];
+      if (options.dpi && options.dpi > 0) parts.push(physChunk(options.dpi));
+      for (const data of gather(compressed, IDAT_SIZE)) parts.push(pngChunk("IDAT", data));
+      parts.push(pngChunk("IEND", new Uint8Array(0)));
       return new Blob(parts, { type: "image/png" });
     },
   };
@@ -113,17 +105,6 @@ function paeth(a: number, b: number, c: number): number {
   const pc = Math.abs(p - c);
   if (pa <= pb && pa <= pc) return a;
   return pb <= pc ? b : c;
-}
-
-/** One PNG chunk: length, type, data and the CRC of type and data. */
-function chunk(type: string, data: Uint8Array): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(12 + data.length);
-  const view = new DataView(out.buffer);
-  view.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-  return out;
 }
 
 /** The compressed pieces joined into chunks of about `size` bytes (a stream gives many small ones). */

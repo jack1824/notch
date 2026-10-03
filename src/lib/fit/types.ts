@@ -4,11 +4,10 @@ import type { DateString, TechPack, UUID } from "../types";
 // lines 167-171, and §8, line 278) and the shapes of the fitting comparison
 // (FitLog.dc.html; compare.ts). Keys are snake_case, as the columns.
 //
-// The table has no column for measurements taken at a fitting, so the comparison takes them
-// as its own input (FitMeasured, point code to cm, measured on the toile in the tech pack's
-// sample size). Saving them needs a column, for example `measured jsonb`, when N4's
-// migration is written. The mockup's fitting meta, "Muslin toile" and "Denim sample"
-// (FitLog.dc.html:61, :92-94), has no column either.
+// What was measured at a fitting is kept in `measured` (FitMeasured, point code to cm, measured
+// on the toile in the tech pack's sample size; added by the store's step 4), and the
+// comparison takes it as its input. The mockup's fitting meta, "Muslin toile" and "Denim
+// sample" (FitLog.dc.html:61, :92-94), has no column.
 
 /** A row of `fittings`: fit 1, 2, 3 of one look. */
 export interface Fitting {
@@ -19,13 +18,18 @@ export interface Fitting {
   /** 1, 2, 3... within the look. */
   fit_no: number;
   fitted_on: DateString;
-  /** Front, side and back, in that order (fitPhotos). */
-  photo_item_ids: UUID[];
+  /**
+   * Front, side and back, in that order (fitPhotos): each slot keeps its view, so a slot with
+   * no photo, or whose photo was deleted, is null (step 5) and the later views do not shift.
+   */
+  photo_item_ids: (UUID | null)[];
   /** One issue per line; the Fit Log numbers them (FitLog.dc.html:73-76). */
   issues: string;
   /** One change per line (FitLog.dc.html:77-80). */
   changes: string;
   next_steps: string;
+  /** What was measured on the toile, point code to cm; {} until something is measured (cleanMeasured). */
+  measured: FitMeasured;
 }
 
 /** The photo views, in the order photo_item_ids keeps them (docs/BRANCH_AI_PLAN.md:168). */

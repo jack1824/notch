@@ -7,6 +7,8 @@ import { PrintButton } from "./PrintButton";
 
 export interface MobileActionBarProps {
   profile: Profile;
+  /** Offer "Save PDF". Default true; off while nothing is published. */
+  printable?: boolean;
   className?: string;
 }
 
@@ -28,9 +30,11 @@ const scrollClearance = "max-md:[:root:has(&)]:scroll-pb-[calc(93px+env(safe-are
  * the two never show at once (the header nav from 768px, the bar below).
  *
  * "Get in touch" is left out when the student has no contact details yet, rather than
- * leading to an empty footer; "Save PDF" then takes the whole bar.
+ * leading to an empty footer; "Save PDF" then takes the whole bar. With neither (nothing
+ * published, no contact details) there is no bar.
  */
-export function MobileActionBar({ profile, className }: MobileActionBarProps) {
+export function MobileActionBar({ profile, printable = true, className }: MobileActionBarProps) {
+  if (!printable && !hasContact(profile)) return null;
   return (
     <>
       <div aria-hidden="true" className={cx("shrink-0 md:hidden print:hidden", height)} />
@@ -43,9 +47,11 @@ export function MobileActionBar({ profile, className }: MobileActionBarProps) {
           className,
         )}
       >
-        <PrintButton size="lg" fullWidth className="flex-1">
-          Save PDF
-        </PrintButton>
+        {printable && (
+          <PrintButton size="lg" fullWidth className="flex-1">
+            Save PDF
+          </PrintButton>
+        )}
         {hasContact(profile) && (
           <Button asChild variant="dark" size="lg" className="w-full flex-1">
             <a href={contactHref(profile)}>Get in touch</a>

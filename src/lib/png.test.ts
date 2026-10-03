@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crc32, pixelsPerMetre, pngChunks, pngWithDpi } from "./png-dpi";
+import { crc32, pixelsPerMetre, pngChunks, pngWithDpi } from "./png";
 
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -30,7 +30,7 @@ function u32(data: Uint8Array, at: number): number {
   return new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(at);
 }
 
-describe("png-dpi", () => {
+describe("png", () => {
   it("computes the CRC PNG chunks carry", () => {
     expect(crc32(new TextEncoder().encode("IEND"))).toBe(0xae426082);
   });

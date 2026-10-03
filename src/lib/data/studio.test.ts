@@ -2,7 +2,19 @@ import { describe, expect, it } from "vitest";
 import { ID } from "../mock";
 import { buildSeed } from "../store/seed";
 import { addItem, createProject, editContext } from "../store/edits";
-import { assetLabel, generatorView, palettePulledFrom, shareView, studentOf, swatchbookView, todayView, workbenchProjectView } from "./studio";
+import { createMaterial } from "../store/edits-toolkit";
+import {
+  assetLabel,
+  generatorView,
+  materialLabel,
+  MATERIALS_SHOWN,
+  palettePulledFrom,
+  shareView,
+  studentOf,
+  swatchbookView,
+  todayView,
+  workbenchProjectView,
+} from "./studio";
 
 // The builders run on the seed, so nothing here reads or writes the store on disk. The
 // default student is Aditi Rao, Textile design (src/lib/data/persona.ts).
@@ -26,8 +38,9 @@ describe("todayView", () => {
       "Kolam, knitted: Stage 4 of 8, motif development",
       "Kora cotton, woven: Stage 5 of 8, repeats, colorways and weaves",
     ]);
-    expect(today.insight?.doneTitle).toBe("Monsoon is first on your portfolio");
-    expect(today.insight?.projectId).toBe(ID.project.monsoon);
+    // The Front Row card reads the sample visits: an insight from the rules, never empty.
+    expect(today.frontRow.insight.text).toBeTruthy();
+    expect(today.frontRow.portfolioHref).toBe("/aditirao");
   });
 });
 
@@ -69,6 +82,44 @@ describe("workbenchProjectView", () => {
     // A stage with no list of its own shows its template's.
     expect(view?.stages[1].checklist.length).toBeGreaterThan(0);
     expect(view?.missingToPublish).toEqual(["Brief", "Final looks"]);
+  });
+
+  it("lists the project's own fabrics and trims on the Materials panel, for any student", () => {
+    const tables = buildSeed();
+    const project = createProject(tables, aditi, { title: "Kalamkari study", color: "#2F3B2C" }, editContext());
+    const empty = workbenchProjectView(tables, aditi, project.id)?.materials;
+    expect(empty).toEqual({ rows: [], count: 0, costLabel: null, href: `/studio/workbench/${project.id}/materials` });
+
+    const material = (name: string, over = {}) =>
+      createMaterial(
+        tables,
+        aditi,
+        project.id,
+        { kind: "fabric", name, swatch_item_id: null, supplier: null, city: null, unit_price: null, unit: "m", qty_per_look: {}, notes: null, ...over },
+        editContext(),
+      );
+    material("Khadi, 60s count", { city: "Tiruppur", unit_price: 380, qty_per_look: { 1: 2.5 } });
+    material("Madder dye bath", { supplier: "Bagru dyers", city: "Bagru", swatch_item_id: ID.item.ajrakh });
+    for (const name of ["Muslin", "Cotton tape", "Horn buttons"]) material(name);
+
+    const view = workbenchProjectView(tables, aditi, project.id)?.materials;
+    expect(view?.count).toBe(5);
+    expect(view?.rows).toHaveLength(MATERIALS_SHOWN);
+    expect(view?.rows.map((row) => row.label).slice(0, 2)).toEqual(["Khadi, 60s count. Supplier in Tiruppur", "Madder dye bath. Bagru dyers, Bagru"]);
+    expect(view?.rows[0].swatch).toBeNull();
+    expect(view?.rows[1].swatch?.color).toMatch(/^#/);
+    expect(view?.costLabel).toBe("₹950");
+    // Another student's materials never show.
+    expect(workbenchProjectView(tables, studentOf(tables, "kabirmenon"), project.id)).toBeNull();
+  });
+});
+
+describe("materialLabel", () => {
+  it("writes the name, then who sells it and where", () => {
+    expect(materialLabel({ name: "Denim 10oz", supplier: "Arvind", city: "Ahmedabad" })).toBe("Denim 10oz. Arvind, Ahmedabad");
+    expect(materialLabel({ name: "Denim 10oz.", supplier: "Arvind", city: null })).toBe("Denim 10oz. Arvind");
+    expect(materialLabel({ name: "Chambray", supplier: " ", city: null })).toBe("Chambray");
+    expect(materialLabel({ name: " ", supplier: null, city: null })).toBe("Unnamed material");
   });
 });
 
@@ -141,16 +192,13 @@ describe("Studio pictures", () => {
 });
 
 describe("Made from this project", () => {
-  it("labels a saved ad from its settings, and keeps the mockup's names for the seed's", () => {
+  it("labels a saved ad from its settings, and lists the portfolio PDF once the project is published", () => {
     expect(assetLabel({ kind: "motion_ad", settings: { text: "Monsoon", format: "reel", length_s: 10 } })).toBe("Monsoon, Reel 10 s");
     expect(assetLabel({ kind: "motion_ad", settings: { text: "  ", format: "square", length_s: 6 } })).toBe("Motion ad, Square 6 s");
     expect(assetLabel({ kind: "reel", settings: {} })).toBe("Reel");
     const made = workbenchProjectView(t, aditi, ID.project.monsoon)?.madeFrom ?? [];
-    expect(made.map((row) => [row.label, row.removable])).toEqual([
-      ["3D motion ad, look 3", true],
-      ["Lookbook Reel", true],
-      ["Portfolio PDF", false],
-    ]);
+    // The seed has no generated assets (the two demo rows that never finished are gone).
+    expect(made.map((row) => [row.label, row.status, row.removable])).toEqual([["Portfolio PDF", "Ready", false]]);
   });
 });
 

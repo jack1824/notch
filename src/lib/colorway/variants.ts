@@ -378,6 +378,7 @@ export interface ColorwayIds {
   source_item_id: UUID;
   repeat_id?: UUID | null;
   output_item_id?: UUID | null;
+  name?: string | null;
   created_at: Timestamp;
 }
 
@@ -391,6 +392,7 @@ export function colorwayRecord(variant: ColorwayVariant, ids: ColorwayIds): Colo
     repeat_id: ids.repeat_id ?? null,
     palette: variant.targets.map(asTarget),
     output_item_id: ids.output_item_id ?? null,
+    name: ids.name ?? null,
     created_at: ids.created_at,
   };
 }

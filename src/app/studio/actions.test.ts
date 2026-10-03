@@ -208,7 +208,12 @@ describe("removeGeneratedAsset", () => {
   it("checks the id, removes the student's own asset and refuses another's", async () => {
     expect(await actions.removeGeneratedAsset("")).toEqual(INVALID);
     expect(await actions.removeGeneratedAsset(42 as never)).toEqual(INVALID);
-    const own = (await db.readTables()).generated_assets.find((asset) => asset.owner_id === ID.aditi)!;
+    // The seed has no generated assets: one of Aditi's own, as the motion ad tool saves it.
+    const own = await db.writeTables((t) => {
+      const asset = { id: "ad-test", owner_id: ID.aditi, project_id: ID.project.monsoon, kind: "motion_ad" as const, status: "ready" as const, storage_path: null, settings: {}, created_at: "2026-10-03T10:00:00.000Z" };
+      t.generated_assets.push(asset);
+      return asset;
+    });
     expect(await actions.removeGeneratedAsset(own.id)).toEqual({ ok: true, value: null });
     expect((await db.readTables()).generated_assets.some((asset) => asset.id === own.id)).toBe(false);
     expect(await actions.removeGeneratedAsset(own.id)).toEqual({ ok: false, error: "That is not in your Studio." });

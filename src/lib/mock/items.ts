@@ -26,7 +26,7 @@ const C = COLORS;
 function image({
   extraTags = [],
   ...fields
-}: Omit<Item, "kind" | "owner_id" | "note" | "alt_text" | "storage_path" | "url" | "tags" | "credit" | "licence" | "source_ref"> &
+}: Omit<Item, "kind" | "owner_id" | "note" | "alt_text" | "storage_path" | "cutout_path" | "url" | "tags" | "credit" | "licence" | "source_ref"> &
   Partial<Pick<Item, "note" | "alt_text" | "url" | "owner_id">> & { extraTags?: string[] }): Item {
   return {
     kind: "image",
@@ -34,6 +34,7 @@ function image({
     note: null,
     alt_text: null,
     storage_path: null,
+    cutout_path: null,
     url: null,
     credit: null,
     licence: null,
@@ -137,6 +138,7 @@ export const items: Item[] = [
     note: "Printers in Bagru say madder fades on khadi after 3 washes. Test first.",
     alt_text: null,
     storage_path: null,
+    cutout_path: null,
     url: null,
     // A note typed on the cutting table. DATA_MODEL has no "manual" source yet; "upload"
     // is the closest value.

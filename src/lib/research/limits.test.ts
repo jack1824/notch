@@ -62,6 +62,7 @@ describe("research limits", () => {
       input_hash: "",
       output: null,
       tokens_in: 0,
+      tokens_in_raw: null,
       tokens_out: 0,
       tokens_reasoning: 0,
       provider: null,

@@ -1,3 +1,5 @@
+import { sampleEvents } from "../mock/events";
+import { mockId } from "../mock/ids";
 import { seedCraftSources, seedResearchPlaces } from "../mock/research";
 import * as toolkit from "../mock/toolkit";
 import type { Item, Project } from "../types";
@@ -37,7 +39,42 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     addMissing(tables.research_places, seedResearchPlaces());
     addDemoRows(tables);
   },
+  // Round 3: fittings gain measured, what was measured on the toile at each point ({} on
+  // every fitting there is).
+  4: (tables) => {
+    for (const fitting of tables.fittings) fitting.measured ??= {};
+  },
+  // Round 3 (docs/plans/round3/DECISIONS.md): the columns M6, M7, M8 and the toolkit follow-ups
+  // need, each with its empty default on every row there is; the two demo assets that could
+  // never finish leave; three curated sources become papers; and the prototype students get
+  // sample visits for Front Row (seed data, as the seed has them; never for another student).
+  5: (tables) => upgradeToFive(tables, new Date()),
 };
+
+/** The seed's demo generated assets that never finish: a "Ready" ad with no file, a reel "Rendering" for good. */
+export const RETIRED_DEMO_ASSETS: readonly string[] = [mockId(701), mockId(702)];
+
+/** Curated craft sources that are research papers (journal articles), not articles. */
+export const PAPER_SOURCES: readonly string[] = ["karuppur-ijtk", "kovai-ijtk", "ajrakh-tsa-dua"];
+
+/** Step 5, with the clock the sample visits are dated from (the tests fix it). */
+export function upgradeToFive(tables: Tables, now: Date): void {
+  for (const event of tables.events) event.stage_ms ??= null;
+  for (const item of tables.items) item.cutout_path ??= null;
+  for (const action of tables.ai_actions) action.tokens_in_raw ??= null;
+  for (const fitting of tables.fittings) fitting.measured ??= {};
+  for (const row of tables.print_exports) row.source_kind ??= "item";
+  for (const doc of tables.craft_docs) doc.added_to_portfolio ??= false;
+  for (const colorway of tables.colorways) colorway.name ??= null;
+  for (const sample of tables.samples) sample.title ??= null;
+  for (const stage of tables.project_stages) stage.assistant_notes ??= [];
+  // Only the demo rows themselves: a row with a file is the student's.
+  tables.generated_assets = tables.generated_assets.filter(
+    (asset) => !(RETIRED_DEMO_ASSETS.includes(asset.id) && asset.storage_path === null),
+  );
+  for (const source of tables.craft_sources) if (PAPER_SOURCES.includes(source.id)) source.kind = "paper";
+  tables.events.push(...sampleEvents(tables, now));
+}
 
 /** Adds each row whose id the table does not have yet. */
 function addMissing<T extends { id: string }>(table: T[], rows: readonly T[]): void {
@@ -114,7 +151,7 @@ export function addDemoRows(tables: Tables): void {
     const taken = tables.fittings.some(
       (fitting) => fitting.project_id === row.project_id && fitting.look_no === row.look_no && fitting.fit_no === row.fit_no,
     );
-    if (!taken) tables.fittings.push({ ...row, photo_item_ids: ownItems(row.photo_item_ids, row.owner_id) });
+    if (!taken) tables.fittings.push({ ...row, photo_item_ids: row.photo_item_ids.map((id) => ownItem(id, row.owner_id)) });
   }
 }
 

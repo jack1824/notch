@@ -32,7 +32,9 @@ const Check = z
 const Meta = z.object({
   projectId: z.string().min(1).max(64).nullable(),
   preset: z.string().refine(isPresetId),
-  sourceItemId: z.string().min(1).max(64),
+  /** What it was made from: a picture (sourceItemId), or the project's PDF or tech pack PDF. */
+  sourceKind: z.enum(["item", "project_pdf", "tech_pack_pdf"]).default("item"),
+  sourceItemId: z.string().min(1).max(64).nullable(),
   preflight: z.array(Check).min(1).max(40),
 });
 
@@ -99,6 +101,7 @@ export async function POST(request: Request): Promise<Response> {
     bytes: new Uint8Array(await file.arrayBuffer()),
     projectId: meta.projectId,
     preset: meta.preset as Parameters<typeof storePrintExport>[0]["preset"],
+    sourceKind: meta.sourceKind,
     sourceItemId: meta.sourceItemId,
     preflight: meta.preflight as PreflightCheck[],
   });

@@ -21,6 +21,7 @@ import { cx } from "@/lib/cx";
 import type { WorkbenchProjectView } from "@/lib/data/studio";
 import { appendImageFacts, readImage } from "@/lib/image-prep";
 import { SAVE_FAILED } from "@/lib/saving";
+import { stageToolLinks } from "@/lib/stage-tools";
 import { BriefContent } from "./BriefContent";
 import { PictureBoard, type UploadedPicture } from "./PictureBoard";
 import { checkChosenFiles, refusedToast } from "./picture-files";
@@ -388,6 +389,7 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
           live={live[stage.key]}
           onToggleItem={toggleItem}
           onToggleDone={toggleDone}
+          toolLinks={stageToolLinks(stage.tools, projectId, { techPackStage: stage.techPackStage, inProgress: toolsOpen })}
           id={panelId}
           tabId={tabId(stage.key)}
           footer={<ReferencesStrip references={view.references} />}
@@ -441,7 +443,6 @@ export function WorkbenchProject({ view, initialStage, toolsOpen }: WorkbenchPro
             publicHref={publicHref}
             madeFrom={view.madeFrom}
             materials={view.materials}
-            collaborators={view.collaborators}
           />
         </aside>
       </div>

@@ -80,6 +80,7 @@ describe("logAiAction", () => {
       input_hash: "hash-1",
       output: { deliverables: ["Six looks"] },
       tokens_in: 1200,
+      tokens_in_raw: null,
       tokens_out: 340,
       tokens_reasoning: 80,
       provider: "groq",

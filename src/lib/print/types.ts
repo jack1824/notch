@@ -29,13 +29,24 @@ export interface PrintPartner {
   active: boolean;
 }
 
+/**
+ * What an export was made from (step 5): a picture (source_item_id), or a project's own PDF
+ * (the project PDF from the portfolio generator, its tech pack PDF), which has no item.
+ */
+export type PrintSourceKind = "item" | "project_pdf" | "tech_pack_pdf";
+
 /** One row of `print_exports`: every export, and every send to a partner, to learn what students print. */
 export interface PrintExport {
   id: UUID;
   owner_id: UUID;
   project_id: UUID | null;
   preset: PresetId;
-  source_item_id: UUID;
+  source_kind: PrintSourceKind;
+  /**
+   * The picture it was made from, for source_kind "item"; null for a project or tech pack
+   * PDF, and after that picture is deleted (the export keeps its own file).
+   */
+  source_item_id: UUID | null;
   /** The print check results when it was exported (src/lib/preflight). */
   preflight: PreflightCheck[];
   storage_path: string;

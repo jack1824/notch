@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ID } from "../mock";
 import { addDemoRows, MIGRATIONS, upgradeTables } from "./migrations";
-import { buildSeed, SEED_VERSION } from "./seed";
+import { buildSeed, buildSeed as seedTables, SEED_VERSION } from "./seed";
 import { STEP_3_TABLES, type Tables } from "./tables";
 
 const KABIR = "00000000-0000-4000-8000-000000000102";
@@ -140,10 +140,28 @@ describe("MIGRATIONS[3]", () => {
   });
 });
 
+describe("MIGRATIONS[4]", () => {
+  it("gives every fitting an empty measured and keeps one already there", () => {
+    const tables = buildSeed();
+    const [first, second] = tables.fittings;
+    delete (first as Partial<typeof first>).measured;
+    second.measured = { A: 116 };
+    const before = structuredClone(tables);
+    MIGRATIONS[4](tables);
+    expect(first.measured).toEqual({});
+    expect(second.measured).toEqual({ A: 116 });
+    // Nothing else changes (toEqual reads a missing measured as undefined).
+    const withoutMeasured = (fittings: Tables["fittings"]) => fittings.map((fitting) => ({ ...fitting, measured: undefined }));
+    expect(withoutMeasured(tables.fittings)).toEqual(withoutMeasured(before.fittings));
+  });
+});
+
 describe("upgradeTables", () => {
+  /** The seed without its sample visits, so the steps' own rows are the only events. */
+  const buildSeed = (): Tables => ({ ...seedTables(), events: [] });
   const steps = {
-    2: (t: ReturnType<typeof buildSeed>) => void t.events.push({ id: "two" } as never),
-    3: (t: ReturnType<typeof buildSeed>) => void t.events.push({ id: "three" } as never),
+    2: (t: Tables) => void t.events.push({ id: "two" } as never),
+    3: (t: Tables) => void t.events.push({ id: "three" } as never),
   };
 
   it("runs the missing steps in order", () => {

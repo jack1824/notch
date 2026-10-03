@@ -125,7 +125,8 @@ describe("publishing", () => {
 
     const page = projectPageView(t, "aditirao", "kalamkari-study");
     expect(page?.project.title).toBe("Kalamkari study");
-    expect(page?.project.hero.src).toBe(`/api/files/${aditi.id}/look.jpg`);
+    // A published page loads its pictures from the portfolio copies, never the Studio's own files.
+    expect(page?.project.hero.src).toBe(`/api/portfolio/${aditi.id}/${project.id}/look.jpg`);
     expect(page?.chapters.map((chapter) => chapter.stage)).toEqual(["brief", "final"]);
     expect(portfolioView(t, "aditirao")?.projects.map((card) => card.title)).toContain("Kalamkari study");
 

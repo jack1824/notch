@@ -11,7 +11,7 @@ import type { Garment } from "@/components/ui/GarmentPlaceholder";
 import { Logo } from "@/components/ui/Logo";
 import { cx } from "@/lib/cx";
 import { getShowcase } from "@/lib/data/public";
-import { COLORS } from "@/lib/mock";
+import { COLORS, ID, PLACEHOLDER_GARMENT, SHOWCASE_ID } from "@/lib/mock";
 import type { Hex, UUID } from "@/lib/types";
 
 // The motion ad preview on its own: the dialog behind "Turn in 3D" on the homepage, the
@@ -36,6 +36,14 @@ interface Sample {
   subtitle: string;
 }
 
+/** The homepage's graduate show (Main.dc.html:119-156): the seed's four projects, in its order. Prototype data, on a development page. */
+const SHOWCASE: UUID[] = [
+  ID.project.monsoon,
+  SHOWCASE_ID.project.kabirIndigo,
+  SHOWCASE_ID.project.meeraKolam,
+  SHOWCASE_ID.project.rheaMoss,
+];
+
 /** Color names by hex, so a garment is labelled by its color's name. */
 const COLOR_NAMES = new Map<string, string>(
   Object.values(COLORS).map(({ hex, name }) => [hex.toLowerCase(), name]),
@@ -47,8 +55,9 @@ const COLOR_NAMES = new Map<string, string>(
  * the student's name and discipline.
  */
 async function showcaseSamples(): Promise<Sample[]> {
-  return (await getShowcase()).flatMap(({ card }) => {
-    const { garment, color } = card.hero;
+  return (await getShowcase(SHOWCASE)).flatMap(({ card }) => {
+    const garment = PLACEHOLDER_GARMENT[card.id] ?? null;
+    const { color } = card.hero;
     if (!garment) return [];
     const discipline = card.owner.discipline.toLowerCase();
     const colorName = COLOR_NAMES.get(color.toLowerCase());

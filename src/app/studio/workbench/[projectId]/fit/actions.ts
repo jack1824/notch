@@ -2,11 +2,13 @@
 
 import * as z from "zod";
 import type { ActionResult } from "@/app/studio/actions";
-import { MAX_FIT_PHOTOS, MAX_FIT_TEXT } from "@/lib/fit/log";
-import { createFitting, deleteFitting, updateFitting } from "@/lib/store/edits-toolkit";
+import { MAX_FIT_CM, MAX_FIT_CODE, MAX_FIT_PHOTOS, MAX_FIT_POINTS, MAX_FIT_TEXT } from "@/lib/fit/log";
+import type { FitMeasured } from "@/lib/fit/types";
+import { createFitting, deleteFitting, setFitMeasured, updateFitting } from "@/lib/store/edits-toolkit";
 import { editAsStudent } from "@/lib/store/student";
 
-// The Fit Log's edits (docs/SCREENS.md §25): log a fitting of a look, change one, delete one.
+// The Fit Log's edits (docs/SCREENS.md §25): log a fitting of a look, change one, save what
+// was measured at it, delete one.
 // The engine's checks (validateFitting, run by the edits in src/lib/store/edits-toolkit.ts)
 // give the sentences; the input is checked here first, since every export of a "use server"
 // file is a public endpoint. Each answers with an ActionResult, never a throw.
@@ -19,7 +21,8 @@ const Notes = z.string().max(MAX_FIT_TEXT + 1000);
 
 const FittingFields = z.object({
   fitted_on: z.string().max(10),
-  photo_item_ids: z.array(Id).max(MAX_FIT_PHOTOS + 3),
+  // Front, side, back by place: a slot without a photo is null, so the later views keep theirs.
+  photo_item_ids: z.array(Id.nullable()).max(MAX_FIT_PHOTOS + 3),
   issues: Notes,
   changes: Notes,
   next_steps: Notes,
@@ -49,6 +52,23 @@ export async function updateFittingAction(fittingId: string, input: FittingFormI
   if (!parsed.success) return INVALID;
   return editAsStudent((t, owner, ctx) => {
     updateFitting(t, owner, parsed.data.fittingId, parsed.data.input, ctx);
+    return null;
+  });
+}
+
+const Measured = z
+  .record(z.string().max(MAX_FIT_CODE), z.number().finite().min(0).max(MAX_FIT_CM))
+  .refine((measured) => Object.keys(measured).length <= MAX_FIT_POINTS);
+
+/**
+ * What was measured on the toile at a fitting, point code to cm: every point the Fit Log holds
+ * for it, replacing what was saved (the table autosaves as the student types).
+ */
+export async function saveFitMeasuredAction(fittingId: string, measured: FitMeasured): Promise<ActionResult> {
+  const parsed = z.object({ fittingId: Id, measured: Measured }).safeParse({ fittingId, measured });
+  if (!parsed.success) return INVALID;
+  return editAsStudent((t, owner, ctx) => {
+    setFitMeasured(t, owner, parsed.data.fittingId, parsed.data.measured, ctx);
     return null;
   });
 }

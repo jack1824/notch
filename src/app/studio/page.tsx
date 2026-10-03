@@ -52,12 +52,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/studio">) 
             >
               <TodayProjects projects={today.projects} />
             </Panel>
-            <FrontRowCard
-              insight={today.insight}
-              thisWeek={today.thisWeek}
-              portfolioHref={today.user.portfolioHref}
-              className="lg:flex-1"
-            />
+            <FrontRowCard frontRow={today.frontRow} className="lg:flex-1" />
           </div>
 
           <div className="flex flex-col gap-5.5 lg:flex-1 lg:flex-row">
@@ -112,8 +107,9 @@ function MiniList({ title, lines, empty }: { title: string; lines: string[]; emp
       <h3 className="text-16 leading-[1.3] font-semibold">{title}</h3>
       {lines.length > 0 ? (
         <ul className="flex flex-col gap-1.5">
-          {lines.map((line) => (
-            <li key={line} className="text-14 text-ink-2">
+          {lines.map((line, index) => (
+            // Two saves can share a label ("Picture, Oct 3"): the place keeps keys unique.
+            <li key={`${index}-${line}`} className="text-14 text-ink-2">
               {line}
             </li>
           ))}

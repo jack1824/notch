@@ -63,5 +63,10 @@ export interface CraftDoc {
   motifs: CraftMotif[];
   /** The student's proposed design interventions. */
   interventions: string;
+  /**
+   * The student chose to show it as a chapter of the project's public page (step 5). It shows
+   * only while it also passes the publish checks (canPublish), and only consenting artisans.
+   */
+  added_to_portfolio: boolean;
   created_at: Timestamp;
 }

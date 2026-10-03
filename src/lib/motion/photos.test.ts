@@ -19,6 +19,7 @@ function photo(id: string, owner: Profile, storagePath: string | null, title: st
     alt_text: null,
     note: null,
     storage_path: storagePath,
+    cutout_path: null,
     url: null,
     credit: null,
     licence: null,

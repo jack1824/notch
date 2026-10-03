@@ -1,4 +1,5 @@
 import { studioMock, items, profiles, projectItems, projects, projectStages, techPacks } from "../mock";
+import { sampleEvents } from "../mock/events";
 import { seedCraftSources, seedResearchPlaces } from "../mock/research";
 import * as toolkit from "../mock/toolkit";
 import type { Tables } from "./tables";
@@ -12,11 +13,19 @@ import type { Tables } from "./tables";
 // 2 (M5): items.alt_text.
 // 3 (N2–N6): the toolkit, Print Studio, AI log and research tables; items.credit, licence
 //   and source_ref.
+// 4 (round 3): fittings.measured.
+// 5 (round 3): events.stage_ms, items.cutout_path, ai_actions.tokens_in_raw,
+//   print_exports.source_kind, craft_docs.added_to_portfolio, colorways.name, samples.title,
+//   project_stages.assistant_notes; the demo assets 701 and 702 gone; sample visits.
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 5;
 
-export function buildSeed(): Tables {
-  return structuredClone({
+/**
+ * The store's first contents. The prototype students' sample visits (src/lib/mock/events.ts)
+ * are dated in the 26 weeks before `now`.
+ */
+export function buildSeed(now: Date = new Date()): Tables {
+  const tables: Tables = structuredClone({
     profiles,
     projects,
     project_stages: projectStages,
@@ -41,4 +50,6 @@ export function buildSeed(): Tables {
     research_places: seedResearchPlaces(),
     research_runs: [],
   });
+  tables.events = sampleEvents(tables, now);
+  return tables;
 }

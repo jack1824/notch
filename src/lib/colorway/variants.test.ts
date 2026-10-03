@@ -297,7 +297,7 @@ describe("colorwayRecord and variantFromRecord", () => {
   it("saves a card as a colorways row and opens it again over the same print", () => {
     const card = generateColorways({ sources: flower, palettes: PALETTES })[2];
     const record = colorwayRecord(card, ids);
-    expect(record).toEqual({ ...ids, repeat_id: null, output_item_id: null, palette: card.targets });
+    expect(record).toEqual({ ...ids, repeat_id: null, output_item_id: null, name: null, palette: card.targets });
     expect(record.palette).not.toBe(card.targets);
     const back = variantFromRecord(record, flower);
     expect(back?.targets).toEqual(card.targets);

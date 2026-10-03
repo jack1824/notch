@@ -1,6 +1,6 @@
 import "server-only";
 
-import { copyFile, mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { withFileLock } from "./lock";
 import { upgradeTables } from "./migrations";
@@ -30,6 +30,8 @@ const ROOT = process.env.NOTCH_DATA_DIR
 const FILE = path.join(ROOT, "notch.json");
 const LOCK = `${FILE}.lock`;
 const UPLOADS = path.join(ROOT, "uploads");
+/** Published pictures' copies, {owner_id}/{project_id}/{file} (the `portfolio` bucket from M4). */
+const PORTFOLIO = path.join(ROOT, "portfolio");
 
 interface StoreFile {
   /** The seed version the file was built from. */
@@ -160,12 +162,13 @@ export function writeTables<T>(change: (tables: Tables) => T | Promise<T>): Prom
   return run;
 }
 
-/** Throws away every change and starts again from the seed (the /dev reset). */
+/** Throws away every change and starts again from the seed (the /dev reset). The portfolio copies go too. */
 export async function resetStore(): Promise<void> {
   const run = queue.then(() => withFileLock(LOCK, () => writeFileAtomic(seed())));
   // A failed reset must not fail the writes queued after it.
   queue = run.catch(() => undefined);
   await run;
+  await rm(PORTFOLIO, { recursive: true, force: true }).catch(() => undefined);
 }
 
 /** Where an item's file lives: storage_path is "{owner_id}/{item_id}.{ext}". */
@@ -187,4 +190,48 @@ export async function saveUpload(ownerId: string, itemId: string, extension: str
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, bytes);
   return storagePath;
+}
+
+// ---------------------------------------------------------------------------------------
+// The local portfolio bucket (round 3, M6): a published project's pictures are copied to
+// .data/portfolio/{owner_id}/{project_id}/{file} and public pages load them from there
+// (/api/portfolio), never from the Studio's own files. src/lib/store/portfolio-files.ts keeps
+// the copies in step with the published pages.
+// ---------------------------------------------------------------------------------------
+
+const SEGMENT = /^[A-Za-z0-9._-]{1,200}$/;
+
+/** A path inside the portfolio folder; anything else (.., another folder) is refused. */
+export function portfolioFilePath(ownerId: string, projectId: string, file?: string): string {
+  const parts = file === undefined ? [ownerId, projectId] : [ownerId, projectId, file];
+  if (!parts.every((part) => SEGMENT.test(part) && part !== "." && part !== "..")) throw new Error("Invalid portfolio path");
+  const resolved = path.resolve(PORTFOLIO, ...parts);
+  if (!resolved.startsWith(`${PORTFOLIO}${path.sep}`)) throw new Error("Invalid portfolio path");
+  return resolved;
+}
+
+/** Copies an uploaded file into a project's portfolio folder, under its own file name. */
+export async function copyToPortfolio(storagePath: string, ownerId: string, projectId: string): Promise<void> {
+  const target = portfolioFilePath(ownerId, projectId, path.basename(storagePath));
+  await mkdir(path.dirname(target), { recursive: true });
+  await copyFile(uploadPath(storagePath), target);
+}
+
+/** The file names in a project's portfolio folder; [] when it has none. */
+export async function listPortfolioFiles(ownerId: string, projectId: string): Promise<string[]> {
+  try {
+    return await readdir(portfolioFilePath(ownerId, projectId));
+  } catch {
+    return [];
+  }
+}
+
+/** Removes one copy from a project's portfolio folder (nothing when it is not there). */
+export async function removePortfolioFile(ownerId: string, projectId: string, file: string): Promise<void> {
+  await rm(portfolioFilePath(ownerId, projectId, file), { force: true });
+}
+
+/** Removes a project's whole portfolio folder (unpublished or deleted). */
+export async function removePortfolioFolder(ownerId: string, projectId: string): Promise<void> {
+  await rm(portfolioFilePath(ownerId, projectId), { recursive: true, force: true });
 }

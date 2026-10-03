@@ -33,8 +33,10 @@ file on the student's own machine, so every feature is built for real first:
   is kept beside it as `notch.v0.{time}.json` (logged as a warning). Content-only changes to
   the mock data reach a store through the `/dev` reset, not a version bump. Still **write the
   step before raising `SEED_VERSION`**, so the app keeps working between the two edits.
-  Versions so far: 1 (L0), 2 (M5: `items.alt_text`), 3 (below). The migration tests upgrade a
-  copy of the store on this machine and of any `notch.v{n}.*.json` copy beside it, read only.
+  Versions so far: 1 (L0), 2 (M5: `items.alt_text`), 3, 4 and 5 (below). The migration tests
+  upgrade a copy of the store on this machine and of every `notch.*.json` copy beside it
+  (backups such as `notch.pre-step5.json` included), read only, before the running servers
+  ever read the store at the new version (`migrations.round3.test.ts`, `db.step5.test.ts`).
 - **Step 3 (N2–N6, SEED_VERSION 3):** adds `repeats`, `colorways`, `weave_drafts`, `samples`,
   `craft_docs`, `range_plans`, `materials`, `fittings`, `print_partners`, `print_exports`,
   `ai_actions`, `craft_sources`, `research_places` and `research_runs`, and gives every item
@@ -47,6 +49,24 @@ file on the student's own machine, so every feature is built for real first:
   the seed already has, references to missing rows are dropped, and nothing is added to the
   student's own tables. A store without the personas gets no demo rows. Never a student's own
   row is replaced.
+- **Step 4 (round 3, SEED_VERSION 4):** gives every fitting `measured` (`{}`), what was measured
+  on the toile at it (the Fit Log saves it as the student types).
+- **Step 5 (round 3, SEED_VERSION 5; `upgradeToFive`):** the columns round 3 needs, each with
+  its empty default on every row there is: `events.stage_ms` (null), `items.cutout_path`
+  (null), `ai_actions.tokens_in_raw` (null), `print_exports.source_kind` (`item`),
+  `craft_docs.added_to_portfolio` (false), `colorways.name` (null), `samples.title` (null),
+  `project_stages.assistant_notes` (`[]`); fittings' photo slots may be null. The seed's two
+  demo generated assets that could never finish (`…0701` "Ready" with no file, `…0702`
+  "Rendering" for good) leave, only while they still have no file. The curated sources
+  `karuppur-ijtk`, `kovai-ijtk` and `ajrakh-tsa-dua` become kind `paper`. The prototype
+  students (the seed's profiles, by id) who have a published project and no events yet get
+  sample portfolio visits (`src/lib/mock/events.ts`: views and visits over the 26 weeks
+  before the upgrade, landing from Instagram, QR cards, LinkedIn, other sites or directly,
+  later views of a visit with no source, a few Download PDF and Get in touch clicks, chapter
+  times on project pages), so Front Row shows analytics for both branches from the start.
+  Seed data only: product code reads events generically, and a student made in the Studio or
+  on /dev never gets any. Idempotent: a second run changes nothing. A fresh seed
+  (`buildSeed(now)`) has the same shape.
 - Toolkit edits are in `src/lib/store/edits-toolkit.ts`, the AI log's in `edits-ai.ts` and
   the research store's in `edits-research.ts`, beside the core `edits.ts`; the server-only
   saves that fetch or store files (`storeResearchItem`, `storePrintExport`,
@@ -67,8 +87,33 @@ file on the student's own machine, so every feature is built for real first:
   unique per owner, publishing needs a brief and a final look). The server actions in
   `src/app/studio/actions.ts` validate their input, run one edit through `writeTables()`
   (queued, written atomically) and revalidate the pages.
-- The signed-in student is a development persona (the `notch-persona` cookie, switched on
-  `/dev`). `/dev` also resets the store to the seed.
+- The signed-in student is any student in the store (the persona cookie,
+  `notch-persona-{NOTCH_INSTANCE}` per dev server, holds a username; `studentOf` in
+  `src/lib/data/session.ts` reads it against `profiles`, else the server's
+  `NOTCH_DEFAULT_PERSONA`, else the store's first student). `/dev` lists every student, switches
+  to any of them (`/dev/persona?as=<username>`), creates an empty test student
+  (`createStudent`: a free username from the name, the branch chosen, no rows), clears the
+  recorded visits, and resets the store to the seed. M4 replaces the cookie with sign-in.
+- **The local portfolio bucket (round 3):** a published project's pictures (every chapter's
+  and the cover; `portfolioPictureItems`) are copied to
+  `.data/portfolio/{owner_id}/{project_id}/{file}` and public pages load them from
+  `/api/portfolio/{owner_id}/{project_id}/{file}`, never from `/api/files`. Publish and "Update
+  portfolio page" copy what is missing and remove copies no longer on the page; unpublishing or
+  deleting the project removes the folder; deleting an item removes its copies
+  (`src/lib/store/portfolio-files.ts`; failures are logged, never fail the save). The route
+  serves a file only while the project is published and the picture is on its page, checked
+  against the tables on every request, and copies a missing one on first request, so a picture
+  added to a published page shows without a re-publish and a removed one is a 404 at once.
+  The owner's preview (`/[username]/[project]/preview`) and the PDFs read `/api/files`. M4:
+  the `portfolio` bucket, the same call sites.
+- **Files from round 3:** a picture's background-removed copy is
+  `{owner_id}/{item_id}-cutout-{attempt}.{ext}` (PNG or WebP; `items.cutout_path`); a picture
+  whose file was replaced (`replaceItemImage`, a colorway saved again) is
+  `{owner_id}/{item_id}-{attempt}.{ext}`, the old file removed after the write. A tool's output
+  saved as a picture (a repeat tile at print size) may be up to 50 MB (`MAX_TOOL_OUTPUT_BYTES`),
+  posted to `POST /api/items/tool-output` when it is over the 16 MB a server action takes; an
+  upload keeps its original file name as its label (`source_label`) when the name says
+  something ("khadi swatch 02", not "IMG_2041").
 
 M4 moves these tables to Supabase migrations with the same columns, swaps `readTables()` and
 the edits for queries, and moves the files to the storage buckets below.
@@ -107,9 +152,9 @@ the edits for queries, and moves the files to the storage buckets below.
 | `status` | text | `active`, `archived` |
 | `published_at` | timestamptz null | null = not published |
 | `verified_at` | timestamptz null | faculty verification, later |
-| `hero_item_id` | uuid null FK items | |
+| `hero_item_id` | uuid null FK items | the cover: always the first picture of the `final` stage by position, kept in sync by every edit of that stage and by publishing (`syncHero`); null without one |
 | `discipline` | text | the owner's discipline when the project was made; picks its stage template and tools (B0) |
-| `show_ai_log` | boolean default true | show "How AI was used" on the public project page (BRANCH_AI_PLAN.md §7.3) |
+| `show_ai_log` | boolean default true | show "How AI was used" on the public project page (BRANCH_AI_PLAN.md §7.3); new projects start true (round 3) |
 | `created_at`, `updated_at` | timestamptz | |
 
 ### `project_stages`
@@ -129,9 +174,20 @@ reorder or add stages per project.
 | `skipped_at` | timestamptz null | skipped stages are left out of progress and hidden on the portfolio |
 | `position` | int | 1 to N, the order |
 | `title` | text null | custom chapter title, e.g. "Wet earth, rust and the first grey sky" |
-| `body` | text null | rich text as markdown |
+| `body` | text null | the stage's text and notes, markdown, up to 20,000 characters: the Brief's text, every other stage's notes (the chapter text) |
 | `completed_at` | timestamptz null | drives the Tape |
-| `checklist` | jsonb | `[{ "label": "Bill of materials", "done": false }]` |
+| `checklist` | jsonb | `[{ "label": "Bill of materials", "done": false }]`; at most 30 items of 120 characters. While empty (and not done) the Workbench shows the template's starting list, saved with the first change; a custom stage has none |
+| `assistant_notes` | jsonb | step 5: the blocks of `body` the Assistant wrote ("Add to stage notes": a research answer, a Range Critic note), word for word: `[{ text, capability, ai_action_id, added_at }]`, `[]` by default. A block the student edits no longer matches and counts as hers; the Assistant leaves these out of "her own notes". Never public |
+
+Stage rules (round 3, `src/lib/store/edits-stages.ts`): `brief` and `final` are always on:
+renamable, never skipped or removed, the brief first and the final stage last. Other stages
+move between them; template stages can be skipped; only custom stages (`is_custom`) can be
+removed, and their pictures move to the end of the references (each once) while samples and
+research runs in them keep their rows with `stage` null (the AI log keeps its key). At most 16
+stages, names 1 to 60 characters and unique per project (case aside). A key is made once from
+the first name (`stageKeyFor`: `[a-z0-9_]`, at most 40) and never changes on rename, and a key
+the project has used (stages, links, samples, research runs, the AI log) is never given to a
+new stage.
 
 ### `items`
 | Column | Type | Notes |
@@ -143,6 +199,7 @@ reorder or add stages per project.
 | `note` | text null | up to 2000 characters, line breaks kept |
 | `alt_text` | text null | what the picture shows, in the student's words, up to 300 characters; images only. Written where the title is edited ("Edit details"). Public pages read a picture out by its `alt_text`, then its `title`; with neither it stays decorative. Never filled in from a page's tags (og:image:alt, a pin's title) |
 | `storage_path` | text null | for images |
+| `cutout_path` | text null | step 5: the background-removed copy (a transparent PNG or WebP made in the portfolio generator); the portfolio's surfaces (generator preview, project PDF, public pages) show it in place of the photo, the Swatchbook and the Workbench keep the original. null = none |
 | `url` | text null | for links, and the page a saved picture came from (a pin `/pin/{id}/`, a post `/p/{code}/`, a site's canonical page), tracking parameters removed |
 | `source` | text | `upload`, `camera`, `share_sheet`, `instagram`, `pinterest`, `web`, `research`. A saved link names the platform it resolves to (`pinterest`, `instagram`, `web`), pasted or shared; `share_sheet` is for pictures shared from the gallery; `research` for a resource saved from the Assistant's research (step 3) |
 | `source_label` | text null | e.g. "Fort Kochi", "Ajrakh board"; for a saved link, the credit: the pinner, "@handle" or the site's name; for a research save, the publisher or institution |
@@ -199,18 +256,46 @@ is renamed (only `label` does).
 | `id` | bigint identity PK | |
 | `owner_id` | uuid | whose portfolio |
 | `project_id` | uuid null | |
-| `type` | text | `view`, `pdf_download`, `contact_click`, `asset_save` |
-| `source` | text | `instagram`, `qr`, `linkedin`, `search`, `direct` (from `?ref=` or referrer) |
+| `type` | text | `view`, `pdf_download`, `contact_click`, `asset_save` (reserved until reels and ads appear on the portfolio: nothing records it) |
+| `source` | text null | `instagram`, `qr`, `linkedin`, `search`, `other`, `direct`, from `?ref=` or the referrer, on the landing view of a visit only; later views of the same visit carry null. `other` is any other site (Google included); `search` is reserved for Notch search (accepted as `?ref=search`, never generated) |
 | `viewer_kind` | text | `anonymous`, `student`, `brand` |
 | `viewer_meta` | jsonb null | for brand viewers later: role, org type, city |
-| `duration_ms` | int null | time on page |
+| `duration_ms` | int null | visible time on the page |
+| `stage_ms` | jsonb null | step 5: time per chapter on a project page view, `{ "application": 5200 }`; null otherwise |
 | `created_at` | timestamptz | |
 
-Insert views from a server route (not the client) with basic rate limiting by IP hash, and
-never store raw IP addresses.
+**How events are recorded (round 3, M8; `src/app/api/events/route.ts`).** A client tracker on
+the public pages posts JSON (in a `text/plain` body, at most 2 KB, `src/lib/analytics/payload.ts`)
+to `POST /api/events`; nothing is recorded while a page renders. The route:
+
+- refuses a post from another site (403: `Sec-Fetch-Site` must be `same-origin`, or the
+  `Origin` this host; neither header is refused), an oversized body (413) or a malformed one
+  (400);
+- records nothing (204) for bots, scripts and automated browsers (`isBot`,
+  `src/lib/analytics/bots.ts`, HeadlessChrome and Lighthouse included; real in-app browsers
+  are people), for `DNT: 1` or `Sec-GPC: 1`, past 60 requests a minute per visitor, for an
+  unknown student or a page that is not published, and for the owner's own views (their
+  persona cookie; the tracker also skips when the Studio marked the browser as the owner's).
+  Another student's view is `student`; anyone else `anonymous`; the client can never claim
+  `brand`;
+- keeps no visitor cookie and no address: a visitor is `sha256(salt | ip | user agent)` in
+  memory only (`EventGuard`, `src/lib/analytics/guard.ts`), the salt random per process and
+  replaced every 24 hours, used for the rate limit and to count one view per visitor, page
+  and 30 minutes (a click once per page view in 10 seconds);
+- inserts with the next id, `created_at` now, and remembers which event a page view's key
+  wrote for 2 hours, so its "leave" posts add `duration_ms` and `stage_ms` (running totals:
+  the larger value wins; at most 2 hours a page, 30 minutes a chapter, 20 chapters);
+- drops events older than 400 days on every write, and answers 204 with `no-store` and no
+  cookie. Front Row and Today read the store on each request.
+
+M4: insert with the service role; the owner and brand viewers come from the Supabase session.
 
 ### `calendar_entries` (small, for "Coming up")
-`id`, `owner_id`, `date`, `title`, `kind` (`personal`, `industry`).
+`id`, `owner_id`, `date`, `title`, `kind` (`personal`, `industry`). A personal date needs a day;
+an industry date may wait for one (null, shown as "[date]"). Titles 1 to 120 characters. Added,
+edited and removed from Today (`src/lib/store/edits-calendar.ts`); Coming up shows entries
+from today on (Asia/Kolkata) and active projects' due dates, past rows kept but hidden
+(`src/lib/data/coming-up.ts`).
 
 ### Branch toolkits, AI assistant and Print Studio (N1–N6)
 
@@ -243,6 +328,7 @@ applied migration. `owner_id` is always `profiles.id`. Screens are in docs/SCREE
 | `repeat_id` | uuid null FK repeats | when made from a repeat |
 | `palette` | jsonb | `[{ "name", "hex" }]`, the target colors |
 | `output_item_id` | uuid null FK items | |
+| `name` | text null | step 5: the student's name for it ("Laterite"), up to 80 characters |
 | `created_at` | timestamptz | |
 
 #### `weave_drafts` (Weave Draft Studio, N5)
@@ -266,6 +352,7 @@ applied migration. `owner_id` is always `profiles.id`. Screens are in docs/SCREE
 | `owner_id` | uuid FK | |
 | `project_id` | uuid null FK | |
 | `stage` | text null | the stage key it belongs to |
+| `title` | text null | step 5: the student's title, up to 120 characters; null shows the technique and fibre |
 | `photo_item_ids` | uuid[] | |
 | `technique` | text | `woven`, `block_print`, `screen_print`, `digital_print`, `dyed`, `embroidered`, `other` |
 | `fibre`, `yarn_count`, `dye`, `mordant`, `wash_test` | text null | |
@@ -288,6 +375,7 @@ applied migration. `owner_id` is always `profiles.id`. Screens are in docs/SCREE
 | `steps` | jsonb | ordered process steps, each with photo item ids and notes |
 | `motifs` | jsonb | `[{ item_id, name, meaning_as_told }]` |
 | `interventions` | text | proposed design interventions |
+| `added_to_portfolio` | boolean default false | step 5: the student chose to show it as a chapter of the project's public page; it shows only while it also passes the publish checks (no placeholders, credits written), with consenting artisans only |
 | `created_at` | timestamptz | |
 
 Open question: row level security cannot hide one artisan inside a jsonb array, so either
@@ -327,18 +415,16 @@ Feeds the tech pack's bill of materials.
 | `project_id` | uuid FK | |
 | `look_no`, `fit_no` | int | fit 1, 2, 3 of each look |
 | `fitted_on` | date | |
-| `photo_item_ids` | uuid[] | front, side, back |
+| `photo_item_ids` | (uuid null)[] | front, side, back, by position; a slot without a photo, or whose photo was deleted, is null (step 5), so the later views never shift |
 | `issues`, `changes`, `next_steps` | text | |
+| `measured` | jsonb | point of measure code → cm measured on the toile, `{"A": 93.5}`; `{}` until measured (step 4). Checked against the look's tech pack at its sample size |
 
 `range_plans` and `fittings` carry `owner_id` like every other table (decided at step 3:
 simpler and faster owner checks and policies; it always equals the project's owner). Looks
 are numbered by position, so fittings and materials' `qty_per_look` follow the plan's
 renumbering when looks move or go (`saveRangePlan`); a plan saved with fewer looks than it had
 loses its last looks, and a removed look's fittings are deleted only when the student says so. Still
-open: a `measured jsonb` column for the measurements taken at a fitting (the comparison takes
-them as input until then, src/lib/fit/types.ts), a `title` on `samples` (the Sample Log writes
-one from the first photo or the technique and fibre), and storing each colorway target's
-source hex (src/lib/colorway/types.ts).
+open: storing each colorway target's source hex (src/lib/colorway/types.ts).
 
 #### `ai_actions` (AI transparency log, N3)
 | Column | Type | Notes |
@@ -352,6 +438,7 @@ source hex (src/lib/colorway/types.ts).
 | `input_hash` | text | sha256 of capability, prompt version, model, owner and input (src/lib/ai/run.ts); the cache key for `AI_CACHE_DAYS` |
 | `output` | jsonb null | the structured result; null for a failed action |
 | `tokens_in`, `tokens_out`, `tokens_reasoning` | int | cost tracking (reasoning tokens bill as output) |
+| `tokens_in_raw` | int null | step 5: Gemini's `raw_prompt_token` summed over the action's calls, the prompt the model actually read; null for providers that do not report it |
 | `provider` | text null | `groq`, `gemini` (`nvidia` in development evals only) |
 | `model` | text null | the model id that answered |
 | `status` | text | `ok` or `failed` (failures after a provider call are logged) |
@@ -387,7 +474,8 @@ businesses; a send to a placeholder records no `partner_id`.
 | `owner_id` | uuid FK | |
 | `project_id` | uuid null FK | |
 | `preset` | text | `fabric_sample`, `a3_jury_board`, `a2_display_board`, `a4_portfolio`, `tech_pack`, `spec_sheet`, `colorway_sheet` |
-| `source_item_id` | uuid FK items | |
+| `source_kind` | text | step 5: what it was made from: `item` (a picture), `project_pdf` or `tech_pack_pdf` (a project's own PDFs, made in Print Studio) |
+| `source_item_id` | uuid null FK items, on delete set null | the picture, for `item`; null for a project's PDFs and after the picture is deleted (the export keeps its own file) |
 | `preflight` | jsonb | the results when it was exported |
 | `storage_path` | text | |
 | `partner_id` | uuid null FK print_partners | |
@@ -473,6 +561,35 @@ done (`saveResearchRun`).
 Saving a resource re-reads it from the student's own unexpired run, never from what the
 browser sends (`ownResearchRun`, then `storeResearchItem`).
 
+## Deleting (round 3, M6; `src/lib/store/edits-delete.ts`)
+
+The student confirms after reading what goes (`projectFootprint`, `itemUsage`).
+
+**A project** (`deleteProject`):
+
+| Rows | Effect (M4: foreign key) |
+|---|---|
+| `projects`, `project_stages`, `project_items`, `tech_packs`, `generated_assets` (their files removed), `repeats`, `colorways`, `weave_drafts`, `craft_docs`, `range_plans`, `materials`, `fittings` of the project | deleted (`on delete cascade`) |
+| `samples` (`project_id`, `stage`), `print_exports`, `ai_actions`, `research_runs` (`project_id`, `stage`), `events` | `project_id` set to null: the rows stay (a library, history, the AI allowance count, visits) (`on delete set null`) |
+| `items` | never touched |
+
+Its portfolio folder is removed; its page goes offline.
+
+**An item** (`deleteItem`):
+
+| Pointer | Effect |
+|---|---|
+| `project_items` links | deleted; each project's cover moves to its next final look (`syncHero`) |
+| `tech_packs.flats.front`, `.back` | null (the builder draws the outline) |
+| `repeats` with it as the motif | deleted, their colorways' `repeat_id` null |
+| `colorways` with it as the source, or made from a repeat deleted with it | deleted |
+| `repeats.output_item_id`, `colorways.output_item_id` | null |
+| `samples.photo_item_ids`, `craft_docs.steps[].photo_item_ids` | the id removed |
+| `fittings.photo_item_ids` | its slot set to null (positions are views) |
+| `craft_docs.motifs[].item_id`, `range_plans` cells' `sketch_item_id`, `materials.swatch_item_id` | null |
+| `print_exports.source_item_id` | null (the export keeps its file) |
+| the item | deleted, its file and cut-out removed, its portfolio copies removed |
+
 ## Storage buckets
 
 | Bucket | Access | Holds |
@@ -483,7 +600,8 @@ browser sends (`ownResearchRun`, then `storeResearchItem`).
 
 When a project is published, images used in its stages are made available under
 `portfolio/{owner_id}/{project_id}/`. Unpublishing removes them. Swatchbook originals stay
-private.
+private. On the local store this is `.data/portfolio/` served by `/api/portfolio` (see "The
+local store").
 
 ## Row level security
 
@@ -548,18 +666,29 @@ Enable RLS on every table.
    (each dot drawn in its name's reference hex) and groups them by CIE76 distance; "Looks
    similar" ranks pictures by shared names (`src/lib/swatchbook.ts`).
 
-## Insight rules for Front Row (v1, rule based)
+## Insight rules for Front Row (v1, rule based; `src/lib/analytics/insights.ts`)
 
-Show at most 3, in this priority:
+Over the student's events in the period (Front Row: 7 days, 30 days or the season, the last 26
+weeks as weekly buckets from Monday; Today: the last 30 days), days in Asia/Kolkata. Show at
+most 3, in this priority. `short` is a title up to its first comma.
 
-1. **Lead project:** if one project has at least 2x the views of the next and is not
-   first in `sort_order`: "{project} gets {n} times more attention than your other work.
-   Put it first." Action: move it to the top.
-2. **Tech pack attention:** if tech pack chapters have the longest average `duration_ms`
-   and some published projects have no tech pack: "Recruiters spend the longest on your
-   tech pack pages." Action: open a project missing one.
-3. **Best source:** the source with the most views this period: "Your {source} brought
-   {n} visits." Action: copy the link with that `ref`.
-4. **Nothing yet:** "Share your portfolio link to start seeing who looks."
+1. **Lead project:** with at least 2 published projects, when the most viewed has at least 5
+   views and at least 2x the next, and is not first in `sort_order`: "{short} gets {n} times
+   more attention than your other work. Put it first." (n in words from two to nine, numerals
+   from 10); with no other views: "{short} gets all the attention so far. Put it first."
+   Action: move it to the top ("Reorder portfolio" on Front Row, "Move it to the top" on Today).
+2. **Tech pack attention:** when chapters whose stage offers the tech pack builder have at
+   least 5 samples (a view that spent a second or more there, from `stage_ms`) and the longest
+   average of every chapter with 5 samples, and a published project has no tech pack:
+   "Visitors spend the longest on your tech pack pages." ("Visitors", not "Recruiters", until
+   brand accounts exist.) Action: "Add a tech pack to {short}", the first missing by order.
+3. **Best source:** the shared source (Instagram, QR cards, LinkedIn, other sites; never
+   direct or search) with the most visits, at least 3: "Your Instagram link brought {n}
+   visits.", "Your QR cards brought…", "LinkedIn brought…", "Other sites brought…". Action:
+   copy the link with that `ref` (the plain link for other sites).
+4. **Nothing yet**, only when none of 1–3 fires: "Share your portfolio link to start seeing
+   who looks." Action: copy the portfolio link.
 
-Only show numbers that come from real data.
+"This week" on Today (the last 7 days), the first two that apply: "Get in touch was clicked
+{n} times", "Download PDF was used {n} times", "{n} visits to your portfolio", "{short} was
+viewed {n} times" (with their singulars). Only numbers that come from real data.

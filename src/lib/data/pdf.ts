@@ -1,12 +1,11 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
 import { disciplineLabel } from "../disciplines";
-import { PLACEHOLDER_GARMENT } from "../mock";
-import { readTables } from "../store/db";
+import { garmentFor } from "../garment";
 import type { Tables } from "../store/tables";
 import type { Hex, PaletteColor, Profile, Project, TechPack, TemplateId, UUID } from "../types";
-import { currentStudentUsername } from "./persona";
 import { chaptersOf, type ChapterView, type PictureView } from "./public";
-import { generatorView, studentOf, type StudioPictureView } from "./studio";
+import { studioSession } from "./session";
+import { generatorView, type StudioPictureView } from "./studio";
 
 // What the PDF exports read (docs/BUILD_PLAN.md M7): the signed-in student's own project, as
 // its chapters stand (published or not), and a project's tech pack. Owner-checked: another
@@ -66,7 +65,7 @@ export interface CoverView {
   kicker: string;
   /** The paragraph: the mood board's text, else the description. */
   body: string;
-  /** The picture half: the first final look, else the project's color; a color carries the project's garment flat. */
+  /** The picture half: the first final look (its cut-out when it has one), else a tile in the project's color. */
   hero: PictureView;
   /** The two pictures under the text: the mood board's, then the project's palette colors. */
   supporting: PictureView[];
@@ -75,7 +74,8 @@ export interface CoverView {
 function fromStudio(picture: StudioPictureView): PictureView {
   return {
     id: picture.id,
-    src: picture.src,
+    src: picture.cutoutSrc ?? picture.src,
+    cutout: picture.cutoutSrc !== null,
     color: picture.color,
     garment: picture.garment,
     alt: picture.alt,
@@ -115,12 +115,9 @@ export function coverSupporting(mood: readonly PictureView[], palette: readonly 
  * any other project of the student's the same rules run on its chapters.
  */
 function coverOf(t: Tables, owner: Profile, project: Project, chapters: ChapterView[]): CoverView {
-  const garment = PLACEHOLDER_GARMENT[project.id] ?? "dress";
   const preview = generatorView(t, owner, project.id);
   if (preview && preview.project.id === project.id) {
-    const hero = preview.hero
-      ? { ...fromStudio(preview.hero), garment: preview.hero.src ? null : garment }
-      : colorTile(project.id, project.color, garment);
+    const hero = preview.hero ? fromStudio(preview.hero) : colorTile(project.id, project.color);
     return {
       kicker: preview.kicker,
       body: preview.body,
@@ -131,9 +128,7 @@ function coverOf(t: Tables, owner: Profile, project: Project, chapters: ChapterV
   const [clause, rest] = project.description.split(/,\s(.+)/);
   const mood = chapters.find((chapter) => chapter.palette !== null);
   const finalLook = chapters.find((chapter) => chapter.stage === "final")?.pictures[0];
-  const hero = finalLook
-    ? { ...finalLook, garment: finalLook.src ? null : garment }
-    : colorTile(project.id, project.color, garment);
+  const hero = finalLook ?? colorTile(project.id, project.color);
   return {
     kicker: rest ? clause : disciplineLabel(owner.discipline),
     body: mood?.body ?? project.description,
@@ -145,7 +140,8 @@ function coverOf(t: Tables, owner: Profile, project: Project, chapters: ChapterV
 export function projectPdfView(t: Tables, owner: Profile, projectId: UUID): ProjectPdfView | null {
   const project = ownProject(t, owner, projectId);
   if (!project) return null;
-  const chapters = chaptersOf(t, project);
+  // The Studio's own files: the PDF is drawn in the owner's browser, published or not.
+  const chapters = chaptersOf(t, project, { files: "studio" });
   return {
     project: {
       id: project.id,
@@ -170,17 +166,14 @@ export function techPackPdfView(t: Tables, owner: Profile, projectId: UUID): Tec
       id: project.id,
       title: project.title,
       slug: project.slug,
-      garment: PLACEHOLDER_GARMENT[project.id] ?? "dress",
+      garment: garmentFor(t.tech_packs.find((pack) => pack.project_id === project.id)?.look_name, project.title, project.description),
     },
     owner: { fullName: owner.full_name, discipline: disciplineLabel(owner.discipline) },
     techPack: t.tech_packs.find((pack) => pack.project_id === project.id) ?? null,
   };
 }
 
-async function session(): Promise<{ t: Tables; owner: Profile }> {
-  const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
-  return { t, owner: studentOf(t, username) };
-}
+const session = studioSession;
 
 /** The signed-in student's project for the PDF, or null when it is not theirs or not there. */
 export async function getProjectPdf(projectId: UUID): Promise<ProjectPdfView | null> {

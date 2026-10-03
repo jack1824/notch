@@ -162,6 +162,22 @@ export function assistantTextsOf(scope: AssistantScope): Set<string> {
 }
 
 /**
+ * The Assistant's texts plus the blocks this stage records as the Assistant's
+ * (project_stages.assistant_notes, step 5), whole and by paragraph: an exact record, where the
+ * text matching above is the fallback for notes added before it.
+ */
+function withRecordedNotes(assistant: ReadonlySet<string>, stage: { assistant_notes?: { text: string }[] }): Set<string> {
+  const texts = new Set(assistant);
+  for (const note of stage.assistant_notes ?? []) {
+    for (const part of [note.text, ...note.text.split(/\n\s*\n/)]) {
+      const key = normalizeText(part);
+      if (key) texts.add(key);
+    }
+  }
+  return texts;
+}
+
+/**
  * A stage's text without what the Assistant put there: a research answer added from the
  * research panel (its "Research (Assistant):" block and the "Sources:" block after it), and
  * drafts or provocations added word for word (the Assistant's "Add to stage notes" before it
@@ -194,7 +210,7 @@ export function stageNotes(scope: AssistantScope, { withBrief = true }: { withBr
   const assistant = assistantTextsOf(scope);
   return stagesOf(scope.t, scope.project)
     .filter((stage) => withBrief || stage.stage !== "brief")
-    .map((stage) => ({ stage, text: stage.body ? ownTextOf(stage.body, assistant) : "" }))
+    .map((stage) => ({ stage, text: stage.body ? ownTextOf(stage.body, withRecordedNotes(assistant, stage)) : "" }))
     .filter(({ text }) => text)
     .map(({ stage, text }) => ({ kind: "stage" as const, ref: stage.stage, label: cut(stage.label, 120), text: cut(text, 20_000) }));
 }

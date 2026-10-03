@@ -30,7 +30,7 @@ describe("projectPdfView", () => {
     expect(view?.cover.kicker).toBe(preview.kicker);
     expect(view?.cover.body).toBe(preview.body);
     expect(view?.cover.body).toMatch(/^The palette came from laterite walls/);
-    expect(view?.cover.hero).toMatchObject({ id: preview.hero?.id, color: "#8E3328", garment: "dress", src: null });
+    expect(view?.cover.hero).toMatchObject({ id: preview.hero?.id, color: "#8E3328", garment: null, src: null });
     expect(view?.cover.supporting.map((picture) => picture.color)).toEqual(["#B7793F", "#6F7479"]);
   });
 
@@ -52,7 +52,7 @@ describe("projectPdfView", () => {
     const project = createProject(tables, aditi, { title: "Test PDF without pictures", color: "#2F3B2C" }, editContext());
     const view = projectPdfView(tables, aditi, project.id);
     expect(view?.chapters).toEqual([]);
-    expect(view?.cover.hero).toMatchObject({ src: null, color: "#2F3B2C", garment: "dress" });
+    expect(view?.cover.hero).toMatchObject({ src: null, color: "#2F3B2C", garment: null });
     expect(view?.cover.kicker).toBe(generatorView(tables, aditi, project.id)?.kicker);
     expect(view?.cover.supporting.every((picture) => picture.src === null && picture.color !== "#2F3B2C")).toBe(true);
   });

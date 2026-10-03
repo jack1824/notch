@@ -1,25 +1,37 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
 import { sourceCaption } from "../captions";
+import type { PublicCraftDoc } from "../crafts/view";
 import { disciplineLabel, templateStageOf } from "../disciplines";
-import { fileHref } from "../files";
-import { ID, PLACEHOLDER_GARMENT, SHOWCASE_ID } from "../mock";
+import { fileHref, portfolioHref } from "../files";
+import { garmentFor } from "../garment";
 import { countedStages } from "../progress";
 import { readTables } from "../store/db";
 import type { Tables } from "../store/tables";
-import type { Hex, Item, PaletteColor, Profile, Project, StageKey, UUID } from "../types";
+import type { Hex, Item, PaletteColor, Profile, Project, StageKey, TemplateId, UUID } from "../types";
+import { publicCraftDocs } from "./toolkit-common";
 
-// What the public pages (homepage, portfolio, project page) read: the local store (L0), and
-// Supabase from M4, without the pages changing. Each page has a pure builder that takes the
-// tables (tested on the seed) and an async getter that reads the store. Only published
-// projects ever leave this module (docs/SCREENS.md: "published projects only").
+// What the public pages (portfolio, project page) read: the local store (L0), and Supabase
+// from M4, without the pages changing. Each page has a pure builder that takes the tables
+// (tested on the seed) and an async getter that reads the store. Only published projects
+// ever leave this module (docs/SCREENS.md: "published projects only"), except the owner's
+// preview (previewProjectPageView), which the preview route shows to the owner alone.
+//
+// Pictures of a published page load from the portfolio copies (/api/portfolio, "portfolio"
+// files); the preview, the PDF and unpublished pages load the Studio's own files (/api/files,
+// "studio"). A picture with a background-removed copy (items.cutout_path) shows that copy.
 
-/** A picture on a public page: the stored image, or for an item without one (the seed's) a
- *  color tile, with a garment flat when the mockups draw one. */
+/** Which copy of a picture a page loads: the published portfolio's, or the Studio's own. */
+export type FileMode = "portfolio" | "studio";
+
+/** A picture on a public page: the stored image, or for an item without one (the seed's) a neutral color tile. */
 export interface PictureView {
   id: UUID;
-  /** The stored image (fileHref), or null for an item without a file (the seed's). */
+  /** The stored image (its cut-out when it has one), or null for an item without a file (the seed's). */
   src: string | null;
+  /** Whether `src` is the background-removed copy (transparent: draw it on the template's field, uncropped). */
+  cutout?: boolean;
   color: Hex;
+  /** Always null for pictures (kept for the screens' props): a picture without a file is a plain tile. */
   garment: Garment | null;
   /** Alt text when the picture says something; null when it is decorative. */
   alt: string | null;
@@ -82,8 +94,17 @@ export interface PortfolioView {
 
 export interface ProjectPageView {
   profile: Profile;
-  project: ProjectCardView & { palette: PaletteColor[] };
+  project: ProjectCardView & {
+    palette: PaletteColor[];
+    /** The portfolio generator's template the page wears (Editorial is the approved page). */
+    template: TemplateId;
+    /** Whether "How AI was used" shows (projects.show_ai_log). */
+    showAiLog: boolean;
+    published: boolean;
+  };
   chapters: ChapterView[];
+  /** Craft studies the student added to the page that pass the publish checks (consenting artisans only). */
+  craftStudies: PublicCraftDoc[];
   moreWork: ProjectCardView[];
 }
 
@@ -129,12 +150,18 @@ export function publicAltOf(item: Pick<Item, "alt_text" | "title">): string | nu
   return item.alt_text?.trim() || item.title?.trim() || null;
 }
 
-function pictureOf(item: Item, garment: Garment | null, alt: string | null): PictureView {
+/** Where a picture of `project` loads from, in a file mode. */
+function srcOf(project: Project, path: string | null, files: FileMode): string | null {
+  return files === "portfolio" ? portfolioHref(project.owner_id, project.id, path) : fileHref(path);
+}
+
+function pictureOf(item: Item, project: Project, alt: string | null, files: FileMode): PictureView {
   return {
     id: item.id,
-    src: fileHref(item.storage_path),
+    src: srcOf(project, item.cutout_path ?? item.storage_path, files),
+    cutout: Boolean(item.cutout_path),
     color: item.palette[0]?.hex ?? "#E6E8E1",
-    garment,
+    garment: null,
     alt,
     credit: creditOf(item),
     width: item.width,
@@ -148,20 +175,24 @@ function pictureOf(item: Item, garment: Garment | null, alt: string | null): Pic
  * graduate show caption), so naming it too would read the title twice. The same photo is
  * named once, by its own title, in the Final looks chapter.
  */
-function heroOf(t: Tables, project: Project): PictureView {
-  const garment = PLACEHOLDER_GARMENT[project.id] ?? null;
+function heroOf(t: Tables, project: Project, files: FileMode): PictureView {
   const item = itemById(t, project.hero_item_id);
-  if (item) return pictureOf(item, garment, null);
-  return { id: project.id, src: null, color: project.color, garment, alt: null, credit: null, width: 1600, height: 2000 };
+  if (item) return pictureOf(item, project, null, files);
+  return { id: project.id, src: null, color: project.color, garment: null, alt: null, credit: null, width: 1600, height: 2000 };
 }
 
-function cardOf(t: Tables, project: Project, owner: Profile): ProjectCardView {
+/** The file mode a project's pictures default to: the portfolio copies once published. */
+function defaultFiles(project: Project): FileMode {
+  return project.published_at !== null ? "portfolio" : "studio";
+}
+
+function cardOf(t: Tables, project: Project, owner: Profile, files: FileMode = defaultFiles(project)): ProjectCardView {
   return {
     id: project.id,
     title: project.title,
     description: project.description,
     href: `/${owner.username}/${project.slug}`,
-    hero: heroOf(t, project),
+    hero: heroOf(t, project, files),
     verified: project.verified_at !== null,
     owner: { fullName: owner.full_name, username: owner.username, discipline: disciplineLabel(owner.discipline) },
   };
@@ -192,7 +223,7 @@ function techPackExcerptOf(t: Tables, project: Project): TechPackExcerptView | n
       values: sizes.map((size) => row.values[size]),
       tolerance: row.tolerance,
     })),
-    garment: PLACEHOLDER_GARMENT[project.id] ?? "dress",
+    garment: garmentFor(pack.look_name, project.title, project.description),
   };
 }
 
@@ -202,28 +233,25 @@ function techPackExcerptOf(t: Tables, project: Project): TechPackExcerptView | n
  * (SCREENS.md, 2). The palette shows on the template's mood board stage and the tech pack
  * excerpt on the stage whose tools include the tech pack builder, whatever their keys.
  */
-export function chaptersOf(t: Tables, project: Project): ChapterView[] {
+export function chaptersOf(t: Tables, project: Project, options: { files?: FileMode } = {}): ChapterView[] {
+  const files = options.files ?? defaultFiles(project);
   const stages = countedStages(
     t.project_stages
       .filter((stage) => stage.project_id === project.id)
       .sort((a, b) => a.position - b.position),
   );
-  const heroGarment = PLACEHOLDER_GARMENT[project.id] ?? null;
 
   return stages.flatMap((stage, index) => {
     const key = stage.stage;
-    const template = templateStageOf(project.discipline, key);
+    const template = stage.is_custom ? undefined : templateStageOf(project.discipline, key);
     const pictures = t.project_items
       .filter((link) => link.project_id === project.id && link.stage === key)
       .sort((a, b) => a.position - b.position)
       .map((link) => itemById(t, link.item_id))
       .filter((item): item is Item => item !== null && item.kind === "image")
-      .map((item) =>
-        // The final look is the hero: it keeps the garment flat that stands in for the photo.
-        // A picture is named by the student's description of it, then its title; one with
-        // neither stays decorative (docs/BUILD_PLAN.md, M5).
-        pictureOf(item, key === "final" ? heroGarment : null, publicAltOf(item)),
-      );
+      // A picture is named by the student's description of it, then its title; one with
+      // neither stays decorative (docs/BUILD_PLAN.md, M5).
+      .map((item) => pictureOf(item, project, publicAltOf(item), files));
     const techPack = template?.tools.includes("tech_pack") ? techPackExcerptOf(t, project) : null;
     const palette = template?.showsPalette && pictures.length > 0 ? project.palette : null;
     const hasContent = Boolean(stage.title || stage.body || pictures.length || techPack);
@@ -267,35 +295,86 @@ export function projectPageView(t: Tables, username: string, slug: string): Proj
   const published = publishedProjectsOf(t, profile);
   const project = published.find((candidate) => candidate.slug === slug);
   if (!project) return null;
+  return pageOf(t, profile, project, published, "portfolio");
+}
 
+function pageOf(t: Tables, profile: Profile, project: Project, published: Project[], files: FileMode): ProjectPageView {
   return {
     profile,
-    project: { ...cardOf(t, project, profile), palette: project.palette },
-    chapters: chaptersOf(t, project),
+    project: {
+      ...cardOf(t, project, profile, files),
+      palette: project.palette,
+      template: project.template,
+      showAiLog: project.show_ai_log,
+      published: project.published_at !== null,
+    },
+    chapters: chaptersOf(t, project, { files }),
+    craftStudies: publicCraftDocs(t, project).filter((doc) =>
+      t.craft_docs.some((row) => row.id === doc.id && row.added_to_portfolio),
+    ),
     moreWork: published.filter((other) => other.id !== project.id).map((other) => cardOf(t, other, profile)),
   };
 }
 
 /**
- * The homepage's graduate show (Main.dc.html:119-156), in the mockup's order: one large
- * tile, a column of two, one tall tile.
+ * The owner's preview of a project page (/[username]/[project]/preview): exactly what the
+ * public page would show, published or not, with the Studio's own files. The route shows it
+ * only to the signed-in owner. Craft studies show as they would once published.
  */
-const SHOWCASE_ORDER: UUID[] = [
-  ID.project.monsoon,
-  SHOWCASE_ID.project.kabirIndigo,
-  SHOWCASE_ID.project.meeraKolam,
-  SHOWCASE_ID.project.rheaMoss,
-];
-
-export async function getShowcase(): Promise<ShowcaseEntryView[]> {
-  return showcaseView(await readTables());
+export function previewProjectPageView(t: Tables, username: string, slug: string): ProjectPageView | null {
+  const profile = profileBy(t, (candidate) => candidate.username === username);
+  if (!profile) return null;
+  const project = t.projects.find((candidate) => candidate.owner_id === profile.id && candidate.slug === slug);
+  if (!project) return null;
+  const view = pageOf(t, profile, project, publishedProjectsOf(t, profile), "studio");
+  if (project.published_at === null) {
+    view.craftStudies = publicCraftDocs(t, { id: project.id, published_at: "preview" }).filter((doc) =>
+      t.craft_docs.some((row) => row.id === doc.id && row.added_to_portfolio),
+    );
+  }
+  return view;
 }
 
-export function showcaseView(t: Tables): ShowcaseEntryView[] {
-  return SHOWCASE_ORDER.flatMap((projectId) => {
+export async function getProjectPreview(username: string, slug: string): Promise<ProjectPageView | null> {
+  return previewProjectPageView(await readTables(), username, slug);
+}
+
+/**
+ * The stored pictures a published project page shows (every chapter's pictures and the
+ * cover), each once: what the portfolio folder holds a copy of. Pure.
+ */
+export function portfolioPictureItems(t: Tables, project: Project): Item[] {
+  const ids = new Set<UUID>();
+  for (const chapter of chaptersOf(t, project, { files: "studio" })) for (const picture of chapter.pictures) ids.add(picture.id);
+  if (project.hero_item_id) ids.add(project.hero_item_id);
+  return [...ids].flatMap((id) => {
+    const item = t.items.find((candidate) => candidate.id === id && candidate.owner_id === project.owner_id);
+    return item && item.kind === "image" && item.storage_path ? [item] : [];
+  });
+}
+
+/** The file names a published project's pictures have in its portfolio folder (picture and cut-out). */
+export function portfolioFileNames(t: Tables, project: Project): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const item of portfolioPictureItems(t, project)) {
+    for (const path of [item.storage_path, item.cutout_path]) {
+      const name = path?.split("/").pop();
+      if (path && name) files.set(name, path);
+    }
+  }
+  return files;
+}
+
+/** Published project cards by id, in the order given (the /dev motion page's showcase). */
+export function showcaseView(t: Tables, projectIds: readonly UUID[]): ShowcaseEntryView[] {
+  return projectIds.flatMap((projectId) => {
     const project = t.projects.find((candidate) => candidate.id === projectId);
     const owner = project && profileBy(t, (candidate) => candidate.id === project.owner_id);
     if (!project || !owner || !isPublished(project)) return [];
     return [{ card: cardOf(t, project, owner) }];
   });
+}
+
+export async function getShowcase(projectIds: readonly UUID[]): Promise<ShowcaseEntryView[]> {
+  return showcaseView(await readTables(), projectIds);
 }

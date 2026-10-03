@@ -9,7 +9,7 @@ import { currentStudentUsername } from "@/lib/data/persona";
 import { shellView, studentOf } from "@/lib/data/studio";
 import { readTables } from "@/lib/store/db";
 import * as edits from "@/lib/store/edits";
-import { markAiApplied } from "@/lib/store/edits-ai";
+import { appendStageNotes } from "@/lib/store/edits-stages";
 import { ownResearchRun } from "@/lib/store/edits-research";
 import { editAsStudent, storeResearchItem, type SavedResearchItem } from "@/lib/store/student";
 
@@ -91,11 +91,8 @@ export async function addResearchToStage(input: z.input<typeof NotesInput>): Pro
     const run = ownResearchRun(t, owner, data.runId, ctx.now);
     const written = snapshotOf(run).outcome?.written;
     if (!written) throw new edits.EditError("This research has no written answer to add.");
-    const { stage } = edits.ownStage(t, owner, data.projectId, data.stage);
     const notes = answerAsNotes(written, run.question);
-    const body = stage.body?.trim() ? `${stage.body.trim()}\n\n${notes}` : notes;
-    edits.setStageBody(t, owner, data.projectId, data.stage, body.slice(0, 20_000), ctx);
-    if (written.aiActionId) markAiApplied(t, owner, written.aiActionId, ctx);
+    appendStageNotes(t, owner, data.projectId, data.stage, notes, { capability: "research_partner", aiActionId: written.aiActionId ?? null }, ctx);
     return null;
   });
 }

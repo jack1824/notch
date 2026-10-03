@@ -100,33 +100,27 @@ describe("nav lists", () => {
     ]);
   });
 
-  it("group the tools by discipline, as StudioNav.dc.html v2", () => {
+  it("group the tools by discipline: the branch's own, then the shared ones (DECISIONS, more shared tools)", () => {
     const labels = (discipline: string) =>
       sidebarToolGroups(discipline).map((group) => [group.label, group.tools.map(navLabel)]);
+    const shared = ["Portfolio generator", "3D motion ads", "Tech pack builder", "Fabric and trims", "Sample Log", "Craft studies", "Print Studio"];
     expect(labels("textile_design")).toEqual([
-      ["Textile tools", ["Repeat Maker", "Colorway Studio", "Weave Draft Studio", "Sample Log", "Craft studies"]],
-      ["Shared tools", ["Portfolio generator", "3D motion ads", "Tech pack builder", "Print Studio"]],
+      ["Textile tools", ["Repeat Maker", "Colorway Studio", "Weave Draft Studio"]],
+      ["Shared tools", shared],
     ]);
     expect(labels("fashion_design")).toEqual([
-      ["Fashion design tools", ["Range Planner", "Fit Log", "Tech pack builder"]],
-      ["Shared tools", ["Portfolio generator", "3D motion ads", "Print Studio"]],
+      ["Fashion design tools", ["Range Planner", "Fit Log"]],
+      ["Shared tools", shared],
     ]);
     // A branch without tools of its own has one group.
-    expect(labels("knitwear_design")).toEqual([
-      ["Tools", ["Portfolio generator", "3D motion ads", "Tech pack builder", "Print Studio"]],
-    ]);
+    expect(labels("knitwear_design")).toEqual([["Tools", shared]]);
   });
 
   it("reach the tools a discipline's stages offer, once each", () => {
     const [textileBranch] = reachableToolGroups("textile_design");
-    expect(textileBranch.tools.slice(5)).toEqual(["research_boards", "motif_tracer"]);
+    expect(textileBranch.tools.slice(3)).toEqual(["research_boards", "motif_tracer"]);
     const [fashionBranch] = reachableToolGroups("fashion_design");
-    expect(fashionBranch.tools.slice(3)).toEqual([
-      "research_boards",
-      "croqui_library",
-      "lineup",
-      "materials_tracker",
-    ]);
+    expect(fashionBranch.tools.slice(2)).toEqual(["research_boards", "croqui_library", "lineup"]);
     for (const discipline of ["textile_design", "fashion_design", "knitwear_design"]) {
       const all = reachableToolGroups(discipline).flatMap((group) => group.tools);
       expect(new Set(all).size).toBe(all.length);

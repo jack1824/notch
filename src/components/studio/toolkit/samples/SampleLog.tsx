@@ -181,7 +181,7 @@ export function SampleLog({ view, initial = {} }: SampleLogProps) {
     if (form.mode === "new") {
       const result = await settle(logSample(draft));
       if (!result.ok) return result.error;
-      const sample: Sample = { ...clean, id: result.value.id, owner_id: "", created_at: new Date().toISOString() };
+      const sample: Sample = { ...clean, title: clean.title ?? null, id: result.value.id, owner_id: "", created_at: new Date().toISOString() };
       pending.saved(pending.add({ kind: "upsert", sample }));
       // A new sample hidden by the filters would look lost: show everything.
       if (filterSamples([sample], filter, view.photoItems).length === 0) clearFilters();

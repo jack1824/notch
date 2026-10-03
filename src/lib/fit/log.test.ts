@@ -9,8 +9,11 @@ import {
   fitName,
   fitPhotos,
   fittingsForLook,
+  cleanMeasured,
   isDateString,
   logFittingLabel,
+  MAX_FIT_CM,
+  MAX_FIT_POINTS,
   MAX_FIT_TEXT,
   newFitting,
   nextFitNo,
@@ -36,6 +39,7 @@ function fit(look_no: number, fit_no: number, over: Partial<Fitting> = {}): Fitt
     issues: "",
     changes: "",
     next_steps: "",
+    measured: {},
     ...over,
   };
 }
@@ -174,7 +178,27 @@ describe("newFitting", () => {
       issues: "",
       changes: "",
       next_steps: "",
+      measured: {},
     });
+  });
+});
+
+describe("cleanMeasured", () => {
+  it("keeps each point's cm to a hundredth, codes trimmed", () => {
+    expect(cleanMeasured({ A: 93.456, " B ": 77, C: 0 })).toEqual({ A: 93.46, B: 77, C: 0 });
+  });
+
+  it("leaves out what is not a measurement", () => {
+    expect(
+      cleanMeasured({ A: -1, B: Number.NaN, C: Number.POSITIVE_INFINITY, D: "93", E: null, F: MAX_FIT_CM + 1, LONGER: 10, G: MAX_FIT_CM }),
+    ).toEqual({ G: MAX_FIT_CM });
+    for (const raw of [null, undefined, "A", 3, [93]]) expect(cleanMeasured(raw)).toEqual({});
+  });
+
+  it("keeps the first of a repeated code and at most MAX_FIT_POINTS points", () => {
+    expect(cleanMeasured({ A: 90, " A": 91 })).toEqual({ A: 90 });
+    const many = Object.fromEntries(Array.from({ length: MAX_FIT_POINTS + 5 }, (_, index) => [`P${index}`, index]));
+    expect(Object.keys(cleanMeasured(many))).toHaveLength(MAX_FIT_POINTS);
   });
 });
 

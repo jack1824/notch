@@ -3,7 +3,7 @@
 import * as z from "zod";
 import type { ActionResult } from "@/app/studio/actions";
 import { craftStudyHref } from "@/lib/data/crafts";
-import { createCraftDoc, deleteCraftDoc, updateCraftDoc } from "@/lib/store/edits-toolkit";
+import { createCraftDoc, deleteCraftDoc, setCraftDocInPortfolio, updateCraftDoc } from "@/lib/store/edits-toolkit";
 import { editAsStudent } from "@/lib/store/student";
 
 // The craft studies' saves (docs/SCREENS.md §19; docs/BRANCH_AI_PLAN.md §4.5). Public
@@ -83,6 +83,16 @@ export async function removeCraftStudy(id: string): Promise<ActionResult> {
   if (!parsed.success) return INVALID;
   return editAsStudent((t, owner, ctx) => {
     deleteCraftDoc(t, owner, parsed.data, ctx);
+    return null;
+  });
+}
+
+/** "Add to my portfolio page" (true) or "Take off my portfolio page" (false). */
+export async function setCraftStudyInPortfolio(id: string, added: boolean): Promise<ActionResult> {
+  const parsed = z.object({ id: Id, added: z.boolean() }).safeParse({ id, added });
+  if (!parsed.success) return INVALID;
+  return editAsStudent((t, owner, ctx) => {
+    setCraftDocInPortfolio(t, owner, parsed.data.id, parsed.data.added, ctx);
     return null;
   });
 }

@@ -143,11 +143,28 @@ export interface ProjectStage {
   position: number;
   /** custom chapter title, e.g. "Wet earth, rust and the first grey sky" */
   title: string | null;
-  /** rich text as markdown */
+  /** The stage's text and notes, as markdown: the Brief's text, every other stage's notes. */
   body: string | null;
   /** drives the Tape */
   completed_at: Timestamp | null;
   checklist: ChecklistItem[];
+  /**
+   * Which parts of `body` the Assistant wrote: each block "Add to stage notes" appended (a
+   * research answer, a Range Critic note, a draft), word for word, with the action it came
+   * from (step 5). A block the student has since edited no longer matches and counts as hers.
+   * Never shown on public pages; the Assistant leaves these out of "her own notes".
+   */
+  assistant_notes: StageAssistantNote[];
+}
+
+/** One block of a stage's notes that the Assistant wrote (ProjectStage.assistant_notes). */
+export interface StageAssistantNote {
+  /** The block as appended, trimmed. */
+  text: string;
+  capability: AiActionCapability;
+  /** The ai_actions row it came from; null when the note came from no logged action. */
+  ai_action_id: UUID | null;
+  added_at: Timestamp;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -174,6 +191,13 @@ export interface Item {
   alt_text: string | null;
   /** for images: {owner_id}/{item_id}.{ext} in the private `items` bucket. Mock items have none. */
   storage_path: string | null;
+  /**
+   * The background-removed copy of a picture (a transparent PNG or WebP made in the portfolio
+   * generator, "{owner_id}/{item_id}-cutout-{attempt}.{ext}"). The portfolio's surfaces (the
+   * generator preview, the project PDF, the public pages) show it in place of the photo; the
+   * Swatchbook and the Workbench keep the original. null = none (step 5).
+   */
+  cutout_path: string | null;
   /** for links, and the original source URL: the page a saved picture came from (the pin, the post) */
   url: string | null;
   source: ItemSource;
@@ -329,10 +353,15 @@ export interface GeneratedAsset {
 // events: portfolio analytics, inserted only from a server route
 // ---------------------------------------------------------------------------------------
 
+/** asset_save is reserved until reels and ads appear on the portfolio: nothing records it yet. */
 export type EventType = "view" | "pdf_download" | "contact_click" | "asset_save";
 
-/** From ?ref= or the referrer. */
-export type EventSource = "instagram" | "qr" | "linkedin" | "search" | "direct";
+/**
+ * Where a visit came from, from ?ref= or the referrer (src/lib/analytics/sources.ts):
+ * "other" is any other site (Google included); "search" is reserved for Notch search, which
+ * does not exist yet (accepted as ?ref=search, never generated).
+ */
+export type EventSource = "instagram" | "qr" | "linkedin" | "search" | "other" | "direct";
 
 export type ViewerKind = "anonymous" | "student" | "brand";
 
@@ -351,11 +380,17 @@ export interface AppEvent {
   owner_id: UUID;
   project_id: UUID | null;
   type: EventType;
-  source: EventSource;
+  /**
+   * The landing view of a visit carries where it came from; later views of the same visit,
+   * and clicks without a landing, carry null. "Where visitors came from" counts landings.
+   */
+  source: EventSource | null;
   viewer_kind: ViewerKind;
   viewer_meta: ViewerMeta | null;
-  /** time on page */
+  /** time on page, visible time only */
   duration_ms: number | null;
+  /** Time per chapter on a project page view, stage key to ms (step 5); null otherwise. */
+  stage_ms: Record<StageKey, number> | null;
   created_at: Timestamp;
 }
 
@@ -417,6 +452,12 @@ export interface AiAction {
   /** The structured result (JSON); null for a failed action. */
   output: unknown;
   tokens_in: number;
+  /**
+   * Gemini's raw_prompt_token summed over the action's calls: the prompt the model actually
+   * read (system instruction and schema included); null for providers that do not report it
+   * (step 5).
+   */
+  tokens_in_raw: number | null;
   tokens_out: number;
   tokens_reasoning: number;
   provider: ProviderId | null;

@@ -23,6 +23,7 @@
   --board: #f4f5f0; /* hero and tool preview boards; lighter than paper, so paper label chips read */
   --portfolio: #fafaf8; /* public portfolio background */
   --night: #17181f; /* fixed dark surface for DarkPanel and the brand band; never flips */
+  --night-2: #2a2b31; /* a raised dark surface on night: photo wells in the Fit Log, the camera backdrop; never flips */
   --chalk-fixed: #62656f; /* chalk that never flips: the outlined button border on night */
 
   /* Text and lines */

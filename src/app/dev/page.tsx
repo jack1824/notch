@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CreateStudentForm } from "@/components/dev/CreateStudentForm";
 import { ResetDataButton } from "@/components/dev/ResetDataButton";
 import { RouteIndex } from "@/components/dev/RouteIndex";
 import { Logo } from "@/components/ui/Logo";
-import { disciplineLabel } from "@/lib/disciplines";
-import { currentStudentUsername, PERSONAS } from "@/lib/data/persona";
+import { studentOf } from "@/lib/data/session";
+import { currentStudentUsername } from "@/lib/data/persona";
+import { DISCIPLINES, disciplineLabel } from "@/lib/disciplines";
+import { readTables } from "@/lib/store/db";
 
 // The development index: the persona switch, every route in the build and the component
 // sheet. It took over the route list the M0 home page showed. A development page: it 404s in
 // production builds unless NOTCH_DEV_PAGES=1.
 //
-// "View the Studio as" signs the Studio in as a Textile design or a Fashion design student
-// (/dev/persona sets the cookie and opens the Studio) until M4 brings accounts. Plain links,
+// "View the Studio as" lists every student in the store, with their branch, and signs this
+// server's Studio in as one of them (/dev/persona sets this instance's cookie and opens the
+// Studio) until M4 brings accounts; "Create a test student" adds an empty one. Plain links,
 // not <Link>: the switch is a route handler, and a full load starts the Studio fresh.
 //
 // "Local data" resets the local store (.data/notch.json) to the seed, throwing away every
@@ -27,7 +31,9 @@ export default async function DevIndexPage() {
   if (process.env.NODE_ENV === "production" && process.env.NOTCH_DEV_PAGES !== "1") {
     notFound();
   }
-  const current = await currentStudentUsername();
+  const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
+  const current = studentOf(t, username).username;
+  const branches = DISCIPLINES.filter((discipline) => discipline.available).map(({ key, label }) => ({ key, label }));
 
   return (
     <div className="min-h-dvh bg-paper">
@@ -58,17 +64,17 @@ export default async function DevIndexPage() {
               View the Studio as
             </h2>
             <ul>
-              {PERSONAS.map((persona) => {
+              {t.profiles.map((persona) => {
                 const isCurrent = persona.username === current;
                 return (
-                  <li key={persona.username} className="border-b border-line">
+                  <li key={persona.id} className="border-b border-line">
                     <a
-                      href={`/dev/persona?as=${persona.username}`}
+                      href={`/dev/persona?as=${encodeURIComponent(persona.username)}`}
                       aria-current={isCurrent ? "true" : undefined}
                       className="flex min-h-11 items-center justify-between gap-4 py-2 text-15 text-ink transition-colors hover:text-indigo"
                     >
                       <span className={isCurrent ? "font-semibold" : undefined}>
-                        {persona.name}
+                        {persona.full_name}
                         {isCurrent ? <span className="font-normal text-ink-2">, viewing now</span> : null}
                       </span>
                       <span className="shrink-0 text-13 text-chalk">{disciplineLabel(persona.discipline)}</span>
@@ -77,6 +83,12 @@ export default async function DevIndexPage() {
                 );
               })}
             </ul>
+            <h3 className="mt-8 mb-3 text-15 font-semibold">Create a test student</h3>
+            <p className="mb-4 text-14 text-ink-2">
+              An empty student: no projects, pictures or visits. Their first project starts with
+              their branch&rsquo;s stages.
+            </p>
+            <CreateStudentForm branches={branches} />
           </section>
           <section aria-labelledby="dev-data" className="sm:col-span-2">
             <h2 id="dev-data" className="border-b border-ink pb-3 text-15 font-semibold">

@@ -1,35 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { useCopyLink } from "@/components/studio/front-row/useCopyLink";
+import { Button } from "@/components/ui/Button";
 import { DarkPanel } from "@/components/ui/DarkPanel";
 import { cx } from "@/lib/cx";
-import type { TodayView } from "@/lib/data/studio";
+import type { TodayFrontRowView } from "@/lib/data/front-row";
 import { InsightAction } from "./InsightAction";
-import { ShareLinkAction } from "./ShareLinkAction";
 
-// The Front Row card on Today (Studio.dc.html:60-72): the one insight that matters most,
-// in serif on night, one action, and up to two lines from this week under a divider. The
-// insight's action saves (InsightAction moves its project to the front of the portfolio).
-// Before anyone has looked, the insight is the "share your link" line and its action copies
-// the link.
+// The Front Row card on Today (Studio.dc.html:60-72): the one insight that matters most from
+// the rules over the student's visits, in serif on night, with its action as the light pill,
+// and the portfolio link to copy beside it (docs/plans/round3/DECISIONS.md: the insight AND
+// the copy-link action). Up to two lines from this week under a divider. Before anything is
+// published the link would open an empty page, so the card asks for a published project first.
 
 export interface FrontRowCardProps {
-  insight: TodayView["insight"];
-  thisWeek: string[];
-  portfolioHref: string;
-  /**
-   * The toast after the action. The insight rules (DATA_MODEL, insights) will produce it with
-   * the insight; for now it names the project the insight is about.
-   */
-  doneTitle?: string;
+  frontRow: TodayFrontRowView;
   className?: string;
 }
 
-export function FrontRowCard({
-  insight,
-  thisWeek,
-  portfolioHref,
-  doneTitle,
-  className,
-}: FrontRowCardProps) {
-  const lines = thisWeek.slice(0, 2);
+export function FrontRowCard({ frontRow, className }: FrontRowCardProps) {
+  const copyLink = useCopyLink();
+  const { insight, portfolioHref, shareLinks, hasPublished } = frontRow;
+  const lines = frontRow.thisWeek.slice(0, 2);
+  const plain = shareLinks.find((link) => link.ref === null);
+  // The insight's own action may already copy the plain link ("Share your portfolio link...").
+  const copiesPlain = insight.action.kind === "copy_link" && insight.action.ref === null;
 
   return (
     <DarkPanel
@@ -53,22 +49,24 @@ export function FrontRowCard({
         ) : undefined
       }
     >
-      {insight ? (
+      {hasPublished ? (
         <>
           <p className="font-serif text-30 leading-[1.12]">{insight.text}</p>
-          <InsightAction
-            projectId={insight.projectId}
-            label={insight.action}
-            doneTitle={doneTitle ?? insight.doneTitle}
-            portfolioHref={portfolioHref}
-          />
+          <div className="flex flex-wrap gap-2.5">
+            <InsightAction action={insight.action} portfolioHref={portfolioHref} shareLinks={shareLinks} tone="onDark" size="md" />
+            {copiesPlain || !plain ? null : (
+              <Button variant="onDarkOutline" size="md" onClick={() => copyLink(plain.path, plain.copiedTitle, portfolioHref)}>
+                {plain.label}
+              </Button>
+            )}
+          </div>
         </>
       ) : (
-        // Nothing to say yet (docs/DATA_MODEL.md, insight rule 4), with the one action that
-        // changes that. "This week" is left out above until there is something in it.
         <>
-          <p className="font-serif text-30 leading-[1.12]">Share your portfolio link to start seeing who looks.</p>
-          <ShareLinkAction portfolioHref={portfolioHref} />
+          <p className="font-serif text-30 leading-[1.12]">Publish a project to start sharing your portfolio.</p>
+          <Button asChild variant="onDark" size="md" className="self-start">
+            <Link href="/studio/workbench">Open Workbench</Link>
+          </Button>
         </>
       )}
     </DarkPanel>

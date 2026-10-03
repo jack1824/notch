@@ -45,6 +45,8 @@ export interface RecipeRow {
 export interface Sample {
   id: UUID;
   owner_id: UUID;
+  /** The student's title, up to 120 characters; null shows the technique and fibre (step 5). */
+  title: string | null;
   project_id: UUID | null;
   /** The stage key it belongs to ("sampling"); only with a project. */
   stage: StageKey | null;
@@ -69,5 +71,5 @@ export interface Sample {
   created_at: Timestamp;
 }
 
-/** What the "Log a sample" form edits: a sample before it has an id, owner and date. */
-export type SampleDraft = Omit<Sample, "id" | "owner_id" | "created_at">;
+/** What the "Log a sample" form edits: a sample before it has an id, owner and date. Without a title, it keeps the one it has (or none). */
+export type SampleDraft = Omit<Sample, "id" | "owner_id" | "created_at" | "title"> & { title?: string | null };

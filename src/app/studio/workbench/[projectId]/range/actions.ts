@@ -7,7 +7,8 @@ import { getStudioSession, toolStageOf } from "@/lib/data/toolkit-common";
 import { MAX_LOOKS, renumberedLook } from "@/lib/range/looks";
 import { GARMENT_LENGTHS, type LookRenumbering } from "@/lib/range/types";
 import { MAX_TEXT } from "@/lib/saving";
-import { EditError, ownProject, ownStage, setStageBody } from "@/lib/store/edits";
+import { EditError, ownProject } from "@/lib/store/edits";
+import { appendStageNotes } from "@/lib/store/edits-stages";
 import { saveRangePlan } from "@/lib/store/edits-toolkit";
 import { editAsStudent } from "@/lib/store/student";
 
@@ -145,13 +146,7 @@ export async function addCriticNoteAction(projectId: string, text: string): Prom
     const project = ownProject(t, owner, data.projectId);
     const ref = toolStageOf(t, project, "range_planner");
     if (!ref || ref.key === "brief") throw new EditError("This project has no stage for the range plan. Add one on the Workbench first.");
-    const { stage } = ownStage(t, owner, project.id, ref.key);
-    const current = stage.body?.trim() ?? "";
-    const body = current ? `${current}\n\n${data.text}` : data.text;
-    if (body.length > MAX_TEXT.brief) {
-      throw new EditError(`That would make the ${ref.label} notes longer than ${MAX_TEXT.brief.toLocaleString("en-IN")} characters. Shorten them first.`);
-    }
-    setStageBody(t, owner, project.id, ref.key, body, ctx);
+    appendStageNotes(t, owner, project.id, ref.key, data.text, { capability: "range_critic", aiActionId: null }, ctx);
     return { stageLabel: ref.label };
   });
 }

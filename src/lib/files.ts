@@ -48,3 +48,23 @@ export const EXPORT_FILE_TYPES: Readonly<Record<string, string>> = {
  * is posted to a route handler.
  */
 export const MAX_EXPORT_BYTES = 50 * 1024 * 1024;
+
+/**
+ * Where a published picture loads from on public pages: its copy in the local portfolio folder,
+ * served by /api/portfolio only while the project is published and the picture is on its page
+ * (src/app/api/portfolio/[...path]/route.ts). From M4 the Supabase `portfolio` bucket.
+ */
+export function portfolioHref(ownerId: string, projectId: string, storagePath: string | null | undefined): string | null {
+  if (!storagePath) return null;
+  const file = storagePath.split("/").pop();
+  if (!file) return null;
+  return `/api/portfolio/${[ownerId, projectId, file].map(encodeURIComponent).join("/")}`;
+}
+
+/**
+ * The largest file a tool may save as a picture in the Swatchbook (a repeat tile at print
+ * size, a recolored print): 50 MB, Supabase Storage's per-file limit on its free plan. Over
+ * 16 MB it cannot come through a server action (next.config.ts): it is posted to
+ * /api/items/tool-output.
+ */
+export const MAX_TOOL_OUTPUT_BYTES = 50 * 1024 * 1024;

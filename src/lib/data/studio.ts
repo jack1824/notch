@@ -1,24 +1,25 @@
 import type { Garment } from "@/components/ui/GarmentPlaceholder";
-import { savedFromCaption, savedFromLine, sourceCaption } from "../captions";
+import { assetLabel } from "../asset-label";
+import { itemLabel, savedFromCaption, savedFromLine, sourceCaption } from "../captions";
 import { firstName, shortDate } from "../dates";
 import { disciplineLabel, templateFor, templateStageOf, type ToolId } from "../disciplines";
 import { fileHref } from "../files";
-import { MAX_PALETTE } from "../palette";
-import { ID, PLACEHOLDER_GARMENT, studioMock } from "../mock";
-import type { FrontRowPeriod } from "../mock/studio";
+import { garmentFor } from "../garment";
+import { collectionTotal, formatAmount } from "../materials/totals";
+import type { Material } from "../materials/types";
+import { palettePulledFrom } from "../palette";
 import { countedStages, currentStage, projectProgress } from "../progress";
-import { readTables } from "../store/db";
+import { checklistOf, moodPaletteOf, SOMEDAY_TAG } from "../store/edits";
+import { projectFootprint, type ProjectFootprint } from "../store/edits-delete";
+import { ALWAYS_ON } from "../store/edits-stages";
 import type { Tables } from "../store/tables";
-import { currentStudentUsername, DEFAULT_PERSONA, instancePersona } from "./persona";
 import { techPackHref, workbenchHref } from "../studio-nav";
+import { TOOLS } from "../tools";
 import { colorClusters, tableCardSize, tagOptions, type ColorCluster } from "../swatchbook";
 import type {
-  AdFormat,
   AssetStatus,
   ChecklistItem,
   DateString,
-  EventSource,
-  GeneratedAsset,
   Hex,
   Item,
   ItemKind,
@@ -27,46 +28,33 @@ import type {
   Profile,
   Project,
   ProjectStage,
+  ProjectStatus,
   StageKey,
   TechPack,
   TemplateId,
   UUID,
 } from "../types";
+import { comingUpView, type ComingUpView } from "./coming-up";
+import { todayFrontRow, type TodayFrontRowView } from "./front-row";
+import { studioSession } from "./session";
 
-// What the Studio screens read, for the signed-in student: a development persona until M4
-// (src/lib/data/persona.ts; Aditi Rao, Textile design, by default). The rows come from the
-// local store (src/lib/store, L0), from M4 Supabase, and the screens do not change. Each
-// screen has a pure builder that takes the tables and the student (tested on the seed), and
-// an async getter that reads the store and calls it. Each project's stages are its own rows,
-// copied from its discipline's template (src/lib/disciplines): nothing here assumes seven.
-// Display-only mock data (garment flats, stage summaries, analytics) is still keyed by the
-// seed's ids. Edits go through the server actions in src/app/studio/actions.ts.
+// What the Studio screens read, for the signed-in student: any student in the store until M4
+// (src/lib/data/persona.ts, src/lib/data/session.ts). The rows come from the local store
+// (src/lib/store, L0), from M4 Supabase, and the screens do not change. Each screen has a pure
+// builder that takes the tables and the student (tested on the seed and on a new student),
+// and an async getter that reads the store and calls it. Each project's stages are its own
+// rows, copied from its discipline's template (src/lib/disciplines): nothing here assumes
+// seven, and nothing here knows the prototype's students or projects. Edits go through the
+// server actions in src/app/studio/*actions.ts.
 
-export type { FrontRowPeriod } from "../mock/studio";
-
-/** The student with this username, or the default persona when there is no such student. */
-export function studentOf(t: Tables, username: string): Profile {
-  const profile =
-    t.profiles.find((candidate) => candidate.username === username) ??
-    t.profiles.find((candidate) => candidate.username === instancePersona()) ??
-    t.profiles.find((candidate) => candidate.username === DEFAULT_PERSONA);
-  if (!profile) throw new Error("The store has no student profiles");
-  return profile;
-}
+export { studentOf } from "./session";
+export { assetLabel } from "../asset-label";
+export { palettePulledFrom } from "../palette";
+export type { ComingUpView } from "./coming-up";
+export type { FrontRowPeriod } from "./front-row";
 
 /** The tables as stored now, and the signed-in student. */
-async function session(): Promise<{ t: Tables; owner: Profile }> {
-  const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
-  return { t, owner: studentOf(t, username) };
-}
-
-/**
- * The mock analytics, insights and lists on Today and Front Row are Aditi's; any other
- * persona sees the "nothing yet" states until events are recorded (M8).
- */
-function hasMockActivity(owner: Profile): boolean {
-  return owner.username === DEFAULT_PERSONA;
-}
+const session = studioSession;
 
 // ---------------------------------------------------------------------------------------
 // Shared views
@@ -108,15 +96,18 @@ export interface ProjectRowView extends StudioProjectRef {
   techPackHref: string;
 }
 
-/** A picture in the Studio: the stored image, or a color tile for the seed's items. */
+/** A picture in the Studio: the stored image, or a neutral tile in its first color for an item without a file. */
 export interface StudioPictureView {
   id: UUID;
-  /** The stored image (fileHref), or null for an item without a file (the seed's). */
+  kind: ItemKind;
+  /** The stored image (fileHref), or null for an item without a file (the seed's, a link or a note). */
   src: string | null;
+  /** The background-removed copy (items.cutout_path), for the portfolio's surfaces; null when there is none. */
+  cutoutSrc: string | null;
   color: Hex;
-  /** A garment flat drawn on the tile (the final look, a sketch scan), or null. */
+  /** Always null: pictures never get a drawn garment flat (kept for the screens' props). */
   garment: Garment | null;
-  /** The item title, or its source caption when it has none. */
+  /** The item title, else "Picture, Oct 3" for an unnamed upload, else its source caption (itemLabel). */
   label: string;
   /** What the picture shows, for its alt: the student's description, else its title; null when it has neither. */
   alt: string | null;
@@ -193,26 +184,37 @@ function projectItemIds(t: Tables, projectId: UUID, stage?: StageKey | null): UU
   return [...new Set(ids)];
 }
 
-function pictureOf(item: Item, garment: Garment | null = null): StudioPictureView {
+function pictureOf(item: Item): StudioPictureView {
   return {
     id: item.id,
+    kind: item.kind,
     src: fileHref(item.storage_path),
+    cutoutSrc: fileHref(item.cutout_path),
     color: item.palette[0]?.hex ?? EMPTY_TILE,
-    garment: garment ?? studioMock.ITEM_SKETCH[item.id] ?? null,
-    label: item.title ?? sourceCaption(item),
+    garment: null,
+    label: itemLabel(item),
     alt: altOf(item),
     width: item.width,
     height: item.height,
   };
 }
 
+/**
+ * How a stage's name reads inside a sentence ("Stage 3 of 8, mood and color"): lowercased when
+ * it is still its template's name, as the student wrote it otherwise ("Bagru visit").
+ */
+export function stagePhrase(label: string, templateLabel: string | null): string {
+  return templateLabel !== null && label === templateLabel ? label.toLowerCase() : label;
+}
+
 /** "Stage 7 of 8, application": the place among the stages that count (skipped ones do not). */
-function stageText(stages: ProjectStage[]): string {
+function stageText(project: Project, stages: ProjectStage[]): string {
   const counted = countedStages(stages);
   const current = currentStage(stages);
   if (!current) return counted.length > 0 ? "All stages done" : "Not started";
   const place = counted.findIndex((stage) => stage.id === current.id) + 1;
-  return `Stage ${place} of ${counted.length}, ${current.label.toLowerCase()}`;
+  const template = current.is_custom ? null : (templateStageOf(project.discipline, current.stage)?.label ?? null);
+  return `Stage ${place} of ${counted.length}, ${stagePhrase(current.label, template)}`;
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -227,7 +229,7 @@ function rowOf(t: Tables, project: Project, owner: Profile): ProjectRowView {
   if (project.due_date) meta.push(`due ${shortDate(project.due_date)}`);
   return {
     ...refOf(project),
-    stageText: stageText(stages),
+    stageText: stageText(project, stages),
     progress: projectProgress(stages),
     meta,
     published: project.published_at !== null,
@@ -283,13 +285,16 @@ export interface SavedTileView {
   title: string | null;
 }
 
-export interface ComingUpView {
-  id: string;
-  /** null for an unconfirmed industry date, shown as "[date]". */
-  date: DateString | null;
-  /** "Oct 14" or "[date]". */
-  dateLabel: string;
-  title: string;
+/** An item tagged Someday, for Today's Someday list and the Someday page. */
+export interface SomedayItemView {
+  id: UUID;
+  kind: ItemKind;
+  /** itemLabel: its title, "Picture, Oct 3", or its source caption; a note's first words. */
+  label: string;
+  src: string | null;
+  color: Hex;
+  /** The item in the Swatchbook. */
+  href: string;
 }
 
 export interface TodayView {
@@ -297,79 +302,79 @@ export interface TodayView {
   /** Up to three active projects, in portfolio order. */
   projects: ProjectRowView[];
   /**
-   * The lead Front Row insight and its action, with the toast the action shows. null while
-   * there is nothing to say yet (the card then asks the student to share their link).
+   * The Front Row card: the lead insight from the rules over the student's real events (the
+   * "share your link" insight when nothing fires yet), This week, and the share links.
    */
-  insight: { text: string; action: string; doneTitle: string; projectId: UUID } | null;
+  frontRow: TodayFrontRowView;
+  /** Up to two lines from the last 7 days of events; [] when nothing happened. */
   thisWeek: string[];
   justSaved: SavedTileView[];
+  /** The labels of the newest items tagged Someday, at most 2 (Studio.dc.html:90-93). */
   someday: string[];
+  /** Every item tagged Someday, newest first. */
+  somedayItems: SomedayItemView[];
+  /** No data source yet (no opportunities table): always [], the screen says so plainly. */
   opportunities: string[];
+  /** From today on: calendar entries and active projects' due dates (src/lib/data/coming-up.ts). */
   comingUp: ComingUpView[];
 }
 
 export async function getToday(): Promise<TodayView> {
   const { t, owner } = await session();
-  return todayView(t, owner);
+  return todayView(t, owner, new Date());
 }
 
-export function todayView(t: Tables, owner: Profile): TodayView {
-  const activity = hasMockActivity(owner);
+/** The student's items tagged Someday, newest first. */
+export function somedayItemsOf(t: Tables, owner: Profile): SomedayItemView[] {
+  return t.items
+    .filter((item) => item.owner_id === owner.id && item.tags.includes(SOMEDAY_TAG))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      label: item.kind === "note" && !item.title?.trim() && item.note ? noteExcerpt(item.note) : itemLabel(item),
+      src: fileHref(item.storage_path),
+      color: item.palette[0]?.hex ?? EMPTY_TILE,
+      href: `/studio/swatchbook?item=${encodeURIComponent(item.id)}`,
+    }));
+}
+
+/** A note's first line, at most 80 characters, cut at a word. */
+function noteExcerpt(note: string): string {
+  const line = note.trim().split("\n")[0].trim();
+  if (line.length <= 80) return line;
+  const cut = line.slice(0, 80);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : 80).trim()}...`;
+}
+
+export function todayView(t: Tables, owner: Profile, now: Date = new Date()): TodayView {
   const saved = t.items
     .filter((item) => item.owner_id === owner.id && item.kind === "image")
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, 6);
+  const frontRow = todayFrontRow(t, owner, now);
+  const someday = somedayItemsOf(t, owner);
 
   return {
     user: userOf(t, owner),
     projects: activeProjects(t, owner)
       .slice(0, 3)
       .map((project) => rowOf(t, project, owner)),
-    insight: activity
-      ? { ...studioMock.todayInsight, doneTitle: "Monsoon is first on your portfolio", projectId: ID.project.monsoon }
-      : null,
-    thisWeek: activity ? studioMock.thisWeek : [],
+    frontRow,
+    thisWeek: frontRow.thisWeek,
     justSaved: saved.map((item) => ({
       id: item.id,
       src: fileHref(item.storage_path),
       color: item.palette[0]?.hex ?? EMPTY_TILE,
-      garment: studioMock.ITEM_SKETCH[item.id] ?? null,
+      garment: null,
       caption: savedFromCaption(item),
       title: item.title,
     })),
-    someday: activity ? studioMock.someday : [],
-    opportunities: activity ? studioMock.opportunities : [],
-    comingUp: comingUp(t, owner),
+    someday: someday.slice(0, 2).map((item) => item.label),
+    somedayItems: someday,
+    opportunities: [],
+    comingUp: comingUpView(t, owner, now).entries,
   };
-}
-
-/**
- * "Coming up": the student's calendar entries plus each active project's due date, dated
- * ones first by date, then unconfirmed industry dates. A due date on the same day as an
- * entry is left out: the entry already names it (Monsoon is due on its jury day).
- */
-function comingUp(t: Tables, owner: Profile): ComingUpView[] {
-  const entries: ComingUpView[] = t.calendar_entries
-    .filter((entry) => entry.owner_id === owner.id)
-    .map((entry) => ({
-      id: entry.id,
-      date: entry.date,
-      dateLabel: entry.date ? shortDate(entry.date) : "[date]",
-      title: entry.title,
-    }));
-  const taken = new Set(entries.map((entry) => entry.date));
-  const due: ComingUpView[] = activeProjects(t, owner)
-    .filter((project) => project.due_date && !taken.has(project.due_date))
-    .map((project) => ({
-      id: `due-${project.id}`,
-      date: project.due_date,
-      dateLabel: shortDate(project.due_date as DateString),
-      title: `${project.title} due`,
-    }));
-  return [...entries, ...due].sort((a, b) => {
-    if (a.date && b.date) return a.date.localeCompare(b.date);
-    return a.date ? -1 : b.date ? 1 : 0;
-  });
 }
 
 // ---------------------------------------------------------------------------------------
@@ -482,7 +487,7 @@ export function swatchbookView(t: Tables, owner: Profile): SwatchbookView {
       palette: item.palette,
       needsPalette: needsPalette(item),
       tags: item.tags,
-      sketch: studioMock.ITEM_SKETCH[item.id] ?? null,
+      sketch: null,
       ...tableCardSize(item.width, item.height),
       ...placed,
       projectIds: [
@@ -582,7 +587,7 @@ export function shareView(t: Tables, owner: Profile, itemIds: readonly string[])
 export interface WorkbenchListView {
   /** In progress, in portfolio order. */
   active: ProjectRowView[];
-  /** Archived projects (published earlier), newest first. */
+  /** Finished (archived) projects, published or not, the most recently changed first. */
   finished: ProjectRowView[];
 }
 
@@ -598,12 +603,16 @@ export function workbenchListView(t: Tables, owner: Profile): WorkbenchListView 
     active: own.filter((project) => project.status === "active").map(row),
     finished: own
       .filter((project) => project.status === "archived")
-      .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
       .map(row),
   };
 }
 
 export type StageStatus = "done" | "current" | "upcoming" | "skipped";
+
+/** The hint of a stage the student added (it has no template). */
+export const CUSTOM_STAGE_HINT =
+  "A stage you added. Add pictures, list what it still needs, and mark it done when it is finished.";
 
 export interface WorkbenchStageView {
   key: StageKey;
@@ -611,9 +620,19 @@ export interface WorkbenchStageView {
   /** "01" to "N" */
   number: string;
   label: string;
+  /** The template's name for the stage; null for a stage the student added. */
+  templateLabel: string | null;
   status: StageStatus;
   /** "Done", "In progress", "Not started" (Workbench.dc.html:127) or "Skipped". */
   statusLabel: string;
+  /** Added by the student (it can be removed; it has no template). */
+  isCustom: boolean;
+  /** The brief and the final stage: always on, never skipped or removed, fixed first and last. */
+  alwaysOn: boolean;
+  canSkip: boolean;
+  canDelete: boolean;
+  canMoveEarlier: boolean;
+  canMoveLater: boolean;
   /** The tools this stage offers (its template's; none for a custom stage). */
   tools: ToolId[];
   /** The stage that shows the project's named palette (the template's mood board stage). */
@@ -622,30 +641,107 @@ export interface WorkbenchStageView {
   techPackStage: boolean;
   /** Custom chapter title, if any. */
   title: string | null;
-  /** The stage's text (the Brief's rich text, a stage summary). */
+  /** The stage's text: the Brief's text, every other stage's notes (shown by its own text block). */
   body: string | null;
-  /**
-   * The panel's hint sentence: for a stage in progress, its "what is in, what is left" line
-   * when there is one; else the stage summary (body) when there is one; else the template's
-   * hint for the stage.
-   */
+  /** The blocks of `body` the Assistant wrote (ProjectStage.assistant_notes), word for word. */
+  assistantNotes: string[];
+  /** The panel's hint: the template's guidance for the stage, or the custom stage hint. Never the body. */
   hint: string;
   completedAt: string | null;
   /** The stage's own checklist, or its template's starting list while it has none and is not done. */
   checklist: ChecklistItem[];
+  /** The pictures in the stage, in order (the final stage's first is the cover). */
   pictures: StudioPictureView[];
+  /** Links and notes linked to the stage (a research "link only" save): small cards under the pictures. */
+  links: StudioPictureView[];
 }
 
 export interface MadeFromView {
   id: string;
   /** "Monsoon, Reel 10 s" for a saved motion ad: its text, format and length. */
   label: string;
-  /** "Ready", "Rendering" or "After publish". */
+  /** "Ready", "Rendering", "Failed", or for the portfolio PDF "After publish" until the project is published. */
   status: "Ready" | "Rendering" | "After publish" | "Failed";
   /** The video file when there is one, else the tool that makes it. */
   href: string;
   /** Whether "Remove" can delete it (a generated asset; not the portfolio PDF, which is made from the page). */
   removable: boolean;
+}
+
+/** A fabric or trim on the Workbench's Materials panel (Workbench.dc.html:88-90). */
+export interface WorkbenchMaterialView {
+  id: UUID;
+  /** "Khadi, 60s count. Supplier in Tiruppur" (materialLabel). */
+  label: string;
+  /** Its swatch photo, else the swatch's color; null without a swatch (a neutral tile). */
+  swatch: { src: string | null; color: Hex | null } | null;
+}
+
+export interface WorkbenchMaterialsView {
+  /** The first MATERIALS_SHOWN of the project's fabrics and trims, as Fabric and trims lists them. */
+  rows: WorkbenchMaterialView[];
+  /** How many the project has in all. */
+  count: number;
+  /** "₹9,566", what the priced quantities cost; null while nothing is priced and used in a look. */
+  costLabel: string | null;
+  /** The project's Fabric and trims. */
+  href: string;
+}
+
+/** How many materials the Workbench panel lists; the rest are in Fabric and trims. */
+export const MATERIALS_SHOWN = 4;
+
+/**
+ * A material as the Workbench panel writes it: its name, then who sells it and where,
+ * "Khadi, 60s count. Supplier in Tiruppur" (Workbench.dc.html:89), "Denim 10oz. Arvind,
+ * Ahmedabad", or the name alone.
+ */
+export function materialLabel(material: Pick<Material, "name" | "supplier" | "city">): string {
+  const name = material.name.trim().replace(/\.+$/, "") || "Unnamed material";
+  const supplier = material.supplier?.trim();
+  const city = material.city?.trim();
+  const where = supplier && city ? `${supplier}, ${city}` : supplier || (city ? `Supplier in ${city}` : "");
+  return where ? `${name}. ${where}` : name;
+}
+
+/** The Materials panel: the project's own fabrics and trims (the materials table). */
+export function workbenchMaterials(t: Tables, owner: Profile, projectId: UUID): WorkbenchMaterialsView {
+  const materials = t.materials.filter((material) => material.project_id === projectId && material.owner_id === owner.id);
+  const cost = collectionTotal(materials).cost;
+  return {
+    rows: materials.slice(0, MATERIALS_SHOWN).map((material) => {
+      const swatch = material.swatch_item_id
+        ? t.items.find((item) => item.id === material.swatch_item_id && item.owner_id === owner.id)
+        : undefined;
+      return {
+        id: material.id,
+        label: materialLabel(material),
+        swatch: swatch ? { src: fileHref(swatch.storage_path), color: swatch.palette[0]?.hex ?? null } : null,
+      };
+    }),
+    count: materials.length,
+    costLabel: cost > 0 ? `₹${formatAmount(cost)}` : null,
+    href: TOOLS.materials_tracker.href(projectId),
+  };
+}
+
+/** An item in the Workbench's Swatchbook picker ("Add from Swatchbook"). */
+export interface PickerItemView {
+  id: UUID;
+  kind: ItemKind;
+  src: string | null;
+  color: Hex;
+  label: string;
+  alt: string | null;
+  /** A note's first 140 characters; null for pictures and links. */
+  note: string | null;
+  /** Lowercased words to search: label, note, tags, palette names, source caption. */
+  search: string;
+  /** In this project's references. */
+  inReferences: boolean;
+  /** The stages of this project it is in. */
+  stages: StageKey[];
+  createdAt: string;
 }
 
 export interface WorkbenchProjectView {
@@ -656,36 +752,36 @@ export interface WorkbenchProjectView {
     dueDate: DateString | null;
     lookCount: number | null;
     published: boolean;
+    status: ProjectStatus;
+    /** status archived: listed under Finished; its tools stay closed except the tech pack. */
+    finished: boolean;
+    /** "/aditirao/monsoon/preview": the owner-only preview of the portfolio page, published or not. */
+    previewHref: string;
+    /** "/aditirao/monsoon": the public page's path, to copy (live only while published). */
+    publicPath: string;
+    showAiLog: boolean;
   };
   stages: WorkbenchStageView[];
   /** The stage selected when the page opens: the current one, or Final looks when all are done. */
   initialStage: StageKey;
   progress: number;
   references: StudioPictureView[];
+  /** The colors of the mood board stage's pictures (palettePulledFrom), for "Use as the project palette"; [] without any. */
+  moodPalette: PaletteColor[];
+  /** Every item of the student's, newest first, for "Add from Swatchbook". */
+  picker: PickerItemView[];
+  /** What deleting the project takes with it, for the confirm. */
+  footprint: ProjectFootprint;
+  /** Generated assets (motion ads, reels) and the portfolio PDF. */
   madeFrom: MadeFromView[];
-  materials: { color: Hex; label: string }[];
-  collaborators: { name: string; color: Hex; role: string }[];
-  /** The tech pack's look, for the Tech pack stage's flat preview. */
+  materials: WorkbenchMaterialsView;
+  /** The tech pack's look, for the Tech pack stage's flat preview (the flat drawn for its garment). */
   techPack: { lookName: string; garment: Garment } | null;
   techPackHref: string;
-  /** "Preview portfolio page" and the "View page" link after publishing. */
+  /** The public page, the "View page" link after publishing. */
   publicHref: string;
   /** Publishing needs a Brief and a Final look (docs/SCREENS.md §6). Labels of what is missing. */
   missingToPublish: string[];
-}
-
-const FORMAT_LABEL: Record<AdFormat, string> = { reel: "Reel", story: "Story", square: "Square" };
-
-/**
- * A generated asset's line under "Made from this project", from what it was made with: its
- * text, then its format and length, "Monsoon, Reel 10 s". Without a text, "Motion ad" or
- * "Reel".
- */
-export function assetLabel(asset: Pick<GeneratedAsset, "kind" | "settings">): string {
-  const { text, format, length_s: length } = asset.settings;
-  const name = text?.trim() || (asset.kind === "reel" ? "Reel" : "Motion ad");
-  const shape = [format ? FORMAT_LABEL[format] : null, length ? `${length} s` : null].filter(Boolean).join(" ");
-  return shape ? `${name}, ${shape}` : name;
 }
 
 const ASSET_STATUS: Record<AssetStatus, MadeFromView["status"]> = {
@@ -696,16 +792,16 @@ const ASSET_STATUS: Record<AssetStatus, MadeFromView["status"]> = {
 
 /**
  * The Workbench's stages: the project's own rows in order (skipped ones included, marked),
- * each with its template stage's tools, hint and starting checklist.
+ * each with its template stage's tools, hint and starting checklist (none for a custom stage).
  */
 function stageViews(t: Tables, project: Project): WorkbenchStageView[] {
   const { discipline } = project;
   const stages = stagesOf(t, project.id);
   const current = currentStage(stages);
-  const heroGarment = PLACEHOLDER_GARMENT[project.id] ?? null;
-  return stages.map((stage) => {
+  const last = stages.length - 1;
+  return stages.map((stage, index) => {
     const key = stage.stage;
-    const template = templateStageOf(discipline, key);
+    const template = stage.is_custom ? undefined : templateStageOf(discipline, key);
     const done = Boolean(stage.completed_at);
     const status: StageStatus = stage.skipped_at
       ? "skipped"
@@ -714,35 +810,35 @@ function stageViews(t: Tables, project: Project): WorkbenchStageView[] {
         : current?.id === stage.id
           ? "current"
           : "upcoming";
-    const body = stage.body;
-    const pictures = itemsByIds(t, projectItemIds(t, project.id, key))
-      .filter((item) => item.kind === "image")
-      .map((item) => pictureOf(item, key === "final" ? heroGarment : null));
+    const linked = itemsByIds(t, projectItemIds(t, project.id, key));
     const tools = [...(template?.tools ?? [])];
+    const alwaysOn = ALWAYS_ON.includes(key);
+    const neighbour = (offset: number) => stages[index + offset];
     return {
       key,
       position: stage.position,
       number: String(stage.position).padStart(2, "0"),
       label: stage.label,
+      templateLabel: template?.label ?? null,
       status,
       statusLabel: { done: "Done", current: "In progress", upcoming: "Not started", skipped: "Skipped" }[status],
+      isCustom: stage.is_custom,
+      alwaysOn,
+      canSkip: !alwaysOn,
+      canDelete: stage.is_custom && !alwaysOn,
+      canMoveEarlier: !alwaysOn && index > 0 && neighbour(-1)?.stage !== "brief",
+      canMoveLater: !alwaysOn && index < last && neighbour(1)?.stage !== "final",
       tools,
       showsPalette: template?.showsPalette ?? false,
       techPackStage: tools.includes("tech_pack"),
       title: stage.title,
-      body,
-      // A stage in progress says what is in and what is left, when the student has that
-      // line (Workbench.dc.html:114). Otherwise: the Brief's text is its content, shown in
-      // the panel; every other stage's text is its summary line (Workbench.dc.html:110-113).
-      hint:
-        (!done ? studioMock.STAGE_SUMMARY[stage.id] : undefined) ??
-        (key !== "brief" && body ? body : (template?.hint ?? "")),
+      body: stage.body,
+      assistantNotes: (stage.assistant_notes ?? []).map((note) => note.text),
+      hint: template?.hint ?? (stage.is_custom ? CUSTOM_STAGE_HINT : ""),
       completedAt: stage.completed_at,
-      checklist:
-        stage.checklist.length > 0 || done
-          ? stage.checklist
-          : (template?.defaultChecklist ?? []).map((item) => ({ label: item, done: false })),
-      pictures,
+      checklist: checklistOf(project, stage),
+      pictures: linked.filter((item) => item.kind === "image").map((item) => pictureOf(item)),
+      links: linked.filter((item) => item.kind !== "image").map((item) => pictureOf(item)),
     };
   });
 }
@@ -756,6 +852,54 @@ function missingToPublish(stages: WorkbenchStageView[]): string[] {
   return missing;
 }
 
+/** "Add from Swatchbook": every item of the student's, newest first, with where it is in this project. */
+function pickerOf(t: Tables, owner: Profile, project: Project): PickerItemView[] {
+  const links = t.project_items.filter((link) => link.project_id === project.id);
+  return t.items
+    .filter((item) => item.owner_id === owner.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((item) => {
+      const own = links.filter((link) => link.item_id === item.id);
+      const label = itemLabel(item);
+      return {
+        id: item.id,
+        kind: item.kind,
+        src: fileHref(item.storage_path),
+        color: item.palette[0]?.hex ?? EMPTY_TILE,
+        label,
+        alt: altOf(item),
+        note: item.kind === "note" && item.note ? item.note.slice(0, 140) : null,
+        search: [label, item.note ?? "", ...item.tags, ...item.palette.map((color) => color.name), sourceCaption(item)].join(" ").toLowerCase(),
+        inReferences: own.some((link) => link.stage === null),
+        stages: own.flatMap((link) => (link.stage ? [link.stage] : [])),
+        createdAt: item.created_at,
+      };
+    });
+}
+
+/** "Made from this project": its generated assets, then the portfolio PDF (made from the published page). */
+function madeFromOf(t: Tables, project: Project): MadeFromView[] {
+  const madeFrom: MadeFromView[] = t.generated_assets
+    .filter((asset) => asset.project_id === project.id && asset.kind !== "pdf")
+    .map((asset) => ({
+      id: asset.id,
+      label: assetLabel(asset),
+      status: ASSET_STATUS[asset.status],
+      href: fileHref(asset.storage_path) ?? (asset.kind === "reel" ? "/studio/tools/reels" : "/studio/tools/motion-ad"),
+      removable: true,
+    }));
+  if (madeFrom.length > 0 || project.published_at) {
+    madeFrom.push({
+      id: `pdf-${project.id}`,
+      label: "Portfolio PDF",
+      status: project.published_at ? "Ready" : "After publish",
+      href: `/studio/tools/portfolio-generator?project=${encodeURIComponent(project.id)}`,
+      removable: false,
+    });
+  }
+  return madeFrom;
+}
+
 export async function getWorkbenchProject(projectId: UUID): Promise<WorkbenchProjectView | null> {
   const { t, owner } = await session();
   return workbenchProjectView(t, owner, projectId);
@@ -767,25 +911,7 @@ export function workbenchProjectView(t: Tables, owner: Profile, projectId: UUID)
   const stages = stagesOf(t, project.id);
   const views = stageViews(t, project);
   const pack = t.tech_packs.find((candidate) => candidate.project_id === project.id);
-  const madeFrom: MadeFromView[] = t.generated_assets
-    .filter((asset) => asset.project_id === project.id && asset.kind !== "pdf")
-    .map((asset) => ({
-      id: asset.id,
-      label: studioMock.ASSET_DISPLAY[asset.id]?.workbench ?? assetLabel(asset),
-      status: ASSET_STATUS[asset.status],
-      href: fileHref(asset.storage_path) ?? (asset.kind === "reel" ? "/studio/tools/reels" : "/studio/tools/motion-ad"),
-      removable: true,
-    }));
-  if (madeFrom.length > 0 || project.published_at) {
-    // The PDF is made from the published page (Workbench.dc.html:86).
-    madeFrom.push({
-      id: `pdf-${project.id}`,
-      label: "Portfolio PDF",
-      status: "After publish",
-      href: "/studio/tools/portfolio-generator",
-      removable: false,
-    });
-  }
+  const publicPath = `/${owner.username}/${project.slug}`;
 
   return {
     project: {
@@ -796,85 +922,25 @@ export function workbenchProjectView(t: Tables, owner: Profile, projectId: UUID)
       dueDate: project.due_date,
       lookCount: project.look_count,
       published: project.published_at !== null,
+      status: project.status,
+      finished: project.status === "archived",
+      previewHref: `${publicPath}/preview`,
+      publicPath,
+      showAiLog: project.show_ai_log,
     },
     stages: views,
     initialStage: currentStage(stages)?.stage ?? "final",
     progress: projectProgress(stages),
     references: itemsByIds(t, projectItemIds(t, project.id, null)).map((item) => pictureOf(item)),
-    madeFrom,
-    materials: studioMock.materials[project.id] ?? [],
-    collaborators: studioMock.collaborators[project.id] ?? [],
-    techPack: pack
-      ? { lookName: pack.look_name, garment: PLACEHOLDER_GARMENT[project.id] ?? "dress" }
-      : null,
+    moodPalette: moodPaletteOf(t, project),
+    picker: pickerOf(t, owner, project),
+    footprint: projectFootprint(t, project),
+    madeFrom: madeFromOf(t, project),
+    materials: workbenchMaterials(t, owner, project.id),
+    techPack: pack ? { lookName: pack.look_name, garment: garmentFor(pack.look_name, project.title, project.description) } : null,
     techPackHref: techPackHref(project.id),
-    publicHref: `/${owner.username}/${project.slug}`,
+    publicHref: publicPath,
     missingToPublish: missingToPublish(views),
-  };
-}
-
-// ---------------------------------------------------------------------------------------
-// Front Row
-// ---------------------------------------------------------------------------------------
-
-export interface FrontRowView {
-  period: FrontRowPeriod;
-  totals: { views: number; recruiters: number };
-  series: { all: number[]; recruiters: number[]; marker: { index: number; label: string } | null; summary: string };
-  insights: { text: string; action?: string; hint?: string }[];
-  whoLooked: { role: string; kind: "Recruiter" | "Brand"; detail: string }[];
-  /** Published projects with views this period, most viewed first. */
-  projects: { id: UUID; title: string; color: Hex; views: number }[];
-  /** Shares in percent, largest first. */
-  sources: { source: EventSource; label: string; share: number }[];
-  assets: { id: UUID; title: string; color: Hex; stat: string }[];
-  /** The portfolio link to share from the empty state. */
-  portfolioHref: string;
-  /** Whether there is anything to show yet; the page shows its empty state when not. */
-  hasData: boolean;
-}
-
-export const SOURCE_LABELS: Record<EventSource, string> = {
-  instagram: "Instagram bio link",
-  qr: "QR cards at the show",
-  linkedin: "LinkedIn",
-  search: "Notch search",
-  direct: "Direct",
-};
-
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
-
-export async function getFrontRow(period: FrontRowPeriod): Promise<FrontRowView> {
-  const { t, owner } = await session();
-  return frontRowView(t, owner, period);
-}
-
-export function frontRowView(t: Tables, owner: Profile, period: FrontRowPeriod): FrontRowView {
-  const series = studioMock.viewSeries[period];
-  const views = studioMock.projectViews[period];
-  return {
-    period,
-    totals: { views: sum(series.all), recruiters: sum(series.recruiters) },
-    series,
-    insights: studioMock.insights,
-    whoLooked: studioMock.whoLooked,
-    projects: ownProjects(t, owner)
-      .filter((project) => project.published_at && views[project.id])
-      .map((project) => ({ id: project.id, title: project.title, color: project.color, views: views[project.id] }))
-      .sort((a, b) => b.views - a.views),
-    sources: (Object.entries(studioMock.sourceShares[period]) as [EventSource, number][])
-      .map(([source, share]) => ({ source, label: SOURCE_LABELS[source], share }))
-      .sort((a, b) => b.share - a.share),
-    assets: t.generated_assets
-      .filter((asset) => asset.owner_id === owner.id && studioMock.assetStats[asset.id])
-      .map((asset) => ({
-        id: asset.id,
-        title: studioMock.ASSET_DISPLAY[asset.id]?.frontRow ?? "Motion ad",
-        color: studioMock.ASSET_DISPLAY[asset.id]?.color ?? "#6F7479",
-        stat: studioMock.assetStats[asset.id],
-      })),
-    portfolioHref: `/${owner.username}`,
-    hasData: hasMockActivity(owner),
   };
 }
 
@@ -885,6 +951,7 @@ export function frontRowView(t: Tables, owner: Profile, period: FrontRowPeriod):
 export interface ToolProjectView extends StudioProjectRef {
   description: string;
   template: TemplateId;
+  /** The flat the tools draw for the project when it has no picture: from its words (garmentFor). */
   garment: Garment;
 }
 
@@ -893,7 +960,7 @@ function toolProjectOf(project: Project): ToolProjectView {
     ...refOf(project),
     description: project.description,
     template: project.template,
-    garment: PLACEHOLDER_GARMENT[project.id] ?? "dress",
+    garment: garmentFor(project.title, project.description),
   };
 }
 
@@ -901,32 +968,6 @@ function toolProjectOf(project: Project): ToolProjectView {
 function toolProject(t: Tables, owner: Profile, projectId?: string | null): Project | null {
   const active = activeProjects(t, owner);
   return active.find((project) => project.id === projectId) ?? active[0] ?? null;
-}
-
-/**
- * The palette pulled from a project's pictures (their stored palettes, src/lib/palette.ts):
- * colors by name, the most used names first (counting where each sits in a picture's palette,
- * most used first), each name once with the hex it has where it is most used, at most
- * MAX_PALETTE. [] when no picture has colors yet.
- */
-export function palettePulledFrom(items: readonly Pick<Item, "palette">[]): PaletteColor[] {
-  const names = new Map<string, { hex: Hex; weight: number; best: number; first: number }>();
-  let order = 0;
-  for (const item of items) {
-    item.palette.forEach((color, index) => {
-      const weight = MAX_PALETTE - Math.min(index, MAX_PALETTE - 1);
-      const known = names.get(color.name);
-      if (!known) names.set(color.name, { hex: color.hex, weight, best: weight, first: order++ });
-      else {
-        known.weight += weight;
-        if (weight > known.best) Object.assign(known, { hex: color.hex, best: weight });
-      }
-    });
-  }
-  return [...names.entries()]
-    .sort(([, a], [, b]) => b.weight - a.weight || a.first - b.first)
-    .slice(0, MAX_PALETTE)
-    .map(([name, { hex }]) => ({ name, hex }));
 }
 
 export interface GeneratorView {
@@ -945,6 +986,8 @@ export interface GeneratorView {
   owner: { fullName: string; discipline: string };
   /** The public project page, where "Publish web portfolio" leads. */
   publicHref: string;
+  /** Whether the project is published: "Your published page uses this template". */
+  published: boolean;
   /** What publishing still needs (a Brief and a Final look), as on the Workbench. */
   missingToPublish: string[];
 }
@@ -958,12 +1001,11 @@ export async function getGenerator(projectId?: string | null): Promise<Generator
 export function generatorView(t: Tables, owner: Profile, projectId?: string | null): GeneratorView | null {
   const project = toolProject(t, owner, projectId);
   if (!project) return null;
-  const garment = PLACEHOLDER_GARMENT[project.id] ?? null;
   const finalIds = projectItemIds(t, project.id, "final");
   const ids = [...new Set([...finalIds, ...projectItemIds(t, project.id)])];
   const files = itemsByIds(t, ids)
     .filter((item) => item.kind === "image")
-    .map((item) => pictureOf(item, finalIds.includes(item.id) ? garment : null));
+    .map((item) => pictureOf(item));
   // The template's mood board stage ("mood", "concept" or "moodboard") gives the preview's text
   // and pictures.
   const moodKey = templateFor(project.discipline).find((stage) => stage.showsPalette)?.key ?? "";
@@ -984,6 +1026,7 @@ export function generatorView(t: Tables, owner: Profile, projectId?: string | nu
     supporting: mood.slice(0, 2),
     owner: { fullName: owner.full_name, discipline: disciplineLabel(owner.discipline) },
     publicHref: `/${owner.username}/${project.slug}`,
+    published: project.published_at !== null,
     missingToPublish: missingToPublish(stageViews(t, project)),
   };
 }
@@ -991,9 +1034,9 @@ export function generatorView(t: Tables, owner: Profile, projectId?: string | nu
 export interface MotionAdView {
   project: ToolProjectView;
   projects: StudioProjectRef[];
-  /** The text on the ad to start with: the title up to its first comma ("Monsoon"). */
+  /** The text on the ad to start with: the title up to its first comma. */
   defaultText: string;
-  /** "Aditi Rao, textile design" (MotionAd.dc.html:51). */
+  /** "<name>, textile design" (MotionAd.dc.html:51). */
   subtitle: string;
 }
 
@@ -1016,6 +1059,7 @@ export function motionAdView(t: Tables, owner: Profile, projectId?: string | nul
 
 export interface TechPackView {
   project: ToolProjectView;
+  /** The active projects, plus this one when it is finished. */
   projects: StudioProjectRef[];
   /** null when the project has no tech pack yet; the builder offers to start one. */
   techPack: TechPack | null;
@@ -1026,13 +1070,15 @@ export async function getTechPack(projectId: UUID): Promise<TechPackView | null>
   return techPackView(t, owner, projectId);
 }
 
+/** Any of the student's own projects, finished ones included (its Tech pack stage links here). */
 export function techPackView(t: Tables, owner: Profile, projectId: UUID): TechPackView | null {
-  const project = activeProjects(t, owner).find((candidate) => candidate.id === projectId);
+  const project = ownProjects(t, owner).find((candidate) => candidate.id === projectId);
   if (!project) return null;
+  const pack = t.tech_packs.find((candidate) => candidate.project_id === project.id) ?? null;
+  const active = activeProjects(t, owner);
   return {
-    project: toolProjectOf(project),
-    projects: activeProjects(t, owner).map(refOf),
-    techPack: t.tech_packs.find((pack) => pack.project_id === project.id) ?? null,
+    project: { ...toolProjectOf(project), garment: garmentFor(pack?.look_name, project.title, project.description) },
+    projects: (active.some((candidate) => candidate.id === project.id) ? active : [...active, project]).map(refOf),
+    techPack: pack,
   };
 }
-

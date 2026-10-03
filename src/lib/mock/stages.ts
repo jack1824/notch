@@ -32,6 +32,7 @@ export function stagesFromTemplate(
       body: own?.body ?? null,
       completed_at: own && "completed_at" in own ? (own.completed_at ?? null) : allDoneAt,
       checklist: own?.checklist ?? [],
+      assistant_notes: [],
     };
   });
 }

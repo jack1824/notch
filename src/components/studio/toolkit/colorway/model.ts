@@ -62,6 +62,7 @@ export function savedVariants(
       repeat_id: null,
       palette: row.palette,
       output_item_id: null,
+      name: null,
       created_at: row.createdAt,
     };
     const variant = variantFromRecord(record, sources, ground);

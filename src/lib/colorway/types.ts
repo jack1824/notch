@@ -28,6 +28,8 @@ export interface Colorway {
   palette: PaletteColor[];
   /** The exported recolor, saved as an item; null until exported. */
   output_item_id: UUID | null;
+  /** The student's name for it, up to 80 characters ("Rust and indigo"); null until named (step 5). */
+  name: string | null;
   created_at: Timestamp;
 }
 

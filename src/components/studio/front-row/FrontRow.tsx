@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import { SegmentedControl, type SegmentedControlOption } from "@/components/ui/SegmentedControl";
-import type { FrontRowPeriod, FrontRowView } from "@/lib/data/studio";
+import type { FrontRowPeriod, FrontRowView } from "@/lib/data/front-row";
 import { FrontRowEmpty } from "./FrontRowEmpty";
 import { FrontRowInsights } from "./FrontRowInsights";
 import { PortfolioViews } from "./PortfolioViews";
 import { ProjectViews } from "./ProjectViews";
 import { ReelsAndAds } from "./ReelsAndAds";
+import { ShareLinks } from "./ShareLinks";
 import { VisitorSources } from "./VisitorSources";
 import { WhoLooked } from "./WhoLooked";
 
 // Front Row (docs/mockups/FrontRow.dc.html, docs/SCREENS.md §7): who looked at the
 // portfolio and what to do next. All three periods arrive at once, so switching is instant;
 // the choice is kept in the URL (?period=) so a reload or a shared link opens on it. Before
-// anyone has looked there is nothing to show per period, so the control is left out.
+// anyone has looked there is nothing to show per period, so the control is left out. The
+// share links are there either way (under the sources, or in the empty state).
 
 const PERIODS: readonly SegmentedControlOption<FrontRowPeriod>[] = [
   { value: "7d", label: "7 days" },
@@ -29,11 +31,6 @@ export interface FrontRowProps {
   empty?: boolean;
 }
 
-/** "Monsoon, reworked in khadi" is "Monsoon" in a sentence. */
-function shortTitle(title: string): string {
-  return title.split(",")[0].trim();
-}
-
 export function FrontRow({ views, initialPeriod, empty = false }: FrontRowProps) {
   const [period, setPeriod] = useState(initialPeriod);
   const view = views[period];
@@ -46,8 +43,6 @@ export function FrontRow({ views, initialPeriod, empty = false }: FrontRowProps)
     url.searchParams.set("period", next);
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
   }
-
-  const lead = view.projects[0];
 
   return (
     // Page padding 26 32 (FrontRow.dc.html:23), 20 16 on phones. From lg the page fills the
@@ -68,25 +63,25 @@ export function FrontRow({ views, initialPeriod, empty = false }: FrontRowProps)
       </div>
 
       {empty ? (
-        <FrontRowEmpty portfolioHref={view.portfolioHref} />
+        <FrontRowEmpty portfolioHref={view.portfolioHref} shareLinks={view.shareLinks} hasPublished={view.hasPublished} />
       ) : (
         <>
-          <FrontRowInsights
-            insights={view.insights}
-            leadProject={lead ? shortTitle(lead.title) : null}
-            portfolioHref={view.portfolioHref}
-          />
+          <FrontRowInsights insights={view.insights} portfolioHref={view.portfolioHref} shareLinks={view.shareLinks} />
 
           {/* FrontRow.dc.html:48-72: the chart takes 1.6 parts, Who looked 1. Stacked below lg. */}
           <div className="flex flex-col gap-4 lg:flex-row">
             <PortfolioViews totals={view.totals} series={view.series} className="min-w-0 lg:flex-[1.6]" />
-            <WhoLooked viewers={view.whoLooked} className="min-w-0 lg:flex-1" />
+            <WhoLooked audience={view.audience} className="min-w-0 lg:flex-1" />
           </div>
 
           {/* FrontRow.dc.html:74-96: three equal panels that fill the rest of the height. */}
           <div className="flex flex-col gap-4 lg:flex-1 lg:flex-row">
             <ProjectViews projects={view.projects} className="min-w-0 lg:flex-1" />
-            <VisitorSources sources={view.sources} className="min-w-0 lg:flex-1" />
+            <VisitorSources
+              sources={view.sources}
+              footer={<ShareLinks links={view.shareLinks} portfolioHref={view.portfolioHref} hasPublished={view.hasPublished} />}
+              className="min-w-0 lg:flex-1"
+            />
             <ReelsAndAds assets={view.assets} className="min-w-0 lg:flex-1" />
           </div>
         </>

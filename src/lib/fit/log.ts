@@ -2,7 +2,7 @@ import { counted } from "../range/format";
 import { listedLooks, renumberedLook } from "../range/looks";
 import type { LookRenumbering } from "../range/types";
 import type { DateString, UUID } from "../types";
-import { PHOTO_VIEWS, type Fitting, type PhotoView } from "./types";
+import { PHOTO_VIEWS, type FitMeasured, type Fitting, type PhotoView } from "./types";
 
 // The Fit Log's list of fittings (docs/BRANCH_AI_PLAN.md §5.6, lines 167-171; docs/SCREENS.md
 // §25; FitLog.dc.html): fittings per look in order, the looks pane's counts ("2 fits",
@@ -14,6 +14,13 @@ import { PHOTO_VIEWS, type Fitting, type PhotoView } from "./types";
 /** The longest text each field keeps, and the most photos. Ours. */
 export const MAX_FIT_TEXT = 2000;
 export const MAX_FIT_PHOTOS = PHOTO_VIEWS.length;
+/**
+ * What a fitting's measurements keep, as the tech pack's own limits (saveTechPack): up to 60
+ * points, codes of up to 4 characters, 0 to 1000 cm.
+ */
+export const MAX_FIT_POINTS = 60;
+export const MAX_FIT_CODE = 4;
+export const MAX_FIT_CM = 1000;
 
 /** A look's fittings, fit 1 first. */
 export function fittingsForLook(fittings: readonly Fitting[], lookNo: number): Fitting[] {
@@ -104,7 +111,28 @@ export function newFitting(
     issues: "",
     changes: "",
     next_steps: "",
+    measured: {},
   };
+}
+
+/**
+ * What was measured at a fitting, as it is saved: each point code (trimmed, up to
+ * MAX_FIT_CODE characters) with its cm from 0 to MAX_FIT_CM, to a hundredth. Anything else
+ * (a missing or non-numeric value, a code too long) is left out, the first of a repeated code
+ * wins, and at most MAX_FIT_POINTS points are kept.
+ */
+export function cleanMeasured(raw: unknown): FitMeasured {
+  const measured: FitMeasured = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return measured;
+  let points = 0;
+  for (const [key, value] of Object.entries(raw)) {
+    const code = key.trim();
+    if (points >= MAX_FIT_POINTS || code.length > MAX_FIT_CODE || Object.hasOwn(measured, code)) continue;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > MAX_FIT_CM) continue;
+    measured[code] = Math.round(value * 100) / 100;
+    points += 1;
+  }
+  return measured;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -154,7 +182,7 @@ export function validateFitting(
 
   if (!isDateString(input.fitted_on)) problems.push({ field: "fitted_on", message: "Enter the date of the fitting." });
 
-  if (!Array.isArray(input.photo_item_ids) || input.photo_item_ids.some((id) => typeof id !== "string" || id === "")) {
+  if (!Array.isArray(input.photo_item_ids) || input.photo_item_ids.some((id) => id !== null && (typeof id !== "string" || id === ""))) {
     problems.push({ field: "photo_item_ids", message: "Add the photos again." });
   } else if (input.photo_item_ids.length > MAX_FIT_PHOTOS) {
     problems.push({ field: "photo_item_ids", message: "Add up to three photos: front, side and back." });

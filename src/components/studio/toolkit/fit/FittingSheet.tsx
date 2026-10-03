@@ -16,9 +16,9 @@ import { settle } from "@/lib/saving";
 import type { UUID } from "@/lib/types";
 
 // Logs a fitting, or changes one (docs/BRANCH_AI_PLAN.md §5.6: "date, photos (front, side,
-// back), issues, changes made, next steps"). Photos are kept in that order (fitPhotos in
-// src/lib/fit/log.ts reads them by place), so the side photo follows the front and the back
-// follows the side; only the last one can be taken out. Issues and changes are one per line,
+// back), issues, changes made, next steps"). Each view is a slot that keeps its place
+// (fitPhotos in src/lib/fit/log.ts reads them by place; an empty slot is null), so any view can
+// be added or taken out without moving the others. Issues and changes are one per line,
 // as the notes pane numbers them. The engine's checks (validateFitting) answer in the form when
 // a save is refused; nothing is lost from the fields. Deleting asks once, in place.
 
@@ -70,15 +70,13 @@ export function FittingSheet({ open, onOpenChange, mode, projectId, pictures, st
   const issuesHint = useId();
   const changesHint = useId();
 
-  const filled = slots.findIndex((slot) => slot === null);
-  const count = filled === -1 ? slots.length : filled;
   const activeIndex = active ? PHOTO_VIEWS.indexOf(active) : -1;
 
   function choose(id: UUID | null, preview?: string) {
     if (activeIndex < 0) return;
     if (id === null) {
-      // Only the last photo comes out, so the others keep their views.
-      setSlots((current) => current.map((slot, index) => (index >= activeIndex ? null : slot)));
+      // Only this view's photo comes out; the others keep their places.
+      setSlots((current) => current.map((slot, index) => (index === activeIndex ? null : slot)));
       return;
     }
     const picture = pictures.find((candidate) => candidate.id === id);
@@ -93,7 +91,7 @@ export function FittingSheet({ open, onOpenChange, mode, projectId, pictures, st
     setError(null);
     const fields = {
       fitted_on: date,
-      photo_item_ids: slots.slice(0, count).map((slot) => (slot as Slot).id),
+      photo_item_ids: slots.map((slot) => slot?.id ?? null),
       issues,
       changes,
       next_steps: nextSteps,
@@ -146,21 +144,18 @@ export function FittingSheet({ open, onOpenChange, mode, projectId, pictures, st
           <div className="grid grid-cols-3 gap-3">
             {PHOTO_VIEWS.map((view, index) => {
               const slot = slots[index];
-              const allowed = index <= count;
               const isActive = active === view;
               return (
                 <button
                   key={view}
                   type="button"
-                  disabled={!allowed}
                   aria-pressed={isActive}
-                  aria-label={slot ? `${VIEW_LABELS[view]} photo, chosen. Change it` : allowed ? `Add the ${view} photo` : `${VIEW_LABELS[view]} photo, after the ${PHOTO_VIEWS[index - 1]} photo`}
+                  aria-label={slot ? `${VIEW_LABELS[view]} photo, chosen. Change it` : `Add the ${view} photo`}
                   onClick={() => setActive(isActive ? null : view)}
                   className={cx(
                     "relative flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden border text-13 transition-colors",
                     slot ? "border-line bg-paper-2" : "border-dashed border-line text-ink-2 hover:border-chalk",
                     isActive && "ring-2 ring-ink ring-offset-2 ring-offset-paper",
-                    !allowed && "cursor-not-allowed text-chalk hover:border-line",
                   )}
                   style={slot && !slot.src ? { backgroundColor: slot.color } : undefined}
                 >
@@ -191,7 +186,6 @@ export function FittingSheet({ open, onOpenChange, mode, projectId, pictures, st
               projectId={projectId}
               stage="fit"
               uploadLabel={active ? `Upload the ${active} photo` : "Upload a photo"}
-              allowNone={activeIndex >= 0 && activeIndex === count - 1}
             />
           </div>
         </div>

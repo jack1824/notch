@@ -1,12 +1,16 @@
+import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/Panel";
 import { cx } from "@/lib/cx";
-import type { FrontRowView } from "@/lib/data/studio";
+import type { FrontRowView } from "@/lib/data/front-row";
 
 // "Where visitors came from" (FrontRow.dc.html:81-90): one stacked bar of the sources and a
-// legend that also prints each share, so the colors never carry the numbers alone.
+// legend that also prints each share, so the colors never carry the numbers alone. Under them,
+// the links to share (`footer`): the tagged ?ref= links are what fill this panel.
 
 export interface VisitorSourcesProps {
   sources: FrontRowView["sources"];
+  /** The share links (ShareLinks), under the sources. */
+  footer?: ReactNode;
   className?: string;
 }
 
@@ -22,6 +26,7 @@ const SWATCH: Record<Source, { className?: string; color?: string }> = {
   qr: { className: "bg-tape" },
   linkedin: { color: "#6C7FA8" },
   search: { className: "bg-line" },
+  other: { className: "bg-ink-2" },
   direct: { className: "bg-chalk" },
 };
 
@@ -38,7 +43,7 @@ function Swatch({ source, className, style }: { source: Source; className?: stri
   );
 }
 
-export function VisitorSources({ sources, className }: VisitorSourcesProps) {
+export function VisitorSources({ sources, footer, className }: VisitorSourcesProps) {
   const ordered = [...sources].sort((a, b) => ORDER.indexOf(a.source) - ORDER.indexOf(b.source));
   const total = ordered.reduce((sum, source) => sum + source.share, 0);
 
@@ -50,6 +55,7 @@ export function VisitorSources({ sources, className }: VisitorSourcesProps) {
       titleSize={17}
       padding={20}
       gap={10}
+      footer={footer}
       className={cx("@container", className)}
     >
       {total > 0 ? (
@@ -67,7 +73,9 @@ export function VisitorSources({ sources, className }: VisitorSourcesProps) {
                     share do not fit on one line in every cell, and a mix looks accidental. */}
                 <span className="flex min-w-0 flex-col">
                   <span>{source.label}</span>
-                  <span className="font-mono text-12 text-chalk">{source.share}%</span>
+                  <span className="font-mono text-12 text-chalk">
+                    {source.share}%<span className="sr-only">{`, ${source.count} ${source.count === 1 ? "visit" : "visits"}`}</span>
+                  </span>
                 </span>
               </li>
             ))}

@@ -12,6 +12,7 @@ export const DABU: CraftDoc = {
   region: "Rajasthan",
   cluster: "Bagru",
   visited_on: null,
+  added_to_portfolio: false,
   artisans: [
     { name: "[Artisan name]", role: "Master printer", consent: true, credit_as: "" },
     { name: "[Artisan name]", role: "Dyer", consent: true, credit_as: "" },

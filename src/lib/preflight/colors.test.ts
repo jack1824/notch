@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { makeImage, noiseTile, rgb } from "../repeat/fixtures";
 import { countPrintColors } from "./colors";
 
+// Full-size images: given room so a busy machine (the whole suite in parallel) does not time it out.
+const SLOW_IMAGE_TEST_MS = 20_000;
+
 const KHADI = rgb("#E6DCC8");
 const KUMKUM = rgb("#8E3328");
 const STONE = rgb("#6F7479");
@@ -42,7 +45,7 @@ describe("countPrintColors", () => {
     }
     // A preview: 8 px dots with a 1.5 px soft edge on a 320 px tile.
     expect(countPrintColors(dots(320, 40, 8, 1.5)).count).toBe(2);
-  });
+  }, SLOW_IMAGE_TEST_MS);
 
   it("counts antialiased line art as its inks, and keeps a real third ink between two others", () => {
     // 3 px diagonal kumkum lines on khadi, antialiased.

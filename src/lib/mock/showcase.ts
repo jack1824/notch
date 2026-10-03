@@ -288,6 +288,7 @@ export const showcaseItems: Item[] = SPECS.map((spec) => ({
   note: null,
   alt_text: null,
   storage_path: null,
+  cutout_path: null,
   url: null,
   source: "upload",
   source_label: null,

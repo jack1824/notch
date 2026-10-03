@@ -1,4 +1,5 @@
 import { counted } from "../range/format";
+import { MAX_FIT_CM } from "./log";
 import type { Measurement, TechPack } from "../types";
 import type {
   FitCheckSummary,
@@ -18,8 +19,8 @@ import type {
 // adds the measurements: each point of measure taken on the toile is checked against the look's
 // tech pack at its sample size, within the point's tolerance (TechPack.measurements, the
 // Measurement shape in src/lib/types.ts), and two fittings are compared point by point to show
-// which moved into tolerance, which moved out, and which got closer. Measurements have no
-// column in `fittings` yet (types.ts), so they come in as FitMeasured.
+// which moved into tolerance, which moved out, and which got closer. What was measured comes
+// in as FitMeasured (a fitting's `measured`, types.ts).
 //
 // A point is in tolerance when |measured − spec| ≤ tolerance, both to a hundredth of a cm. A
 // negative or missing tolerance counts as 0. Measured codes that are not in the tech pack are
@@ -139,6 +140,18 @@ export function compareFittings(spec: FitSpec, a: MeasuredFit, b: MeasuredFit): 
 // ---------------------------------------------------------------------------------------
 // What the screen prints
 // ---------------------------------------------------------------------------------------
+
+/**
+ * A measurement as typed on the Fit Log, in cm: a number from 0 to MAX_FIT_CM ("93,5" reads
+ * as 93.5), undefined for an empty field (not measured), or null for text that is not a
+ * measurement ("abc", "-3", "1200").
+ */
+export function typedCm(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === "") return undefined;
+  const value = Number(trimmed.replace(",", "."));
+  return Number.isFinite(value) && value >= 0 && value <= MAX_FIT_CM ? value : null;
+}
 
 /** cm as data: 1.5 → "1.5", 2 → "2". */
 export function formatCm(value: number): string {

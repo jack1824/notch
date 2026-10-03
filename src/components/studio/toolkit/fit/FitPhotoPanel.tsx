@@ -16,11 +16,6 @@ export interface FitPhotoPanelProps {
   view: PhotoView;
   /** Opens the fitting's form at this view's photo. */
   onAddPhoto: (view: PhotoView) => void;
-  /**
-   * The view to add before this one, or null when this one can be added now: photos are kept
-   * front, side, back, in order, so a back photo waits for the side one.
-   */
-  needsFirst: PhotoView | null;
   className?: string;
 }
 
@@ -28,8 +23,7 @@ function altFor(photo: FitPhotoView, fitting: FittingView, view: PhotoView): str
   return photo.alt ?? `${fitting.name}, ${view}`;
 }
 
-export function FitPhotoPanel({ fitting, view, onAddPhoto, needsFirst, className }: FitPhotoPanelProps) {
-  const adds = needsFirst ?? view;
+export function FitPhotoPanel({ fitting, view, onAddPhoto, className }: FitPhotoPanelProps) {
   const photo = fitting.photos[view];
   return (
     <figure className={cx("flex min-w-0 flex-col gap-2", className)}>
@@ -50,15 +44,14 @@ export function FitPhotoPanel({ fitting, view, onAddPhoto, needsFirst, className
             </svg>
             <div className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-2 sm:inset-x-4 sm:bottom-4">
               <p className="text-13 text-ink-2">{`No ${view} photo yet`}</p>
-              {needsFirst ? <p className="text-12 text-ink-2">{`Photos go front, side, back: add the ${needsFirst} photo first.`}</p> : null}
               <Button
                 variant="onDarkOutline"
                 size="sm"
                 icon={ImagePlus}
-                onClick={() => onAddPhoto(adds)}
-                aria-label={`Add the ${adds} photo of ${fitting.name.toLowerCase()}`}
+                onClick={() => onAddPhoto(view)}
+                aria-label={`Add the ${view} photo of ${fitting.name.toLowerCase()}`}
               >
-                <span className="@max-[260px]:hidden">{`Add the ${adds} photo`}</span>
+                <span className="@max-[260px]:hidden">{`Add the ${view} photo`}</span>
                 <span className="hidden @max-[260px]:inline">Add photo</span>
               </Button>
             </div>

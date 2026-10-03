@@ -14,6 +14,7 @@ import {
   summarizeChecks,
   techPackForLook,
   toleranceOf,
+  typedCm,
 } from "./compare";
 import type { FitSpec, MeasuredFit } from "./types";
 
@@ -169,6 +170,21 @@ describe("compareFittings", () => {
     const comparison = compareFittings(CHORE_COAT, { fit_no: 1, measured: {} }, { fit_no: 2, measured: {} });
     expect(comparison.summary).toMatchObject({ notMeasured: 4, noSpec: 1 });
     expect(fitSummaryLine(comparison.summary.before)).toBe("0 of 5 points in tolerance, 4 not measured, 1 with no spec");
+  });
+});
+
+describe("typedCm", () => {
+  it("reads a typed measurement in cm, with a comma as the decimal point", () => {
+    expect(typedCm("93")).toBe(93);
+    expect(typedCm(" 93,5 ")).toBe(93.5);
+    expect(typedCm("0")).toBe(0);
+    expect(typedCm("1000")).toBe(1000);
+  });
+
+  it("tells an empty field from text that is not a measurement", () => {
+    expect(typedCm("")).toBeUndefined();
+    expect(typedCm("   ")).toBeUndefined();
+    for (const text of ["abc", "-3", "1200", "9a", "Infinity"]) expect(typedCm(text), text).toBeNull();
   });
 });
 

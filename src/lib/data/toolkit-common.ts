@@ -1,4 +1,4 @@
-import { sourceCaption } from "../captions";
+import { itemLabel } from "../captions";
 import { canPublish, craftChecks } from "../crafts/checks";
 import type { CraftDoc } from "../crafts/types";
 import { publicCraftDoc, type PublicCraftDoc } from "../crafts/view";
@@ -7,12 +7,11 @@ import { fileHref } from "../files";
 import { partnersFor } from "../print/partners";
 import type { PartnerType, PrintPartner } from "../print/types";
 import { countedStages, currentStage } from "../progress";
-import { readTables } from "../store/db";
 import type { Tables } from "../store/tables";
 import { workbenchHref } from "../studio-nav";
 import type { Hex, Item, ItemKind, PaletteColor, Profile, Project, ProjectStage, StageKey, UUID } from "../types";
-import { currentStudentUsername } from "./persona";
-import { altOf, studentOf, type StudioProjectRef } from "./studio";
+import { studioSession } from "./session";
+import { altOf, type StudioProjectRef } from "./studio";
 
 // What every toolkit screen reads (docs/SCREENS.md §15–26), so the builders' own data views
 // (src/lib/data/<area>.ts) share one way to pick a project, name its stage, list the student's
@@ -21,8 +20,7 @@ import { altOf, studentOf, type StudioProjectRef } from "./studio";
 
 /** The tables as stored now, and the signed-in student (a development persona until M4). */
 export async function getStudioSession(): Promise<{ t: Tables; owner: Profile }> {
-  const [t, username] = await Promise.all([readTables(), currentStudentUsername()]);
-  return { t, owner: studentOf(t, username) };
+  return studioSession();
 }
 
 /**
@@ -136,7 +134,7 @@ const EMPTY_TILE: Hex = "#E6E8E1";
 export interface ToolItemOption {
   id: UUID;
   kind: ItemKind;
-  /** Its title, or its source caption when it has none. */
+  /** Its title, else "Picture, Oct 3" for an unnamed upload, else its source caption (itemLabel); never "Upload". */
   label: string;
   /** The stored image (fileHref), or null for an item without a file. */
   src: string | null;
@@ -176,7 +174,7 @@ export function toolItems(t: Tables, owner: Profile, options: ToolItemsOptions =
       return {
         id: item.id,
         kind: item.kind,
-        label: item.title ?? sourceCaption(item),
+        label: itemLabel(item),
         src: fileHref(item.storage_path),
         color: item.palette[0]?.hex ?? EMPTY_TILE,
         palette: item.palette,

@@ -19,6 +19,8 @@ export interface PortfolioHeaderProps extends ComponentProps<"header"> {
    * the facts that make an About section (aboutFacts).
    */
   sectionLinks?: boolean;
+  /** Show "Download PDF". Default true; off while nothing is published (the PDF would be empty). */
+  printable?: boolean;
 }
 
 // Work and About: 44px text links, 15px 500, padded 0 18 (Portfolio.dc.html:27-28).
@@ -49,6 +51,7 @@ export function PortfolioHeader({
   profile,
   linkName = false,
   sectionLinks = true,
+  printable = true,
   className,
   ...props
 }: PortfolioHeaderProps) {
@@ -106,7 +109,7 @@ export function PortfolioHeader({
       >
         {sectionLinks && sectionLink("work", "Work")}
         {showAbout && sectionLink("about", "About")}
-        <PrintButton className={pdfPill} />
+        {printable && <PrintButton className={pdfPill} />}
         {hasContact(profile) && (
           <Button asChild variant="dark" size="header" className={contactPill}>
             <a href={contactHref(profile)}>Get in touch</a>

@@ -1,19 +1,22 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { removeGeneratedAsset } from "@/app/studio/actions";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
-import type { MadeFromView, WorkbenchProjectView } from "@/lib/data/studio";
+import type { MadeFromView, WorkbenchMaterialView, WorkbenchProjectView } from "@/lib/data/studio";
+import { counted } from "@/lib/range/format";
 import { SAVE_FAILED, settle } from "@/lib/saving";
 
 // The Workbench's right column (Workbench.dc.html:81-98): what has been made from the
-// project, its materials and its collaborators. The parent lays the three panels out: a
-// column beside the stage panel from xl, a grid under it below.
+// project and its materials, the fabrics and trims logged in Fabric and trims (the first few,
+// how many and what they cost, and the way into the tracker). The mockup's Collaborators
+// panel waits for a collaborators record: there is nothing to list yet. The parent lays the
+// panels out: a column beside the stage panel from xl, a grid under it below.
 //
 // A generated asset (a motion ad, a reel) has a quiet "Remove" at the end of its row. It asks
 // first, in the row itself: the question, then "Remove" and "Keep", with focus on "Keep" (the
@@ -64,7 +67,6 @@ export interface ProjectSidePanelsProps {
   publicHref: string | null;
   madeFrom: MadeFromView[];
   materials: WorkbenchProjectView["materials"];
-  collaborators: WorkbenchProjectView["collaborators"];
 }
 
 export function ProjectSidePanels({
@@ -73,7 +75,6 @@ export function ProjectSidePanels({
   publicHref,
   madeFrom,
   materials,
-  collaborators,
 }: ProjectSidePanelsProps) {
   const { toast } = useToast();
   /** Assets removed here, hidden over the props until the refreshed page drops them. */
@@ -191,45 +192,55 @@ export function ProjectSidePanels({
       </Panel>
 
       <Panel title="Materials" titleSize={16} padding={18} gap={10}>
-        {materials.length > 0 ? (
+        {materials.rows.length > 0 ? (
           <ul className="flex flex-col gap-2.5">
-            {materials.map((material) => (
-              <li key={material.label} className="flex items-center gap-2.5 text-14">
-                <span
-                  aria-hidden="true"
-                  className="size-8 shrink-0 border border-line forced-color-adjust-none"
-                  style={{ backgroundColor: material.color }}
-                />
-                {material.label}
+            {materials.rows.map((material) => (
+              <li key={material.id} className="flex items-center gap-2.5 text-14">
+                <MaterialSwatch swatch={material.swatch} />
+                <span className="min-w-0 wrap-break-word">{material.label}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-14 text-ink-2">Add fabrics and trims as you source them.</p>
+          <p className="text-14 text-ink-2">
+            Nothing yet. Log each fabric and trim with its supplier, price and quantity as you source them.
+          </p>
         )}
-      </Panel>
-
-      <Panel title="Collaborators" titleSize={16} padding={18} gap={10}>
-        {collaborators.length > 0 ? (
-          <ul className="flex flex-col gap-2.5">
-            {collaborators.map((person) => (
-              <li key={person.name} className="flex items-center gap-2.5 text-14">
-                <Avatar name={person.name} color={person.color} size={32} decorative />
-                <span>
-                  {person.name}, {person.role}
-                </span>
-              </li>
-            ))}
-          </ul>
+        {materials.count > 0 ? (
+          <p className="text-13 text-ink-2">
+            {counted(materials.count, "fabric or trim", "fabrics and trims")}
+            {materials.costLabel ? (
+              <>
+                {", "}
+                <span className="font-mono">{materials.costLabel}</span> in all
+              </>
+            ) : null}
+          </p>
         ) : null}
         <Link
-          href="/studio/collaborators"
+          href={materials.href}
           className="touch-target self-start text-14 font-semibold text-indigo transition-colors hover:text-indigo-hover"
         >
-          Find a stylist or model
+          {materials.count > 0 ? "Open Fabric and trims" : "Add fabrics and trims"}
         </Link>
       </Panel>
     </>
+  );
+}
+
+/** A material's swatch, 32px as drawn: its photo, else its color, else a dashed empty tile. */
+function MaterialSwatch({ swatch }: { swatch: WorkbenchMaterialView["swatch"] }) {
+  if (!swatch || (!swatch.src && !swatch.color)) {
+    return <span aria-hidden="true" className="size-8 shrink-0 border border-dashed border-line" />;
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="relative size-8 shrink-0 overflow-hidden border border-line bg-paper-2 forced-color-adjust-none"
+      style={swatch.src ? undefined : { backgroundColor: swatch.color ?? undefined }}
+    >
+      {swatch.src ? <Image src={swatch.src} alt="" fill unoptimized sizes="32px" className="object-cover" /> : null}
+    </span>
   );
 }
 

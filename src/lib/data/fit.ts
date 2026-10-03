@@ -1,6 +1,6 @@
 import { techPackForLook } from "../fit/compare";
 import { fitCountLabel, fitCounts, fitName, fitPhotos, fittingsForLook, nextFitNo, splitNotes } from "../fit/log";
-import { PHOTO_VIEWS, type FitSpec, type Fitting, type PhotoView } from "../fit/types";
+import { PHOTO_VIEWS, type FitMeasured, type FitSpec, type Fitting, type PhotoView } from "../fit/types";
 import { fileHref } from "../files";
 import { lookTitle, MAX_LOOKS, sanitizeLooks } from "../range/looks";
 import type { Tables } from "../store/tables";
@@ -50,8 +50,11 @@ export interface FittingView {
   issues: string[];
   changes: string[];
   nextSteps: string;
+  /** What was measured on the toile, point code to cm, as saved. */
+  measured: FitMeasured;
   /** The fields as stored, for the edit form. */
-  form: { fitted_on: DateString; photo_item_ids: UUID[]; issues: string; changes: string; next_steps: string };
+  /** The photo slots as stored: front, side, back; a slot without a photo is null. */
+  form: { fitted_on: DateString; photo_item_ids: (UUID | null)[]; issues: string; changes: string; next_steps: string };
 }
 
 /** The tech pack a look's fittings are checked against. */
@@ -125,6 +128,7 @@ export function fittingView(t: Tables, owner: Profile, fitting: Fitting): Fittin
     issues: splitNotes(fitting.issues),
     changes: splitNotes(fitting.changes),
     nextSteps: fitting.next_steps.trim(),
+    measured: { ...fitting.measured },
     form: {
       fitted_on: fitting.fitted_on,
       photo_item_ids: [...fitting.photo_item_ids],

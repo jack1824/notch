@@ -3,8 +3,9 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import type { ActionResult, SavedItem, SavedLink } from "@/app/studio/actions";
 import { currentStudentUsername } from "../data/persona";
-import { studentOf } from "../data/studio";
-import { fileHref, MAX_EXPORT_BYTES, MAX_IMAGE_BYTES } from "../files";
+import { uploadLabel } from "../captions";
+import { studentOf } from "../data/session";
+import { fileHref, MAX_EXPORT_BYTES, MAX_IMAGE_BYTES, MAX_TOOL_OUTPUT_BYTES } from "../files";
 import {
   cleanPageUrl,
   LinkError,
@@ -18,13 +19,16 @@ import {
 import { paletteFromHexes } from "../palette";
 import type { PreflightCheck } from "../preflight/types";
 import type { PresetId } from "../print/presets";
+import type { PrintSourceKind } from "../print/types";
 import { IMAGE_TOO_LARGE, IMAGE_TYPE_REFUSED, LINK_PROBLEM_TEXT, SAVE_FAILED } from "../saving";
 import type { Item, ItemSource, Profile, StageKey } from "../types";
 import { removeGeneratedAsset } from "./asset-edits";
 import { readTables, removeUpload, saveUpload, writeTables } from "./db";
 import * as edits from "./edits";
 import { cleanResearchFields, researchItemInput, savedResearchItem, type ResearchItemFields } from "./edits-research";
+import { deleteItem, deleteProject } from "./edits-delete";
 import { recordPrintExport } from "./edits-toolkit";
+import { removeItemFromPortfolios, removePortfolioFiles, syncPortfolioProjects } from "./portfolio-files";
 import type { Tables } from "./tables";
 
 // Saving as the signed-in student, for the Studio's server actions (src/app/studio/actions.ts)
@@ -113,10 +117,13 @@ type CheckedImage =
   | { ok: true; extension: string; width: number | null; height: number | null }
   | { ok: false; error: string };
 
-/** The picture's bytes checked: a JPEG, PNG, WebP, GIF or AVIF up to 15 MB, whatever it claimed to be. */
-function checkImage(bytes: Uint8Array): CheckedImage {
+/**
+ * The picture's bytes checked: a JPEG, PNG, WebP, GIF or AVIF up to 15 MB (or `maxBytes`, 50 MB
+ * for a tool's output), whatever it claimed to be.
+ */
+function checkImage(bytes: Uint8Array, maxBytes: number = MAX_IMAGE_BYTES): CheckedImage {
   if (bytes.byteLength === 0) return { ok: false, error: "Choose an image to save." };
-  if (bytes.byteLength > MAX_IMAGE_BYTES) return { ok: false, error: IMAGE_TOO_LARGE };
+  if (bytes.byteLength > maxBytes) return { ok: false, error: maxBytes > MAX_IMAGE_BYTES ? "That file is over 50 MB. Save it smaller." : IMAGE_TOO_LARGE };
   const sniffed = sniffImage(bytes);
   if (!sniffed) return { ok: false, error: IMAGE_TYPE_REFUSED };
   return { ok: true, extension: sniffed.extension, width: sniffed.width, height: sniffed.height };
@@ -129,6 +136,10 @@ export interface StoreImageInput extends Placement {
   /** The page it came from (a shared link), kept as its credit's address: tracking and fragment are removed here. */
   url?: string | null;
   title?: string | null;
+  /** An upload's original file name: kept as its label when it names the picture (uploadLabel), never "Upload". */
+  fileName?: string | null;
+  /** A tool's output (a repeat tile at print size): allowed up to MAX_TOOL_OUTPUT_BYTES instead of 15 MB. */
+  toolOutput?: boolean;
   /** The colors the browser read, most used first, as hexes: the server names them (paletteFromHexes). */
   palette?: readonly string[];
   /** The size the browser shows it at; else read from the file (EXIF rotation applied). */
@@ -142,7 +153,7 @@ export interface StoreImageInput extends Placement {
  * type it was sent with: anything but a JPEG, PNG, WebP, GIF or AVIF is refused.
  */
 export async function storeImageItem(input: StoreImageInput): Promise<ActionResult<SavedItem>> {
-  const checked = checkImage(input.bytes);
+  const checked = checkImage(input.bytes, input.toolOutput ? MAX_TOOL_OUTPUT_BYTES : MAX_IMAGE_BYTES);
   if (!checked.ok) return checked;
   const itemId = crypto.randomUUID();
   let storagePath: string;
@@ -165,7 +176,7 @@ export async function storeImageItem(input: StoreImageInput): Promise<ActionResu
         storage_path: storagePath,
         url: pageUrlOf(input.url),
         source: input.source,
-        source_label: input.sourceLabel,
+        source_label: input.sourceLabel ?? (input.source === "upload" ? uploadLabel(input.fileName) : null),
         palette: paletteFromHexes(input.palette ?? []),
         tags: input.tags,
         width: browserSize?.width ?? checked.width ?? undefined,
@@ -495,8 +506,10 @@ export interface StorePrintExportInput {
   bytes: Uint8Array;
   projectId: string | null;
   preset: PresetId;
-  /** The item it was made from. */
-  sourceItemId: string;
+  /** What it was made from: a picture (the default), or the project's PDF or tech pack PDF. */
+  sourceKind?: PrintSourceKind;
+  /** The picture it was made from; null for a project's PDFs. */
+  sourceItemId: string | null;
   /** The print check when it was exported; an error refuses the export. */
   preflight: PreflightCheck[];
 }
@@ -526,6 +539,7 @@ export async function storePrintExport(input: StorePrintExportInput): Promise<Ac
         id,
         project_id: input.projectId,
         preset: input.preset,
+        source_kind: input.sourceKind ?? "item",
         source_item_id: input.sourceItemId,
         preflight: input.preflight,
         storage_path: storagePath,
@@ -547,5 +561,162 @@ export async function deleteGeneratedAsset(assetId: string): Promise<ActionResul
   const result = await editAsStudent((t, owner, ctx) => removeGeneratedAsset(t, owner, assetId, ctx).storage_path);
   if (!result.ok) return result;
   if (result.value) await removeUpload(result.value).catch(() => undefined);
+  return { ok: true, value: null };
+}
+
+// ---------------------------------------------------------------------------------------
+// Publishing and deleting, with their files
+// ---------------------------------------------------------------------------------------
+
+/** Publishes or updates the project page, then brings its portfolio folder in step (copies, removals). */
+export async function publishWithFiles(projectId: string): Promise<ActionResult<{ publicHref: string }>> {
+  const result = await editAsStudent((t, owner, ctx) => {
+    const project = edits.publishProject(t, owner, projectId, ctx);
+    return { publicHref: `/${owner.username}/${project.slug}`, id: project.id };
+  });
+  if (!result.ok) return result;
+  await syncPortfolioProjects([result.value.id]);
+  return { ok: true, value: { publicHref: result.value.publicHref } };
+}
+
+/** Unpublishes the project page and removes its portfolio folder. */
+export async function unpublishWithFiles(projectId: string): Promise<ActionResult> {
+  const result = await editAsStudent((t, owner, ctx) => {
+    const project = edits.unpublishProject(t, owner, projectId, ctx);
+    return { ownerId: owner.id, id: project.id };
+  });
+  if (!result.ok) return result;
+  await removePortfolioFiles(result.value.ownerId, result.value.id);
+  return { ok: true, value: null };
+}
+
+/** Deletes a project (deleteProject), then its generated assets' files and its portfolio folder. */
+export async function deleteProjectWithFiles(projectId: string): Promise<ActionResult<{ title: string }>> {
+  const result = await editAsStudent((t, owner) => ({ ...deleteProject(t, owner, projectId), ownerId: owner.id }));
+  if (!result.ok) return result;
+  for (const file of result.value.assetFiles) await removeUpload(file).catch(() => undefined);
+  await removePortfolioFiles(result.value.ownerId, projectId);
+  return { ok: true, value: { title: result.value.title } };
+}
+
+/** Deletes an item (deleteItem), then its files and its copies in the portfolio folders; published pages re-sync. */
+export async function deleteItemWithFiles(itemId: string): Promise<ActionResult> {
+  const result = await editAsStudent((t, owner, ctx) => ({ ...deleteItem(t, owner, itemId, ctx), ownerId: owner.id }));
+  if (!result.ok) return result;
+  const { files, projectIds, publishedProjectIds, ownerId } = result.value;
+  for (const file of files) await removeUpload(file).catch(() => undefined);
+  await removeItemFromPortfolios(ownerId, projectIds, files);
+  // The cover may have moved: the new one is copied now rather than on its first request.
+  await syncPortfolioProjects(publishedProjectIds);
+  return { ok: true, value: null };
+}
+
+// ---------------------------------------------------------------------------------------
+// Replacing a picture's file, and cut-outs
+// ---------------------------------------------------------------------------------------
+
+export interface ReplaceImageInput {
+  bytes: Uint8Array;
+  palette?: readonly string[];
+  width?: number;
+  height?: number;
+  /** A tool's output: up to MAX_TOOL_OUTPUT_BYTES. */
+  toolOutput?: boolean;
+}
+
+/**
+ * A picture's new file in place of the old (replaceItemImage): a colorway saved again, a tile
+ * re-exported. The item keeps its id and links; the old file and cut-out are removed after the
+ * write. Each attempt writes a file of its own ({item id}-{attempt}.{ext}).
+ */
+export async function storeReplacedImage(itemId: string, input: ReplaceImageInput): Promise<ActionResult<SavedItem>> {
+  const checked = checkImage(input.bytes, input.toolOutput ? MAX_TOOL_OUTPUT_BYTES : MAX_IMAGE_BYTES);
+  if (!checked.ok) return checked;
+  let storagePath: string;
+  try {
+    const t = await readTables();
+    const owner = studentOf(t, await currentStudentUsername());
+    const item = edits.ownItem(t, owner, itemId);
+    if (item.kind !== "image") return { ok: false, error: "Only a picture's file can be replaced." };
+    storagePath = await saveUpload(owner.id, `${itemId}-${crypto.randomUUID().slice(0, 8)}`, checked.extension, input.bytes);
+  } catch (error) {
+    if (error instanceof edits.EditError) return { ok: false, error: error.message };
+    console.error(error);
+    return { ok: false, error: SAVE_FAILED };
+  }
+  const result = await editAsStudent((t, owner) => {
+    const { item, removed } = edits.replaceItemImage(t, owner, itemId, {
+      storage_path: storagePath,
+      width: input.width ?? checked.width ?? undefined,
+      height: input.height ?? checked.height ?? undefined,
+      palette: paletteFromHexes(input.palette ?? []),
+    });
+    const projectIds = [...new Set(t.project_items.filter((link) => link.item_id === itemId).map((link) => link.project_id))];
+    return { saved: savedItemOf(item), removed, projectIds, ownerId: owner.id };
+  });
+  if (!result.ok) {
+    await removeUpload(storagePath).catch(() => undefined);
+    return result;
+  }
+  for (const file of result.value.removed) await removeUpload(file).catch(() => undefined);
+  await removeItemFromPortfolios(result.value.ownerId, result.value.projectIds, result.value.removed);
+  await syncPortfolioProjects(result.value.projectIds);
+  return { ok: true, value: result.value.saved };
+}
+
+/** The image types a cut-out may be: transparent PNG or WebP. */
+const CUTOUT_TYPES = new Set(["png", "webp"]);
+
+/**
+ * "Remove background" in the portfolio generator: saves the transparent copy made in the
+ * browser as the picture's cut-out (setItemCutout), replacing an earlier one. Public pages,
+ * the preview and the PDF show it from now on.
+ */
+export async function storeCutout(itemId: string, bytes: Uint8Array): Promise<ActionResult<{ cutoutSrc: string }>> {
+  const checked = checkImage(bytes);
+  if (!checked.ok) return checked;
+  if (!CUTOUT_TYPES.has(checked.extension)) return { ok: false, error: "Save the cut-out as a PNG or WebP." };
+  let storagePath: string;
+  try {
+    const t = await readTables();
+    const owner = studentOf(t, await currentStudentUsername());
+    const item = edits.ownItem(t, owner, itemId);
+    if (item.kind !== "image" || !item.storage_path) return { ok: false, error: "Only a stored picture can have its background removed." };
+    storagePath = await saveUpload(owner.id, `${itemId}-cutout-${crypto.randomUUID().slice(0, 8)}`, checked.extension, bytes);
+  } catch (error) {
+    if (error instanceof edits.EditError) return { ok: false, error: error.message };
+    console.error(error);
+    return { ok: false, error: SAVE_FAILED };
+  }
+  const result = await editAsStudent((t, owner) => {
+    const previous = edits.setItemCutout(t, owner, itemId, storagePath);
+    const projectIds = [...new Set(t.project_items.filter((link) => link.item_id === itemId).map((link) => link.project_id))];
+    return { previous, projectIds, ownerId: owner.id };
+  });
+  if (!result.ok) {
+    await removeUpload(storagePath).catch(() => undefined);
+    return result;
+  }
+  if (result.value.previous) {
+    await removeUpload(result.value.previous).catch(() => undefined);
+    await removeItemFromPortfolios(result.value.ownerId, result.value.projectIds, [result.value.previous]);
+  }
+  await syncPortfolioProjects(result.value.projectIds);
+  return { ok: true, value: { cutoutSrc: fileHref(storagePath) ?? "" } };
+}
+
+/** "Restore background": the cut-out goes (clearItemCutout) and its file with it. */
+export async function removeCutout(itemId: string): Promise<ActionResult> {
+  const result = await editAsStudent((t, owner) => {
+    const previous = edits.clearItemCutout(t, owner, itemId);
+    const projectIds = [...new Set(t.project_items.filter((link) => link.item_id === itemId).map((link) => link.project_id))];
+    return { previous, projectIds, ownerId: owner.id };
+  });
+  if (!result.ok) return result;
+  if (result.value.previous) {
+    await removeUpload(result.value.previous).catch(() => undefined);
+    await removeItemFromPortfolios(result.value.ownerId, result.value.projectIds, [result.value.previous]);
+  }
+  await syncPortfolioProjects(result.value.projectIds);
   return { ok: true, value: null };
 }

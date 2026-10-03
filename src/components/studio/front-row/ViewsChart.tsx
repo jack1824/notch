@@ -1,14 +1,15 @@
-import type { FrontRowView } from "@/lib/data/studio";
+import type { FrontRowView } from "@/lib/data/front-row";
 import { cx } from "@/lib/cx";
 
 // The Portfolio views line chart (FrontRow.dc.html:55-60), plain SVG. All views in indigo,
-// recruiter and brand views in tape, an event marker as a dashed line. The viewBox is the
+// recruiter and brand views in tape (drawn only once there are any: brand accounts come
+// later), the student's latest calendar date in the period as a dashed marker. The viewBox is the
 // mockup's 700 x 200 stretched to the panel (preserveAspectRatio none); strokes do not
 // scale, so lines stay 2.5px at any width. The marker label is HTML over the chart, since
 // SVG text would stretch with the drawing.
 //
 // Tape yellow is 1.8:1 on the card, under the 3:1 a line needs to be seen (WCAG 1.4.11),
-// so the recruiter line runs over a slightly wider ink casing: a 1px edge each side that
+// so the brand line runs over a slightly wider ink casing: a 1px edge each side that
 // holds 3.9:1 on the card, while the line itself stays tape as drawn. The legend swatch
 // (PortfolioViews) carries the same edge.
 
@@ -26,7 +27,7 @@ const PLOT_HEIGHT = 170;
 /**
  * The highest value reaches three quarters of the plot, so the top stays clear for the
  * marker label (the mockup's line also peaks well under it, at y 58). One scale for both
- * lines, so the recruiter line is as small as it really is.
+ * lines, so the brand line is as small as it really is.
  */
 const HEADROOM = 0.75;
 const GRIDLINES = "M0 50 H700 M0 100 H700 M0 150 H700";
@@ -65,12 +66,13 @@ const lineProps = {
 } as const;
 
 export function ViewsChart({ series, className }: ViewsChartProps) {
-  const { all, recruiters, marker, summary } = series;
-  const top = Math.max(1, ...all, ...recruiters) / HEADROOM;
+  const { all, brand, labels, marker, summary } = series;
+  const hasBrand = brand.some((value) => value > 0);
+  const top = Math.max(1, ...all, ...brand) / HEADROOM;
   const count = all.length;
   const markerX = marker && count > 0 ? xAt(Math.min(marker.index, count - 1), count) : null;
   const markerShare = markerX === null ? 0 : markerX / WIDTH;
-  const recruiterPath = linePath(recruiters, top);
+  const brandPath = hasBrand ? linePath(brand, top) : null;
 
   return (
     <div className={cx("relative h-40 sm:h-50", className)}>
@@ -84,14 +86,12 @@ export function ViewsChart({ series, className }: ViewsChartProps) {
       >
         <path d={GRIDLINES} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" className="stroke-line-soft" />
         <path d={linePath(all, top)} {...lineProps} className="stroke-indigo" />
-        <path
-          d={recruiterPath}
-          {...lineProps}
-          strokeWidth={CASING_WIDTH}
-          strokeOpacity={CASING_OPACITY}
-          className="stroke-ink"
-        />
-        <path d={recruiterPath} {...lineProps} className="stroke-tape" />
+        {brandPath ? (
+          <>
+            <path d={brandPath} {...lineProps} strokeWidth={CASING_WIDTH} strokeOpacity={CASING_OPACITY} className="stroke-ink" />
+            <path d={brandPath} {...lineProps} className="stroke-tape" />
+          </>
+        ) : null}
         {markerX !== null ? (
           <path
             d={`M${round(markerX)} ${MARKER_TOP} L${round(markerX)} ${MARKER_BOTTOM}`}
@@ -128,20 +128,20 @@ export function ViewsChart({ series, className }: ViewsChartProps) {
           <caption>Portfolio views per point on the chart, oldest first</caption>
           <thead>
             <tr>
-              <th scope="col">Point</th>
+              <th scope="col">Date</th>
               <th scope="col">All views</th>
-              <th scope="col">Recruiters and brands</th>
+              {hasBrand ? <th scope="col">Recruiters and brands</th> : null}
             </tr>
           </thead>
           <tbody>
             {all.map((value, index) => (
               <tr key={index}>
                 <th scope="row">
-                  {index + 1}
+                  {labels[index] ?? index + 1}
                   {marker?.index === index ? `, ${marker.label}` : null}
                 </th>
                 <td>{value}</td>
-                <td>{recruiters[index] ?? 0}</td>
+                {hasBrand ? <td>{brand[index] ?? 0}</td> : null}
               </tr>
             ))}
           </tbody>

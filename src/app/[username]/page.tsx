@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -7,6 +8,8 @@ import { PortfolioFooter } from "@/components/portfolio/PortfolioFooter";
 import { PortfolioHeader } from "@/components/portfolio/PortfolioHeader";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import { ProjectCard } from "@/components/portfolio/ProjectCard";
+import { Button } from "@/components/ui/Button";
+import { currentStudentUsername } from "@/lib/data/persona";
 import { getPortfolio } from "@/lib/data/public";
 import { aboutFacts } from "@/lib/profile";
 import { disciplineLabel } from "@/lib/disciplines";
@@ -14,8 +17,9 @@ import { disciplineLabel } from "@/lib/disciplines";
 // A student's public portfolio (docs/SCREENS.md, 2; Portfolio.dc.html, MobilePortfolio.dc.html):
 // the name and bio, the first published project as the lead, the rest under "More work",
 // a short About, and the contact footer. Published projects only (getPortfolio). With none
-// published, visitors see only the header, an empty <main> (the skip link's target) and the
-// footer; the owner's "Publish a project from your Workbench" message arrives with login in M4.
+// published there is no PDF to download: visitors read that nothing is published yet, and the
+// student (the Studio's signed-in student, the persona cookie until M4) is pointed to the
+// Workbench (docs/SCREENS.md §2, empty state).
 
 // Section headings: serif 44 on the mockup's `normal` line height (Portfolio.dc.html:112),
 // which sets the space above and below them. Phones take 28, the chapter heading size, so
@@ -54,12 +58,30 @@ export default async function PortfolioPage({ params }: PageProps<"/[username]">
   // The header already carries the bio, so About holds only the facts (and is left out,
   // with its header link, when there are too few to make a section: aboutFacts).
   const facts = aboutFacts(profile);
+  const isOwner = !lead && (await currentStudentUsername()) === profile.username;
 
   return (
     <PortfolioShell theme={profile.portfolio_theme}>
-      <PortfolioHeader profile={profile} sectionLinks={Boolean(lead)} />
+      <PortfolioHeader profile={profile} sectionLinks={Boolean(lead)} printable={Boolean(lead)} />
 
       <main id="main" className="mx-auto w-full max-w-[1440px]">
+        {!lead && (
+          <section aria-label="Work" className="flex flex-col items-start gap-4 px-5 py-10 md:px-20 md:py-16">
+            {isOwner ? (
+              <>
+                <p className="max-w-[540px] font-serif text-28 leading-[1.15] md:text-34">
+                  Publish a project from your Workbench to fill this page.
+                </p>
+                <Button asChild variant="dark" size="md">
+                  <Link href="/studio/workbench">Open Workbench</Link>
+                </Button>
+              </>
+            ) : (
+              <p className="max-w-[540px] text-16 text-ink-2">No work published yet.</p>
+            )}
+          </section>
+        )}
+
         {lead && (
           <section id="work" aria-label="Work" className="scroll-mt-6 px-5 md:px-20">
             <ProjectCard card={lead} variant="lead" headingLevel="h2" />
@@ -100,7 +122,7 @@ export default async function PortfolioPage({ params }: PageProps<"/[username]">
       </main>
 
       <PortfolioFooter profile={profile} />
-      <MobileActionBar profile={profile} />
+      <MobileActionBar profile={profile} printable={Boolean(lead)} />
     </PortfolioShell>
   );
 }

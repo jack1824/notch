@@ -1,59 +1,46 @@
-"use client";
-
 import { useId } from "react";
-import { Button } from "@/components/ui/Button";
+import { InsightAction } from "@/components/studio/today/InsightAction";
 import { DarkPanel } from "@/components/ui/DarkPanel";
 import { Panel } from "@/components/ui/Panel";
-import { useToast } from "@/components/ui/Toast";
-import type { FrontRowView } from "@/lib/data/studio";
+import { cx } from "@/lib/cx";
+import type { FrontRowView } from "@/lib/data/front-row";
 
-// The insights row (FrontRow.dc.html:33-46): at most three plain sentences, the lead one on
-// night with its action, the others with a hint (docs/DATA_MODEL.md, Insight rules). The lead
-// insight's action moves the most viewed project to the top of the portfolio.
+// The insights row (FrontRow.dc.html:33-46): at most three plain sentences from the rules over
+// the student's events (docs/DATA_MODEL.md, Insight rules), the lead one on night with its
+// action as the light pill, the others with theirs as a text control. Every action runs:
+// reorder the portfolio, open the tech pack, or copy a link.
 
 export interface FrontRowInsightsProps {
   insights: FrontRowView["insights"];
-  /** The most viewed project's short name ("Monsoon"), for the reorder confirmation. */
-  leadProject: string | null;
   portfolioHref: string;
+  shareLinks: FrontRowView["shareLinks"];
 }
 
-export function FrontRowInsights({ insights, leadProject, portfolioHref }: FrontRowInsightsProps) {
-  const { toast } = useToast();
+// One column per insight from md up, written out so Tailwind sees each class.
+const COLUMNS = ["md:grid-cols-1", "md:grid-cols-2", "md:grid-cols-3"];
+
+export function FrontRowInsights({ insights, portfolioHref, shareLinks }: FrontRowInsightsProps) {
   const headingId = useId();
   const [lead, ...others] = insights.slice(0, 3);
   if (!lead) return null;
-
-  function reorder() {
-    toast({
-      title: leadProject ? `${leadProject} is first on your portfolio` : "Your portfolio order is saved",
-      action: { label: "View portfolio", href: portfolioHref },
-    });
-  }
 
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId} className="sr-only">
         Insights
       </h2>
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className={cx("grid gap-4", COLUMNS[Math.min(insights.length, 3) - 1])}>
         <li className="flex">
           <DarkPanel as="div" padding={20} gap={12} className="flex-1">
             <p className="font-serif text-25">{lead.text}</p>
-            {lead.action ? (
-              <Button variant="onDark" size="sm" className="self-start" onClick={reorder}>
-                {lead.action}
-              </Button>
-            ) : lead.hint ? (
-              <p className="text-14 text-ink-2">{lead.hint}</p>
-            ) : null}
+            <InsightAction action={lead.action} portfolioHref={portfolioHref} shareLinks={shareLinks} tone="onDark" size="sm" />
           </DarkPanel>
         </li>
         {others.map((insight) => (
-          <li key={insight.text} className="flex">
+          <li key={insight.rule} className="flex">
             <Panel as="div" padding={20} gap={12} className="flex-1">
               <p className="font-serif text-25">{insight.text}</p>
-              {insight.hint ? <p className="text-14 text-ink-2">{insight.hint}</p> : null}
+              <InsightAction action={insight.action} portfolioHref={portfolioHref} shareLinks={shareLinks} tone="text" />
             </Panel>
           </li>
         ))}

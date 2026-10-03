@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { savedFromCaption, savedFromLine, sourceCaption } from "./captions";
+import { itemLabel, savedFromCaption, savedFromLine, sourceCaption, uploadLabel } from "./captions";
 import { items } from "./mock";
 
 describe("sourceCaption", () => {
@@ -44,5 +44,25 @@ describe("savedFromLine", () => {
     expect(savedFromLine({ source: "upload", source_label: "Sketchbook scan" })).toBe(
       "Uploaded, sketchbook scan",
     );
+  });
+});
+
+describe("uploadLabel and itemLabel", () => {
+  it("keeps a file name that names the picture, never a camera's", () => {
+    expect(uploadLabel("khadi-swatch_02.jpg")).toBe("khadi swatch 02");
+    expect(uploadLabel("IMG_2041.HEIC")).toBeNull();
+    expect(uploadLabel("PXL_20260912_101500.jpg")).toBeNull();
+    expect(uploadLabel("image (3).png")).toBeNull();
+    expect(uploadLabel("1234.png")).toBeNull();
+    expect(uploadLabel(null)).toBeNull();
+  });
+
+  it("names a picture by its title, else Picture and its day, never Upload", () => {
+    const base = { source: "upload" as const, source_label: null, created_at: "2026-10-02T20:00:00Z" };
+    expect(itemLabel({ ...base, title: "Laterite wall" })).toBe("Laterite wall");
+    expect(itemLabel({ ...base, title: null })).toBe("Picture, Oct 3");
+    expect(itemLabel({ ...base, title: null, source: "camera" })).toBe("Picture, Oct 3");
+    expect(itemLabel({ ...base, title: null, source_label: "khadi swatch" })).toBe("khadi swatch");
+    expect(itemLabel({ ...base, title: null, source: "pinterest", source_label: "Ajrakh board" })).toBe("Pinterest, Ajrakh board");
   });
 });

@@ -70,6 +70,7 @@ Extra tokens used by the code (not colors a designer picks, but needed for contr
 | `accent-hover` | accent mixed with 16% night | same | Hover fill for accent buttons; only darkens, so on-accent text keeps its contrast |
 | `focus` | = `indigo` | = dark `indigo` | Focus ring. Inside dark surfaces it switches to `#9AA6F2` (7.7:1 on ink) |
 | `night` | `#17181F` | `#17181F` | Fixed dark surface for DarkPanel and the brand band; does not flip |
+| `night-2` | `#2A2B31` | `#2A2B31` | A raised dark surface on night: the Fit Log's photo wells (FitLog.dc.html:54), the camera backdrop (MobileCapture.dc.html:19); does not flip (`bg-night-2`) |
 | `chalk-fixed` | `#62656F` | `#62656F` | Chalk that does not flip: the border of outlined buttons on night (Main.dc.html:225) |
 
 Status colors (v2 mockups, docs/mockups/README-v2.md), used **only** for check results:

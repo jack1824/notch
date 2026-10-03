@@ -17,6 +17,8 @@ describe("formOf and draftOf", () => {
     delete draft.id;
     delete draft.owner_id;
     delete draft.created_at;
+    // The form has no title field yet: a draft without one keeps the sample's (SampleDraft).
+    delete draft.title;
     expect(draftOf(form)).toEqual(draft);
   });
 

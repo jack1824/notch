@@ -88,30 +88,14 @@ describe("tools", () => {
     }
   });
 
-  it("split the sidebar as StudioNav.dc.html does", () => {
-    expect(sidebarTools("textile_design").branch.map((id) => TOOLS[id].label)).toEqual([
-      "Repeat Maker",
-      "Colorway Studio",
-      "Weave Draft Studio",
-      "Sample Log",
-      "Craft studies",
-    ]);
-    expect(sidebarTools("textile_design").shared.map((id) => TOOLS[id].label)).toEqual([
-      "Portfolio generator",
-      "3D motion ads",
-      "Tech pack builder",
-      "Print Studio",
-    ]);
-    expect(sidebarTools("fashion_design").branch.map((id) => TOOLS[id].label)).toEqual([
-      "Range Planner",
-      "Fit Log",
-      "Tech pack builder",
-    ]);
-    expect(sidebarTools("fashion_design").shared.map((id) => TOOLS[id].label)).toEqual([
-      "Portfolio generator",
-      "3D motion ads",
-      "Print Studio",
-    ]);
+  it("split the sidebar into each branch's own tools and the shared ones (DECISIONS, more shared tools)", () => {
+    const shared = ["Portfolio generator", "3D motion ads", "Tech pack builder", "Fabric and trims", "Sample Log", "Craft studies", "Print Studio"];
+    expect(sidebarTools("textile_design").branch.map((id) => TOOLS[id].label)).toEqual(["Repeat Maker", "Colorway Studio", "Weave Draft Studio"]);
+    expect(sidebarTools("textile_design").shared.map((id) => TOOLS[id].label)).toEqual(shared);
+    expect(sidebarTools("fashion_design").branch.map((id) => TOOLS[id].label)).toEqual(["Range Planner", "Fit Log"]);
+    expect(sidebarTools("fashion_design").shared.map((id) => TOOLS[id].label)).toEqual(shared);
+    expect(sidebarTools("leather_design")).toMatchObject({ branch: [], branchLabel: null });
+    expect(sidebarTools("leather_design").shared.map((id) => TOOLS[id].label)).toEqual(shared);
   });
 
   it("route project tools to the project", () => {
