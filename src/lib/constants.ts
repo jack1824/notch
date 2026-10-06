@@ -18,6 +18,7 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "auth",
   "brand",
   "brands",
+  "demo",
   "dev",
   "help",
   "login",

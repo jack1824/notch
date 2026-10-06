@@ -2,6 +2,7 @@ import "server-only";
 
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "./data-dir";
 import { withFileLock } from "./lock";
 import { upgradeTables } from "./migrations";
 import { buildSeed, SEED_VERSION } from "./seed";
@@ -22,11 +23,9 @@ import type { Tables } from "./tables";
 // applied to a fresh copy and written atomically (a temporary file renamed into place), so
 // an interrupted write never leaves a half-written store.
 
-// NOTCH_DATA_DIR moves the store (the tests use a temporary folder).
+// NOTCH_DATA_DIR moves the store (the tests use a temporary folder); on Vercel it is in /tmp (./data-dir).
 // Absolute, so uploadPath's check that a file is inside the uploads folder holds.
-const ROOT = process.env.NOTCH_DATA_DIR
-  ? path.resolve(process.env.NOTCH_DATA_DIR)
-  : path.join(process.cwd(), ".data");
+const ROOT = dataDir();
 const FILE = path.join(ROOT, "notch.json");
 const LOCK = `${FILE}.lock`;
 const UPLOADS = path.join(ROOT, "uploads");

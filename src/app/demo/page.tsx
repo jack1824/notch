@@ -1,113 +1,71 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { Logo } from "@/components/ui/Logo";
 import { getPortfolio } from "@/lib/data/public";
+import { demoPersonas } from "@/lib/demo";
 import { disciplineLabel } from "@/lib/disciplines";
 
-// Shareable reference page showing both demo personas. Use this URL when sharing
-// Notch with collaborators, students, or investors so they can explore both branches.
+// The public demo: the seeded demo students (src/lib/demo.ts), each with their public
+// portfolio and a way into their Studio (/demo/enter) without an account. A shareable link for
+// anyone who wants to see inside Notch before signing up.
 
 export const metadata: Metadata = {
-  title: "Notch — Demo portfolios",
-  description: "Two live demo portfolios showing Notch: a textile design student and a fashion design student.",
+  title: "See the demo",
+  description: "Look around a design student's Studio and portfolio on Notch before you sign up.",
 };
 
-async function getDemoProfile(username: string) {
-  const portfolio = await getPortfolio(username);
-  if (!portfolio) return null;
-  return portfolio.profile;
-}
+export const dynamic = "force-dynamic";
 
 export default async function DemoPage() {
-  const [aditi, kabir] = await Promise.all([getDemoProfile("aditirao"), getDemoProfile("kabirmenon")]);
-
-  const personas = [
-    {
-      profile: aditi,
-      username: "aditirao",
-      color: "#B5603E",
-      accent: "bg-[#B5603E]",
-      branch: "Textile design",
-      tools: ["Repeat Maker", "Colorway Studio", "Weave Draft Studio", "Print Studio"],
-    },
-    {
-      profile: kabir,
-      username: "kabirmenon",
-      color: "#2A4A3E",
-      accent: "bg-[#2A4A3E]",
-      branch: "Fashion design",
-      tools: ["Range Planner", "Fit Log", "Tech Pack Builder", "Sample Log"],
-    },
-  ].filter((p) => p.profile !== null);
+  const portfolios = (await Promise.all(demoPersonas().map((username) => getPortfolio(username)))).filter(
+    (portfolio) => portfolio !== null,
+  );
 
   return (
-    <main className="min-h-screen bg-paper text-ink">
-      <div className="mx-auto max-w-3xl px-6 py-16 md:py-24">
-        <header className="mb-14">
-          <p className="mb-3 text-14 font-medium tracking-widest uppercase text-ink-2">Notch — Demo</p>
-          <h1 className="font-serif text-44 leading-tight md:text-60">Two students.<br />Two branches.</h1>
-          <p className="mt-5 max-w-lg text-17 leading-relaxed text-ink-2">
-            Browse either portfolio below, or open the Studio with their account to explore every feature — no sign-in needed.
+    <main className="min-h-dvh bg-paper text-ink">
+      <div className="mx-auto flex max-w-[880px] flex-col gap-12 px-4 py-14 md:px-8 md:py-20">
+        <header className="flex flex-col gap-4">
+          <Logo size="app" className="self-start" />
+          <h1 className="font-serif text-44 leading-[1.05] md:text-60">See inside a student&rsquo;s Studio</h1>
+          <p className="max-w-[560px] text-17 leading-[1.55] text-ink-2">
+            Pick a student and look around: their projects, Swatchbook, tools and published portfolio. No
+            account needed. The demo is shared, so other visitors may see what you change, and it resets
+            from time to time.
           </p>
         </header>
 
-        <div className="flex flex-col gap-8">
-          {personas.map(({ profile, username, accent, branch, tools }) => {
-            if (!profile) return null;
-            const discipline = disciplineLabel(profile.discipline);
+        <ul className="grid gap-6 md:grid-cols-2">
+          {portfolios.map(({ profile, projects }) => {
+            const facts = [disciplineLabel(profile.discipline), profile.year, profile.city].filter(Boolean).join(", ");
             return (
-              <article key={username} className="flex flex-col gap-5 rounded-lg border border-line p-6 md:p-8">
-                <div className="flex items-start gap-4">
-                  <div className={`${accent} mt-1 h-10 w-10 shrink-0 rounded-full`} aria-hidden />
-                  <div>
-                    <h2 className="font-serif text-28 leading-snug">{profile.full_name}</h2>
-                    <p className="mt-0.5 text-15 text-ink-2">
-                      {discipline}
-                      {profile.city ? ` · ${profile.city}` : ""}
-                      {profile.year ? ` · ${profile.year}` : ""}
-                    </p>
-                  </div>
+              <li key={profile.username} className="flex flex-col gap-5 border border-line bg-card p-6">
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-serif text-30 leading-[1.15]">{profile.full_name}</h2>
+                  {facts ? <p className="text-15 text-ink-2">{facts}</p> : null}
                 </div>
-
-                {profile.bio ? <p className="text-16 leading-relaxed text-ink-2">{profile.bio}</p> : null}
-
-                <div>
-                  <p className="mb-2 text-13 font-semibold uppercase tracking-wider text-ink-3">{branch} tools</p>
-                  <ul className="flex flex-wrap gap-1.5">
-                    {tools.map((tool) => (
-                      <li key={tool} className="rounded-full border border-line px-3 py-1 text-13 text-ink-2">
-                        {tool}
-                      </li>
-                    ))}
-                  </ul>
+                {profile.bio ? <p className="text-15 leading-[1.55] text-ink-2">{profile.bio}</p> : null}
+                <p className="text-14 text-ink-2">
+                  {projects.length === 1 ? "1 published project" : `${projects.length} published projects`}
+                </p>
+                <div className="mt-auto flex flex-wrap gap-3">
+                  <Button asChild variant="primary" size="md">
+                    <a href={`/demo/enter?as=${encodeURIComponent(profile.username)}`}>Open {profile.full_name.split(" ")[0]}&rsquo;s Studio</a>
+                  </Button>
+                  <Button asChild variant="outline" size="md">
+                    <Link href={`/${profile.username}`}>View portfolio</Link>
+                  </Button>
                 </div>
-
-                <div className="flex flex-wrap gap-3">
-                  <Link
-                    href={`/${username}`}
-                    className="inline-flex items-center rounded-full bg-ink px-5 py-2.5 text-14 font-semibold text-paper transition-opacity hover:opacity-80"
-                  >
-                    View portfolio →
-                  </Link>
-                  <Link
-                    href={`/dev/persona?as=${username}`}
-                    className="inline-flex items-center rounded-full border border-line px-5 py-2.5 text-14 font-semibold text-ink transition-colors hover:bg-ink/5"
-                  >
-                    Open Studio
-                  </Link>
-                </div>
-              </article>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
-        <footer className="mt-16 border-t border-line pt-8">
-          <p className="text-14 text-ink-3">
-            Built with{" "}
-            <a href="https://github.com/jack1824/notch" className="underline hover:text-ink">
-              Next.js · Tailwind · Supabase
-            </a>
-            . Both portfolios run on demo data seeded at startup — changes reset on the next deploy.
-          </p>
+        <footer className="flex flex-wrap items-center gap-4 border-t border-line pt-8">
+          <p className="flex-1 text-15 text-ink-2">Ready to make your own?</p>
+          <Button asChild variant="dark" size="md">
+            <Link href="/onboarding">Start your portfolio</Link>
+          </Button>
         </footer>
       </div>
     </main>

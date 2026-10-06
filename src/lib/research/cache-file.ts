@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "../store/data-dir";
 import { DAY_MS, leftIn, takeFrom, type Budget, type BudgetCounts, type ResearchCache } from "./cache";
 
 // The file-backed research cache and budget for the local store (the research judge report §4):
@@ -11,7 +12,7 @@ import { DAY_MS, leftIn, takeFrom, type Budget, type BudgetCounts, type Research
 // carries the owner). Writes are atomic (a temporary file renamed into place). Later this
 // becomes a server-only Supabase table, research_cache.
 
-const ROOT = process.env.NOTCH_DATA_DIR ? path.resolve(process.env.NOTCH_DATA_DIR) : path.join(process.cwd(), ".data");
+const ROOT = dataDir();
 export const RESEARCH_CACHE_DIR = path.join(ROOT, "research-cache");
 const BUDGET_FILE = path.join(RESEARCH_CACHE_DIR, "budget.json");
 

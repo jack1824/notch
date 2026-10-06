@@ -12,7 +12,7 @@ A portfolio and studio platform for fashion and textile design students — coll
 Each student gets a clean editorial page at `/:username` — their bio, selected projects with craft chapters, and a gallery of swatchbook images. No sign-in needed to view it.
 
 ### Studio (private)
-The full design workspace, behind a persona cookie in the prototype (`/dev/persona?as=<username>`) or real auth (M4):
+The full design workspace. Until real accounts arrive (M4) it opens as a demo student: anyone can look around from `/demo`.
 
 | Area | What's there |
 |---|---|
@@ -51,7 +51,7 @@ npx next dev -p 3000
 NOTCH_INSTANCE=fashion NOTCH_DEFAULT_PERSONA=kabirmenon NOTCH_DIST_DIR=.next-fashion npx next dev -p 3001
 ```
 
-Switch personas in the browser at `/dev` (lists all students) or `/dev/persona?as=<username>`.
+Switch students in the browser at `/dev` (lists all students, local only) or open a demo student from `/demo`.
 
 Reset the store to seed data at `/dev` → "Reset store".
 
@@ -61,8 +61,9 @@ Reset the store to seed data at `/dev` → "Reset store".
 
 | URL | Student | Branch |
 |---|---|---|
-| `/aditirao` | Aditi Rao, Mumbai | Textile design |
-| `/kabirmenon` | Kabir Menon, Chennai | Fashion design |
+| `/demo` | Both, each with an "Open <first name>'s Studio" button | |
+| `/aditirao` | Aditi Rao, Chennai | Textile design |
+| `/kabirmenon` | Kabir Menon | Fashion design |
 
 Both portfolios are seeded with sample projects, swatchbook images, and visit data so every screen has something to show.
 
@@ -70,33 +71,25 @@ Both portfolios are seeded with sample projects, swatchbook images, and visit da
 
 ## Deploy to Vercel
 
-1. Import the repo in [vercel.com](https://vercel.com) (root directory: `toile`).
-2. Set these environment variables in the Vercel dashboard:
+1. Import the repo in Vercel. The framework is detected as Next.js; `vercel.json` pins the Mumbai region.
+2. Add the keys from `.env.example` in Project settings > Environment Variables (Supabase, Groq, Gemini,
+   Tavily, Europeana) and set `NEXT_PUBLIC_SITE_URL` to the deployment's address.
+3. Deploy. No storage setting is needed: on Vercel the prototype's store writes to the server's temporary
+   folder (`/tmp`, the only writable place there) and seeds itself on first use. Each server instance keeps
+   its own copy and loses it when Vercel recycles it, which suits the demo. Real data moves to Supabase in M4.
 
-| Variable | Value |
-|---|---|
-| `NOTCH_DATA_DIR` | `/tmp/notch-data` |
-| `NOTCH_INSTANCE` | `textile` |
-| `NEXT_PUBLIC_SITE_URL` | `https://your-project.vercel.app` |
-| `NEXT_PUBLIC_SUPABASE_URL` | from Supabase project settings |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from Supabase project settings |
-| `SUPABASE_SECRET_KEY` | from Supabase project settings |
-| `GROQ_API_KEY` | from console.groq.com |
-| `GEMINI_API_KEY` | from ai.google.dev |
-| `TAVILY_API_KEY` | from app.tavily.com |
-
-3. Deploy. The store seeds itself from code on the first request and lives in `/tmp` (ephemeral per Lambda instance — fine for a demo).
+Share `/demo` so people can open Aditi's or Kabir's Studio without an account.
 
 ---
 
 ## Tech stack
 
-- **Next.js 15** (App Router, React 19, Tailwind CSS 4, Turbopack for dev)
+- **Next.js 16** (App Router, React 19, Tailwind CSS 4, Turbopack for dev)
 - **Local JSON store** (`.data/notch.json`) with cross-process file locking — swapped for Supabase in M4
 - **Supabase** (auth + postgres) — keys in `.env.local`, used from M4 onward
 - **AI:** Groq (structured JSON output) + Gemini (`store:false`) — never Anthropic
 - **Background removal:** `@imgly/background-removal` (AGPL; fine for the prototype)
-- **PDF:** Puppeteer for portfolio and tech pack exports
+- **PDF:** `@react-pdf/renderer` for portfolio and tech pack exports
 - **Tests:** Vitest, 2,400+ unit tests
 
 ---

@@ -229,7 +229,7 @@ export function HeroSew() {
             <LandingButton href="/onboarding" variant="primary" magnetic>
               Start your portfolio
             </LandingButton>
-            <LandingButton href="/studio">Open your Studio</LandingButton>
+            <LandingButton href="/demo">See the demo</LandingButton>
             <LandingButton href="#loop">See how it works</LandingButton>
           </div>
           <p data-rise data-draw-in className="mt-[18px] text-14 leading-[1.55] text-chalk">

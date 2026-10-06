@@ -79,10 +79,10 @@ export function LandingNav() {
             </a>
           ))}
         </nav>
-        {/* Straight into the Studio, no sign-in: the prototype opens as each dev server's own
-            student until M4 brings accounts. Hidden on narrow phones, where the hero offers it. */}
-        <LandingButton href="/studio" size="nav" className="max-[560px]:hidden">
-          Open your Studio
+        {/* The public demo (/demo): a seeded student's Studio, no account needed. Hidden on
+            narrow phones, where the hero offers it. */}
+        <LandingButton href="/demo" size="nav" className="max-[560px]:hidden">
+          See the demo
         </LandingButton>
         <LandingButton href="/onboarding" variant="primary" size="nav" magnetic>
           Start your portfolio
